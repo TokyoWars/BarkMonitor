@@ -158,6 +158,20 @@ def transaction(commit):
             shutil.copy2(p, backup / name)
             if fingerprint(backup / name) != manifest["before"][name]:
                 raise ValueError("Backup verification failed")
+    # The release manifest and the installed research integrity manifest are distinct.
+    research_manifest_path = PRODUCTION / "manifest.json"
+    if research_manifest_path.is_symlink() or not research_manifest_path.is_file():
+        raise ValueError("Missing or unsafe research manifest")
+    research_original = research_manifest_path.read_bytes()
+    research_manifest = json.loads(research_original)
+    if not isinstance(research_manifest.get("files"), dict):
+        raise ValueError("Invalid research manifest")
+    for name in FILES:
+        old_hash = manifest["before"][name]
+        if name in research_manifest["files"] and research_manifest["files"][name] != old_hash:
+            raise ValueError("Research manifest baseline mismatch: " + name)
+    research_manifest["files"].update(manifest["files"])
+    atomic_write(backup / "research-manifest-original.json", research_original)
     atomic_write(backup / "manifest.json", json.dumps(manifest).encode())
     atomic_write(backup / "commit.txt", commit.encode())
     modified = False
@@ -168,9 +182,12 @@ def transaction(commit):
         for name in FILES:
             if fingerprint(PRODUCTION / name) != manifest["before"][name]:
                 raise RuntimeError("Baseline changed")
+        if research_manifest_path.read_bytes() != research_original:
+            raise RuntimeError("Research manifest changed")
         modified = True
         for name, data in payload.items():
             atomic_write(PRODUCTION / name, data)
+        atomic_write(research_manifest_path, (json.dumps(research_manifest, indent=2) + "\n").encode())
         for name in SERVICES:
             restart(name)
         healthy()
@@ -181,6 +198,10 @@ def transaction(commit):
     except Exception as exc:
         errors = []
         if modified:
+            try:
+                atomic_write(research_manifest_path, research_original)
+            except Exception as e:
+                errors.append(str(e))
             for name in FILES:
                 try:
                     p = PRODUCTION / name
