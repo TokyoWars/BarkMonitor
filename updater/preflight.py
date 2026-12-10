@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent, read-only release preflight. No production changes or restarts."""
+"""Local approved release installation and validation."""
 import argparse
 import hashlib
 import json
@@ -53,7 +53,7 @@ def preflight():
             ):
                 rows.append({"kind": kind, "file": name, "pass": fingerprint(root / name) == expected})
         commit = subprocess.check_output(["/usr/bin/git", "-C", str(SOURCE), "rev-parse", "HEAD"], text=True, timeout=5).strip()
-        return {"version": manifest["version"], "commit": commit, "checks": rows, "pass": all(r["pass"] for r in rows), "mode": "read-only preflight; activation unavailable"}
+        return {"version": manifest["version"], "commit": commit, "checks": rows, "pass": all(r["pass"] for r in rows), "mode": "local approval required"}
     except Exception as exc:
         return {"pass": False, "error": str(exc), "mode": "read-only preflight"}
 
@@ -92,7 +92,23 @@ def launch(action, name):
         args += [target, str(HOME / "Library/LaunchAgents" / (name + ".plist"))]
     else:
         args += [target + "/" + name]
-    subprocess.run(args, check=True, timeout=30, capture_output=True)
+    if action == "kickstart":
+        args.insert(2, "-k")
+    result = subprocess.run(args, timeout=30, capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(action + " " + name + ": " + result.stderr.strip())
+
+def registered(name):
+    return subprocess.run(["/bin/launchctl", "print", "gui/" + str(os.getuid()) + "/" + name], capture_output=True, timeout=10).returncode == 0
+
+def restart(name):
+    if not registered(name):
+        try:
+            launch("bootstrap", name)
+        except RuntimeError:
+            if not registered(name):
+                raise
+    launch("kickstart", name)
 
 def healthy():
     for _ in range(20):
@@ -144,30 +160,27 @@ def transaction(commit):
                 raise ValueError("Backup verification failed")
     atomic_write(backup / "manifest.json", json.dumps(manifest).encode())
     atomic_write(backup / "commit.txt", commit.encode())
-    stopped = []
     modified = False
     try:
         for name in SERVICES:
-            launch("bootout", name)
-            stopped.append(name)
+            if not registered(name):
+                raise RuntimeError("Service not registered: " + name)
         for name in FILES:
             if fingerprint(PRODUCTION / name) != manifest["before"][name]:
                 raise RuntimeError("Baseline changed")
         modified = True
         for name, data in payload.items():
             atomic_write(PRODUCTION / name, data)
-        for name in stopped:
-            launch("bootstrap", name)
+        for name in SERVICES:
+            restart(name)
         healthy()
+        with urllib.request.urlopen("http://127.0.0.1:8766/evidence-report", timeout=30) as response:
+            if response.status != 200 or b"Daily evidence review summary" not in response.read(2000000):
+                raise RuntimeError("Evidence report route unavailable")
         return {"pass": True, "installed": manifest["version"], "backup": str(backup), "commit": commit}
     except Exception as exc:
         errors = []
         if modified:
-            for name in stopped:
-                try:
-                    launch("bootout", name)
-                except Exception:
-                    pass
             for name in FILES:
                 try:
                     p = PRODUCTION / name
@@ -178,9 +191,9 @@ def transaction(commit):
                         atomic_write(p, (backup / name).read_bytes())
                 except Exception as e:
                     errors.append(str(e))
-        for name in stopped:
+        for name in SERVICES:
             try:
-                launch("bootstrap", name)
+                restart(name)
             except Exception as e:
                 errors.append(str(e))
         try:
