@@ -7,6 +7,18 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import html
 import subprocess
+import os
+
+def remote_status():
+    try:
+        env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+        result = subprocess.check_output(['/usr/bin/git', '-C', str(SOURCE), 'ls-remote', '--exit-code', 'https://github.com/TokyoWars/BarkMonitor.git', 'refs/heads/main'], env=env, text=True, stderr=subprocess.DEVNULL, timeout=15)
+        remote = result.split()[0]
+        local = subprocess.check_output(['/usr/bin/git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True, timeout=5).strip()
+        return {'remote_commit': remote, 'local_commit': local, 'different': remote != local}
+    except Exception:
+        return {'error': 'Remote check failed; verify network and Keychain access.'}
+
 
 HOME = Path.home()
 SOURCE = HOME / "BarkMonitor-Source"
@@ -37,18 +49,18 @@ def preflight():
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in ("/", "/status"):
+        if self.path not in ("/", "/status", "/remote"):
             self.send_error(404)
             return
-        status = preflight()
-        if self.path == "/status":
+        status = remote_status() if self.path == "/remote" else preflight()
+        if self.path in ("/status", "/remote"):
             data = json.dumps(status, indent=2).encode()
             content_type = "application/json"
         else:
             data = ("<!doctype html><html><meta charset=utf-8><title>BarkMonitor updates</title>"
                     "<style>body{font:17px system-ui;max-width:850px;margin:40px auto;padding:16px}pre{white-space:pre-wrap}</style>"
                     "<h1>BarkMonitor software updates</h1><p>Read-only release preflight. No installation, restart or evidence modification.</p>"
-                    "<p><a href='/'>Refresh checks</a></p><pre>" + html.escape(json.dumps(status, indent=2)) + "</pre></html>").encode()
+                    "<p><a href='/'>Refresh checks</a> | <a href='/remote'>Check GitHub for changes</a></p><pre>" + html.escape(json.dumps(status, indent=2)) + "</pre></html>").encode()
             content_type = "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", content_type)
