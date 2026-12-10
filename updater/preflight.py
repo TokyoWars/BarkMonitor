@@ -9,6 +9,11 @@ import html
 import subprocess
 import os
 import secrets
+import tempfile
+import time
+import urllib.request
+import shutil
+import re
 from urllib.parse import urlsplit
 
 TOKEN = secrets.token_urlsafe(32)
@@ -28,7 +33,7 @@ def remote_status():
 HOME = Path.home()
 SOURCE = HOME / "BarkMonitor-Source"
 PRODUCTION = HOME / "BarkMonitor-App" / "control-v04"
-FILES = {"control.py", "worker.py", "continuous.py", "evidence_report.py"}
+FILES = {"control.py", "worker.py", "continuous.py", "evidence_report.py", "timeline_candidates.py"}
 
 def fingerprint(path):
     if path.is_symlink():
@@ -71,9 +76,122 @@ def stage():
     except Exception:
         return {"pass": False, "error": "Download or validation failed; production untouched."}
 
+BACKUPS = HOME / "BarkMonitor-UpdateBackups"
+SERVICES = ("local.barkmonitor.v04.control", "local.barkmonitor.v04.research")
+APPROVED = None
+
+def git_blob(commit, path):
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("Invalid commit")
+    return subprocess.check_output(["/usr/bin/git", "-C", str(SOURCE), "show", commit + ":" + path], timeout=10)
+
+def launch(action, name):
+    target = "gui/" + str(os.getuid())
+    args = ["/bin/launchctl", action]
+    if action == "bootstrap":
+        args += [target, str(HOME / "Library/LaunchAgents" / (name + ".plist"))]
+    else:
+        args += [target + "/" + name]
+    subprocess.run(args, check=True, timeout=30, capture_output=True)
+
+def healthy():
+    for _ in range(20):
+        try:
+            for name in SERVICES:
+                out = subprocess.check_output(["/bin/launchctl", "print", "gui/" + str(os.getuid()) + "/" + name], timeout=5, text=True)
+                if "state = running" not in out:
+                    raise RuntimeError("Service not running")
+            with urllib.request.urlopen("http://127.0.0.1:8766/", timeout=5) as response:
+                if response.status != 200 or b"BarkMonitor Control Center" not in response.read(200000):
+                    raise RuntimeError("Control Center unavailable")
+            return
+        except Exception:
+            time.sleep(1)
+    raise RuntimeError("Health check failed")
+
+def atomic_write(path, data):
+    fd, tmp = tempfile.mkstemp(prefix=".update-", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+def transaction(commit):
+    manifest = json.loads(git_blob(commit, "releases/review.json"))
+    if manifest["format"] != 1 or set(manifest["before"]) != FILES or set(manifest["files"]) != FILES:
+        raise ValueError("Unsupported manifest")
+    if PRODUCTION.is_symlink() or PRODUCTION.parent.is_symlink():
+        raise ValueError("Unexpected production path")
+    payload = {}
+    for name in FILES:
+        data = git_blob(commit, "development/v1/" + name)
+        if hashlib.sha256(data).hexdigest() != manifest["files"][name] or fingerprint(PRODUCTION / name) != manifest["before"][name]:
+            raise ValueError("Fingerprint mismatch: " + name)
+        compile(data, name, "exec")
+        payload[name] = data
+    BACKUPS.mkdir(mode=0o700, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix="review-", dir=str(BACKUPS)))
+    for name in FILES:
+        p = PRODUCTION / name
+        if p.exists():
+            shutil.copy2(p, backup / name)
+            if fingerprint(backup / name) != manifest["before"][name]:
+                raise ValueError("Backup verification failed")
+    atomic_write(backup / "manifest.json", json.dumps(manifest).encode())
+    atomic_write(backup / "commit.txt", commit.encode())
+    stopped = []
+    modified = False
+    try:
+        for name in SERVICES:
+            launch("bootout", name)
+            stopped.append(name)
+        for name in FILES:
+            if fingerprint(PRODUCTION / name) != manifest["before"][name]:
+                raise RuntimeError("Baseline changed")
+        modified = True
+        for name, data in payload.items():
+            atomic_write(PRODUCTION / name, data)
+        for name in stopped:
+            launch("bootstrap", name)
+        healthy()
+        return {"pass": True, "installed": manifest["version"], "backup": str(backup), "commit": commit}
+    except Exception as exc:
+        errors = []
+        if modified:
+            for name in stopped:
+                try:
+                    launch("bootout", name)
+                except Exception:
+                    pass
+            for name in FILES:
+                try:
+                    p = PRODUCTION / name
+                    if manifest["before"][name] is None:
+                        if p.exists():
+                            p.unlink()
+                    else:
+                        atomic_write(p, (backup / name).read_bytes())
+                except Exception as e:
+                    errors.append(str(e))
+        for name in stopped:
+            try:
+                launch("bootstrap", name)
+            except Exception as e:
+                errors.append(str(e))
+        try:
+            healthy()
+        except Exception as e:
+            errors.append(str(e))
+        return {"pass": False, "error": str(exc), "rollback_errors": errors, "backup": str(backup)}
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        if self.path != "/stage" or self.headers.get("Host") != "127.0.0.1:8767" or self.headers.get("Origin") != ORIGIN:
+        if self.path not in ("/stage", "/activate") or self.headers.get("Host") != "127.0.0.1:8767" or self.headers.get("Origin") != ORIGIN:
             self.send_error(403)
             return
         from urllib.parse import parse_qs
@@ -84,7 +202,20 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.send_error(403)
             return
-        data = json.dumps(stage(), indent=2).encode()
+        global APPROVED
+        if self.path == "/stage":
+            result = stage()
+            APPROVED = result.get("downloaded_commit") if result.get("pass") else None
+        else:
+            if not APPROVED:
+                self.send_error(409, "Stage and validate a candidate first")
+                return
+            commit, APPROVED = APPROVED, None
+            try:
+                result = transaction(commit)
+            except Exception as exc:
+                result = {"pass": False, "error": str(exc)}
+        data = json.dumps(result, indent=2).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
@@ -106,8 +237,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             data = ("<!doctype html><html><meta charset=utf-8><title>BarkMonitor updates</title>"
                     "<style>body{font:17px system-ui;max-width:850px;margin:40px auto;padding:16px}pre{white-space:pre-wrap}</style>"
-                    "<h1>BarkMonitor software updates</h1><p>Release preflight and staging. No installation, restart or evidence modification.</p>"
-                    "<p><a href='/'>Refresh checks</a> | <a href='/remote'>Check GitHub for changes</a></p><form method='post' action='/stage'><input type='hidden' name='token' value='" + TOKEN + "'><button>Download and validate candidate</button></form><pre>" + html.escape(json.dumps(status, indent=2)) + "</pre></html>").encode()
+                    "<h1>BarkMonitor software updates</h1><p>Stage a candidate, return here, then explicitly approve installation. Recorder and evidence are outside this update.</p>"
+                    "<p><a href='/'>Refresh checks</a> | <a href='/remote'>Check GitHub for changes</a></p><form method='post' action='/stage'><input type='hidden' name='token' value='" + TOKEN + "'><button>Download and validate candidate</button></form><pre>" + html.escape(json.dumps(status, indent=2)) + "</pre>" + ("<form method='post' action='/activate'><input type='hidden' name='token' value='" + TOKEN + "'><p>Candidate: " + html.escape(APPROVED) + "</p><button>Approve installation (restart Control Center and research worker)</button></form>" if APPROVED else "") + "</html>").encode()
             content_type = "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", content_type)
