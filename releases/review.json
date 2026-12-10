@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "version": "1.0-review-preview",
+  "from": "0.4.2",
+  "description": "Continuous review with one standing local authorization and printable daily evidence summaries. No capture, MCP, or production model changes.",
+  "before": {
+    "control.py": "06d2063943626ac0f91c21210a20ab9ee52ec74f80e2fb14313ba27b89455296",
+    "worker.py": "d650808f77aae41ab41eaaff65c743c96e03dee9da889d0d73d52b24c91c524e",
+    "continuous.py": null,
+    "evidence_report.py": null
+  },
+  "files": {
+    "control.py": "7a22eea3440a32b06828ec59bfad7adbf646eb842ca63df3569599a74041b7ae",
+    "worker.py": "dd7787dfaa8343b63530356f447e74d23af1ebe9ec47c84a363e242125950118",
+    "continuous.py": "80c07ad62583bda2300f59f2559d1ef656e6197bbd29f04ca10efd310285f8f9",
+    "evidence_report.py": "c15e56e3517f258adec26f0472e0bdbcc4cb570e83130273e9bf876301ad1cb1"
+  }
+}
