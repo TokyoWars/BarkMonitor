@@ -1,0 +1,2707 @@
+#!/usr/bin/env python3
+"""BarkMonitor dashboard v2.2.0-rc7. Local or trusted-LAN web dashboard with glanceable overview and period statistics explorer."""
+import ipaddress, shutil
+import argparse, calendar, csv, datetime as dt, io, json, math, os, re, secrets, tempfile, threading, time
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, unquote, quote, parse_qs
+import management_web
+
+UTC = dt.timezone.utc
+SESSION = re.compile(r'^[0-9a-fA-F-]{36}$')
+CLIP = re.compile(r'^(?:bark|calibration)-[0-9a-fA-F-]{36}\.wav$')
+DEFAULTS = {'threshold': 0.15, 'debug': False, 'gap': 20.0, 'calibrationUntil': 0.0}
+
+
+def read_json(path, default):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def atomic_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix='.barkmonitor-')
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump(data, f, allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def config(root):
+    raw = read_json(root / 'settings-v02.json', DEFAULTS)
+    if not isinstance(raw, dict):
+        return DEFAULTS.copy()
+    try:
+        x = {**DEFAULTS, **raw}
+        t = float(x['threshold'])
+        g = float(x['gap'])
+        until = float(x['calibrationUntil'])
+        if not 0.05 <= t <= 0.95 or not 1 <= g <= 120 or not math.isfinite(until) or type(x['debug']) is not bool:
+            raise ValueError
+        return {'threshold': t, 'debug': x['debug'], 'gap': g, 'calibrationUntil': until}
+    except (TypeError, ValueError):
+        return DEFAULTS.copy()
+
+
+def reviews(root):
+    out = {}
+    try:
+        with (root / 'reviews-v02.jsonl').open() as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    out[(r['session'], r['name'])] = r
+                except (ValueError, KeyError, TypeError):
+                    continue
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def ts(s):
+    try:
+        v=s.strip(); v=v[:-1]+'+00:00' if v.endswith(('Z','z')) else v
+        v=re.sub(r'(\.)(\d+)(?=[+-]|$)',lambda m:m.group(1)+(m.group(2)+'000000')[:6],v)
+        return dt.datetime.fromisoformat(v).timestamp()
+    except (ValueError, AttributeError, OverflowError, TypeError):
+        return None
+
+
+def iso(t):
+    return dt.datetime.fromtimestamp(t, UTC).isoformat() if t is not None else None
+
+
+def merge(intervals, gap=0):
+    out = []
+    for a, b in sorted(intervals):
+        if b <= a:
+            continue
+        if out and a <= out[-1][1] + gap:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
+def duration(intervals, a, b):
+    return sum(max(0, min(y, b) - max(x, a)) for x, y in intervals if x < b and y > a)
+
+
+def rolling_peak(intervals,a,b):
+    import bisect
+    xs=[(max(x,a),min(y,b)) for x,y in intervals if y>a and x<b]
+    if not xs: return 0
+    starts=[x for x,y in xs]; ends=[y for x,y in xs]; prefix=[0.0]
+    for x,y in xs: prefix.append(prefix[-1]+y-x)
+    def cumulative(t):
+        i=bisect.bisect_right(ends,t)
+        return prefix[i]+(max(0,t-starts[i]) if i<len(xs) else 0)
+    return max(cumulative(t)-cumulative(t-86400) for t in set(ends+[min(b,x+86400) for x in starts]))
+
+def overlap_len(a1, b1, a2, b2):
+    return max(0, min(b1, b2) - max(a1, a2))
+
+
+def fields(detail):
+    parts = detail.split('; ')
+    return parts[0], dict(p.split('=', 1) for p in parts[1:] if '=' in p)
+
+
+def local_dt(t):
+    return dt.datetime.fromtimestamp(t).astimezone()
+
+
+def local_zone():
+    for candidate in (os.environ.get('TZ',''), str(Path('/etc/localtime').resolve()).partition('/zoneinfo/')[2]):
+        if candidate:
+            try:
+                from zoneinfo import ZoneInfo
+                ZoneInfo(candidate)
+                return candidate
+            except Exception: pass
+    return None
+
+
+def day_start(d):
+    return time.mktime((d.year, d.month, d.day, 0, 0, 0, 0, 0, -1))
+
+
+def next_day(d):
+    return d + dt.timedelta(days=1)
+
+
+def month_range(year, month):
+    start = dt.date(year, month, 1)
+    _, days = calendar.monthrange(year, month)
+    end = dt.date(year, month, days) + dt.timedelta(days=1)
+    return start, end, days
+
+
+def iso_week_range(year, week):
+    start = dt.date.fromisocalendar(year, week, 1)
+    end = start + dt.timedelta(days=7)
+    return start, end
+
+
+# v0.4 forgot seekToEnd() on these two logs. Infer their known schema only
+# from a structurally valid first data row. Never modify the original CSV.
+LEGACY_HEADERS = {
+    'raw-candidates.csv': ['window_start_utc_estimate','window_end_utc_estimate','bark_score','matched_label','top_label','top_score','triggered'],
+    'adaptive.csv': ['window_start_utc_estimate','window_end_utc_estimate','model','mode','decision','negative_distance','positive_distance'],
+}
+
+def legacy_row_valid(filename, row):
+    if filename not in LEGACY_HEADERS or len(row)!=7: return False
+    a,b=ts(row[0]),ts(row[1])
+    if a is None or b is None or b<=a: return False
+    try:
+        if filename=='adaptive.csv':
+            return (row[3].strip().lower() in ('off','shadow','active') and row[4].strip().lower() in ('pass','would_reject','suppressed','audit_keep','high_score_bypass') and all(math.isfinite(float(row[i])) for i in (5,6)))
+        return (row[6].strip().lower()=='true' and all(0<=float(row[i])<=1 for i in (2,5)))
+    except (ValueError,TypeError): return False
+
+class Tail:
+    def __init__(self):
+        self.offset = 0
+        self.header = None
+        self.inode = None
+        self.bad_rows = 0
+        self.recovered_header = False
+
+    def read(self, path):
+        st = path.stat()
+        ident = (st.st_dev, st.st_ino)
+        reset = self.inode != ident or st.st_size < self.offset
+        if reset:
+            self.offset = 0
+            self.header = None
+            self.inode = ident
+            self.bad_rows = 0
+            self.recovered_header = False
+        with path.open('rb') as f:
+            f.seek(self.offset)
+            data = f.read()
+        end = data.rfind(b'\n') + 1
+        if not end:
+            return reset, []
+        self.offset += end
+        rows = csv.reader(io.StringIO(data[:end].decode('utf-8', errors='replace')))
+        out=[]
+        if self.header is None:
+            first = next(rows, None) or []
+            if first: first[0]=first[0].lstrip("\ufeff")
+            if legacy_row_valid(path.name,first):
+                self.header=LEGACY_HEADERS[path.name][:]
+                self.recovered_header=True
+                out.append(dict(zip(self.header,first)))
+            else:
+                self.header=[v.strip().lower() for v in first]
+        for r in rows:
+            if self.header and len(r)==len(self.header):
+                if self.recovered_header and not legacy_row_valid(path.name,r):
+                    self.bad_rows+=1
+                else: out.append(dict(zip(self.header,r)))
+            elif r: self.bad_rows+=1
+        return reset,out
+
+
+class Session:
+    def __init__(self, p):
+        self.p = p
+        self.det = Tail()
+        self.ev = Tail()
+        self.hits = []
+        self.hit_windows = []
+        self.raw_windows = []
+        self.raw = Tail()
+        self.adaptive_tail=Tail(); self.adaptive_days={}; self.adaptive_invalid=0; self.adaptive_header=[]; self.adaptive_error=None; self.adaptive_present=False; self.raw_days={}
+        self.latest = None
+        self.first = None
+        self.count = 0
+        self.events = []
+
+    def refresh(self):
+        p = self.p / 'detections.csv'
+        if p.is_file():
+            reset, rows = self.det.read(p)
+            if reset:
+                self.hits = []
+                self.hit_windows = []
+                self.latest = None
+                self.first = None
+                self.count = 0
+            for r in rows:
+                a = ts(r.get('window_start_utc_estimate'))
+                b = ts(r.get('window_end_utc_estimate'))
+                try:
+                    score = float(r.get('bark_score', 'nan'))
+                except ValueError:
+                    continue
+                if a is None or b is None or b <= a or not math.isfinite(score):
+                    continue
+                hit = r.get('triggered', '').lower() == 'true'
+                self.count += 1
+                if self.first is None:
+                    self.first = a
+                self.latest = {
+                    'start': iso(a), 'end': iso(b), 'score': score,
+                    'top': r.get('top_label', ''), 'label': r.get('matched_label', ''),
+                    'triggered': hit
+                }
+                if hit:
+                    self.hit_windows.append((a,b))
+                    if self.hits and a >= self.hits[-1][0] and a <= self.hits[-1][1]:
+                        self.hits[-1][1] = max(b, self.hits[-1][1])
+                    else:
+                        self.hits.append([a, b])
+        p = self.p / 'raw-candidates.csv'
+        if p.is_file():
+            reset, rows = self.raw.read(p)
+            if reset: self.raw_windows=[]; self.raw_days={}
+            for r in rows:
+                a,b=ts(r.get('window_start_utc_estimate')),ts(r.get('window_end_utc_estimate'))
+                if a is not None and b is not None and b>a and r.get('triggered','').lower()=='true':
+                    self.raw_windows.append((a,b)); day=local_dt(a).date().isoformat(); self.raw_days[day]=self.raw_days.get(day,0)+1
+        p=self.p/'adaptive.csv'
+        self.adaptive_present=p.is_file(); self.adaptive_error=None
+        if self.adaptive_present:
+            try:
+                reset,rows=self.adaptive_tail.read(p)
+                if reset: self.adaptive_days={}; self.adaptive_invalid=0
+                self.adaptive_header=self.adaptive_tail.header or []
+                if self.adaptive_header and not {'window_start_utc_estimate','decision'}.issubset(self.adaptive_header):
+                    self.adaptive_error='Unexpected CSV header: '+', '.join(self.adaptive_header)
+                for r in rows:
+                    a=ts(r.get('window_start_utc_estimate')); decision=r.get('decision','').strip().lower()
+                    if a is None or decision not in ('pass','would_reject','suppressed','audit_keep','high_score_bypass'):
+                        self.adaptive_invalid+=1; continue
+                    day=local_dt(a).date().isoformat(); c=self.adaptive_days.setdefault(day,[0,0,0]); c[2]+=1
+                    if decision in ('would_reject','suppressed','audit_keep'): c[0]+=1
+                    if decision=='suppressed': c[1]+=1
+            except OSError as e: self.adaptive_error=str(e)
+        else:
+            self.adaptive_days={}; self.adaptive_header=[]; self.adaptive_invalid=0; self.adaptive_tail=Tail()
+        p = self.p / 'events.csv' 
+        if p.is_file():
+            reset, rows = self.ev.read(p)
+            if reset:
+                self.events = []
+            self.events.extend(rows)
+        live = read_json(self.p / 'live.json', None)
+        if isinstance(live, dict) and ts(live.get('end')) is not None:
+            self.latest = live
+
+    def clips(self):
+        starts = {}
+        closed = []
+        active = []
+        for e in self.events:
+            name, f = fields(e.get('detail', ''))
+            if not CLIP.fullmatch(name):
+                continue
+            if e.get('event') == 'clip_start':
+                starts[name] = f.get('start_utc_estimate')
+            if e.get('event') == 'clip_closed':
+                start = starts.pop(name, None)
+                try:
+                    seconds = float(f.get('seconds', '0'))
+                except ValueError:
+                    seconds = 0
+                closed.append({
+                    'session': self.p.name,
+                    'name': name,
+                    'kind': 'calibration' if name.startswith('calibration-') else 'candidate',
+                    'start': start,
+                    'end': f.get('end_utc_estimate'),
+                    'seconds': seconds,
+                    'sha256': f.get('sha256', ''),
+                    'reason': f.get('reason', ''),
+                    'available': (self.p / name).is_file(),
+                    'url': '/audio/' + quote(self.p.name) + '/' + quote(name)
+                })
+        for name, start in starts.items():
+            active.append({'name': name, 'start': start})
+        return closed, active
+
+
+# Local acoustic-feature learning. No network or external packages.
+import array, hashlib, wave, sys
+
+MODEL_FILE = 'adaptive-model-v04.json'
+CONTROL_FILE = 'adaptive-control-v04.json'
+REPORT_FILE = 'adaptive-report-v04.json'
+
+def audio_features(samples):
+    if len(samples)<24000: return None
+    x=[sum(samples[i:i+6])/6 for i in range(0,len(samples)-5,6)]
+    mean=sum(x)/len(x); x=[v-mean for v in x]; energy=sum(v*v for v in x)
+    if energy<=1e-12: return None
+    f=[sum(x[i]*x[i-l] for i in range(l,len(x)))/energy for l in (1,2,3,4,6,8,12,16,24,32,48,64)]
+    rms=[math.sqrt(sum(v*v for v in x[i:i+320])/320) for i in range(0,len(x)-319,320)]
+    peak=max(rms,default=0)
+    if not peak: return None
+    normalized=sorted(v/peak for v in rms)
+    f.extend(normalized[int((len(normalized)-1)*q)] for q in (.1,.25,.5,.75,.9))
+    f.append(sum(v>.25 for v in normalized)/len(normalized))
+    return f
+
+def distance(a,b): return math.sqrt(sum((x-y)**2 for x,y in zip(a,b))/len(a))
+
+def would_reject(f,p,n):
+    nd=min((distance(f,v) for v in n),default=999); pd=min((distance(f,v) for v in p),default=999)
+    return nd<=.12 and nd*1.5<pd and pd-nd>=.04
+
+FEATURE_SCHEMA = 'acoustic18-v1'
+TRAINING_POLICY = 'v083-window-labels'
+TRAINING_LIMIT = 500
+SAMPLE_LABEL_FILE = 'sample-labels-v082.json'
+SAMPLE_MIGRATION = 'upgrade-v082.json'
+
+def sample_labels(root):
+    p=root/SAMPLE_LABEL_FILE
+    if not p.exists(): return {}
+    d=json.loads(p.read_text())
+    if not isinstance(d,dict): raise ValueError('Invalid sample labels file')
+    return d
+
+def training_signature(root,r):
+    return hashlib.sha256(json.dumps([sorted((sid,name,v.get('status'),v.get('utc')) for (sid,name),v in r.items()),sample_labels(root)],sort_keys=True).encode()).hexdigest()
+
+def sample_key(sid,name,offset):
+    return sid+'/'+name+'/'+str(round(offset[0]*48000))+'-'+str(round(offset[1]*48000))
+
+def holdout_clip(root,cid):
+    # Freeze prior displayed error clips in the training partition; never use them for blind validation.
+    exposed=read_json(root/SAMPLE_MIGRATION,{}).get('exposed',[])
+    return cid not in exposed and int(hashlib.sha256(('v082-blind:'+cid).encode()).hexdigest(),16)%5==0
+
+def expanded_offsets(session,c):
+    a,b=ts(c['start']),ts(c['end'])
+    if a is None or b is None: return []
+    windows=sorted(set((round(max(0,x-a),6),round(min(b,y)-a,6)) for x,y in session.hit_windows if x>=a-.002 and y<=b+.002 and .5<=y-x<=3.01))
+    cap=min(24,max(8,math.ceil((b-a)/20)))
+    if len(windows)>cap: windows=[windows[round(i*(len(windows)-1)/(cap-1))] for i in range(cap)]
+    return windows
+
+def exact_features(root,c,offset):
+    p=root/c['session']/c['name']; a,b=ts(c['start']),ts(c['end'])
+    x,y=offset
+    if p.is_symlink() or p.parent.is_symlink() or not c.get('sha256') or file_digest(p)!=c['sha256'].lower(): raise ValueError('Original audio checksum mismatch')
+    if not 0<=x<y<=b-a+.003 or not .49<=y-x<=3.02: raise ValueError('Invalid sample range')
+    with wave.open(str(p),'rb') as w:
+        if (w.getnchannels(),w.getsampwidth(),w.getframerate())!=(1,2,48000): raise ValueError('Unsupported WAV format')
+        lo=round(x*48000); hi=min(w.getnframes(),round(y*48000)); w.setpos(lo)
+        v=array.array('h',w.readframes(hi-lo))
+        if sys.byteorder!='little': v.byteswap()
+        f=audio_features(v)
+    if f is None: raise ValueError('No usable acoustic features')
+    return f
+
+def save_sample_label(store,data):
+    sid,name,offset,label=data['session'],data['name'],data['offset'],data['label']
+    if not SESSION.fullmatch(sid) or not CLIP.fullmatch(name) or not name.startswith('bark-') or label not in ('bark','other','unsure','clear') or not isinstance(offset,list) or len(offset)!=2 or not all(isinstance(x,(int,float)) and math.isfinite(x) for x in offset): raise ValueError('Invalid sample label')
+    review=reviews(store.root).get((sid,name),{}).get('status')
+    if review not in ('confirmed','false_positive'): raise ValueError('Review the whole recording first')
+    sess=Session(store.root/sid); sess.refresh(); c=next((c for c in sess.clips()[0] if c['name']==name and c['available']),None)
+    if c is None: raise ValueError('Original unavailable')
+    a,b=ts(c['start']),ts(c['end']); key=sample_key(sid,name,offset)
+    # Match an actual logged candidate window, not an arbitrary user-supplied audio range.
+    if not any(sample_key(sid,name,[max(0,x-a),min(b,y)-a])==key for x,y in sess.hit_windows if a-.002<=x<y<=b+.002 and .5<=y-x<=3.01): raise ValueError('Sample not in candidate log')
+    labels=sample_labels(store.root)
+    store.learner.invalidate()
+    if label=='clear': labels.pop(key,None)
+    else:
+        f=exact_features(store.root,c,offset) if label!='unsure' else None
+        labels[key]={'session':sid,'name':name,'offset':offset,'label':label,'features':f,'sha256':c['sha256'],'utc':iso(time.time())}
+    atomic_json(store.root/SAMPLE_LABEL_FILE,labels)
+    store.learner.invalidate()
+
+
+def sample_windows(s,c):
+    a,b=ts(c['start']),ts(c['end'])
+    if a is None or b is None: raise ValueError('missing times')
+    windows=[(x,y) for x,y in s.hit_windows if x>=a-.002 and y<=b+.002 and .5<=y-x<=3.01]
+    if len(windows)>8: windows=[windows[round(i*(len(windows)-1)/7)] for i in range(8)]
+    return windows
+
+def feature_windows(root,c,features):
+    # Older caches may have skipped silent windows; do not guess the mapping.
+    d=read_json(root/'training-features-v05'/c['session']/(c['name']+'.json'),{})
+    w=d.get('windows',[])
+    if len(w)!=len(features): return [None]*len(features)
+    a,b=ts(c['start']),ts(c['end'])
+    if a is None or b is None: return [None]*len(features)
+    return [[round(max(0,x-a),6),round(min(b,y)-a,6)] if a-.002<=x<y<=b+.002 else None for x,y in w]
+
+
+def file_digest(p):
+    h=hashlib.sha256()
+    with p.open('rb') as f:
+        for block in iter(lambda:f.read(1024*1024),b''): h.update(block)
+    return h.hexdigest()
+
+def cached_features(root, c):
+    sid,name=c['session'],c['name']
+    if not SESSION.fullmatch(sid) or not CLIP.fullmatch(name): return None
+    cache=root/'training-features-v05'/sid/(name+'.json')
+    d=read_json(cache,{})
+    f=d.get('features',[]) if isinstance(d,dict) else []
+    if (isinstance(d,dict) and d.get('schema')==FEATURE_SCHEMA and d.get('sha256')==c.get('sha256','').lower()
+        and re.fullmatch(r'[a-f0-9]{64}',d.get('sha256','')) and d.get('session')==sid and d.get('name')==name
+        and isinstance(f,list) and 0<len(f)<=8 and all(isinstance(v,list) and len(v)==18 and all(isinstance(x,(int,float)) and math.isfinite(x) for x in v) for v in f)):
+        return f
+    return None
+
+def preserve_features(root,s,c):
+    f=cached_features(root,c)
+    if f is not None: return f
+    sid,name=c['session'],c['name']; p=root/sid/name
+    if p.parent.is_symlink() or p.is_symlink(): raise ValueError('symlink')
+    a,b=ts(c['start']),ts(c['end'])
+    if a is None or b is None: raise ValueError('missing times')
+    windows=sample_windows(s,c)
+    if not windows: raise ValueError('no matching detections')
+    digest=file_digest(p)
+    if not c['sha256'] or digest!=c['sha256'].lower(): raise ValueError('checksum mismatch')
+    features=[]; used_windows=[]
+    with wave.open(str(p),'rb') as w:
+        if (w.getnchannels(),w.getsampwidth(),w.getframerate())!=(1,2,48000): raise ValueError('unsupported WAV format')
+        for x,y in windows:
+            i=max(0,round((x-a)*48000)); end=min(w.getnframes(),round((y-a)*48000))
+            if i>=end: continue
+            w.setpos(i); samples=array.array('h',w.readframes(end-i))
+            if sys.byteorder!='little': samples.byteswap()
+            f=audio_features(samples)
+            if f is not None: features.append(f); used_windows.append((x,y))
+    if not features: raise ValueError('no features')
+    cache=root/'training-features-v05'/sid/(name+'.json')
+    atomic_json(cache,{'schema':FEATURE_SCHEMA,'session':sid,'name':name,'sha256':digest,'windows':used_windows,'features':features,'created':iso(time.time())})
+    if cached_features(root,c) is None: raise ValueError('feature cache verification failed')
+    return features
+
+def training_examples(root, review_map):
+    groups={'confirmed':[], 'false_positive':[]}; verified={'confirmed':[], 'false_positive':[]}; skipped=0; sessions={}; queue=[]
+    labels=sample_labels(root); byclip={}
+    for key,v in labels.items(): byclip.setdefault(v['session']+'/'+v['name'],[]).append((key,v))
+    entries=sorted(review_map.items(),key=lambda kv:kv[1].get('utc',''),reverse=True)
+    totals={'confirmed':0,'false_positive':0}; known=read_json(root/SAMPLE_MIGRATION,{}).get('priority',[])
+    priority={sample_key(x['session'],x['name'],x['offset']) for x in known if x.get('offset')}
+    for (sid,name),r in entries:
+        label=r.get('status'); cid=sid+'/'+name
+        if label not in totals or not SESSION.fullmatch(sid) or not CLIP.fullmatch(name) or not name.startswith('bark-'): continue
+        try:
+            if sid not in sessions:
+                ss=Session(root/sid); ss.refresh(); sessions[sid]=(ss,{c['name']:c for c in ss.clips()[0]})
+            ss,cs=sessions[sid]; c=cs[name]; f=preserve_features(root,ss,c); offsets=feature_windows(root,c,f)
+            totals[label]+=1; held=holdout_clip(root,cid)
+            base={'id':cid,'available':c['available'],'start':c['start']}
+            # Retain weak legacy examples for training only. Explicit labels override matched windows.
+            buckets={'confirmed':[], 'false_positive':[]}; exact={'confirmed':[], 'false_positive':[]}
+            for i,v in enumerate(f):
+                off=offsets[i]
+                if off is None: continue # never assign unverifiable offsets
+                key=sample_key(sid,name,off)
+                if key not in labels and not held and not any(overlap_len(*off,*lv['offset'])>.002 for _,lv in byclip.get(cid,[]) if lv.get('sha256')==c.get('sha256') and lv.get('label') in ('bark','other','unsure')): buckets[label].append((v,off))
+            for key,v in byclip.get(cid,[]):
+                if v.get('sha256')!=c.get('sha256') or v['label'] not in ('bark','other'): continue
+                vec=v.get('features'); off=v.get('offset')
+                if not isinstance(vec,list) or len(vec)!=18 or not all(isinstance(x,(int,float)) and math.isfinite(x) for x in vec): continue
+                target='confirmed' if v['label']=='bark' else 'false_positive'
+                (exact if held else buckets)[target].append((vec,off))
+            for dest,source in ((groups,buckets),(verified,exact)):
+                for target,vals in source.items():
+                    if vals: dest[target].append(dict(base,features=[x[0] for x in vals],windows=[x[1] for x in vals]))
+            if c['available']:
+                alloff={sample_key(sid,name,o):o for o in expanded_offsets(ss,c)}
+                for o in offsets:
+                    if o is not None: alloff[sample_key(sid,name,o)]=o
+                for v in known:
+                    if v['session']==sid and v['name']==name and v.get('offset'): alloff[sample_key(sid,name,v['offset'])]=v['offset']
+                pending=[(k,o) for k,o in alloff.items() if k not in labels]
+                # Prefer one sample per clip before showing additional samples. Keep held-out reviews blind.
+                pending.sort(key=lambda ko:(ko[0] not in priority,hashlib.sha256(ko[0].encode()).hexdigest()))
+                for i,(k,o) in enumerate(pending):
+                    queue.append({'session':sid,'name':name,'offset':o,'key':k,'start':c['start'],'held':held,'priority':k in priority,'rank':i,'clip_label':label})
+        except (OSError,ValueError,KeyError,AssertionError,StopIteration,wave.Error,EOFError,OverflowError): skipped+=1
+    for target,g in groups.items():
+        if len(g)>TRAINING_LIMIT:
+            recent=TRAINING_LIMIT//2; old=g[recent:]; n=TRAINING_LIMIT-recent
+            groups[target]=g[:recent]+[old[round(i*(len(old)-1)/(n-1))] for i in range(n)]
+    # Prefer underrepresented validation categories using only whole-clip labels as a proxy, never predictions.
+    queue.sort(key=lambda x:(not x['priority'],x['rank'],hashlib.sha256(x['key'].encode()).hexdigest()))
+    counts={k:sum(len(c['features']) for c in v) for k,v in verified.items()}
+    ids={k:{c['id'] for c in v} for k,v in verified.items()}
+    deficit={k:max(0,30-counts[k])+3*max(0,10-len(ids[k])) for k in counts}
+    def valrank(x):
+        k=x['clip_label']; cid=x['session']+'/'+x['name']
+        return (-deficit[k],cid in ids[k],x['rank'],hashlib.sha256(x['key'].encode()).hexdigest())
+    reserved=sorted((x for x in queue if x['held']),key=valrank); train=[x for x in queue if not x['held']]
+    # While a validation class is short, make three quarters of the queue validation.
+    limit=24 if any(deficit.values()) else 16
+    selected=[]
+    for i in range(32):
+        prefer_validation= i%4!=0 if limit==24 else i%2==1
+        pool=reserved if prefer_validation else train
+        if not pool: pool=train if prefer_validation else reserved
+        if pool: selected.append(pool.pop(0))
+    for x in selected:
+        if x['held']: x['clip_label']=None
+    return groups,skipped,totals,verified,selected,len(queue)
+
+
+def validation_details(pv,nv,pf,nf):
+    missed=removed=positives=negatives=0; issues=[]
+    for label,clips in [('confirmed',pv),('false_positive',nv)]:
+        for c in clips:
+            for i,f in enumerate(c['features']):
+                reject=bool(pf and nf and would_reject(f,pf,nf))
+                if label=='confirmed': positives+=1; missed+=int(reject)
+                else: negatives+=1; removed+=int(reject)
+                if (label=='confirmed' and reject) or (label=='false_positive' and not reject):
+                    if len(issues)<250:
+                        sid,name=c['id'].split('/')
+                        issues.append({'session':sid,'name':name,'label':label,'index':i,'offset':c['windows'][i],'available':c['available'],'start':c['start']})
+    return missed,removed,positives,negatives,issues
+
+
+def single_window_audio(store,sid,name,offset,context=False):
+    if not SESSION.fullmatch(sid) or not CLIP.fullmatch(name) or not name.startswith('bark-'): raise ValueError('Invalid recording')
+    sess=Session(store.root/sid); sess.refresh(); c=next((v for v in sess.clips()[0] if v['name']==name and v['available']),None)
+    if c is None: raise ValueError('Original unavailable')
+    a,b=ts(c['start']),ts(c['end']); x,y=offset
+    if not 0<=x<y<=b-a+.003 or not .49<=y-x<=3.02: raise ValueError('Invalid sample')
+    if not any(sample_key(sid,name,[max(0,u-a),min(b,v)-a])==sample_key(sid,name,offset) for u,v in sess.hit_windows if a-.002<=u<v<=b+.002 and .5<=v-u<=3.01): raise ValueError('Not a logged candidate')
+    p=store.root/sid/name
+    if p.is_symlink() or p.parent.is_symlink() or file_digest(p)!=c['sha256'].lower(): raise ValueError('Original checksum mismatch')
+    out=io.BytesIO()
+    with wave.open(str(p),'rb') as src, wave.open(out,'wb') as dst:
+        if (src.getnchannels(),src.getsampwidth(),src.getframerate())!=(1,2,48000): raise ValueError('Unsupported WAV')
+        dst.setparams(src.getparams()); lo=round(max(0,x-(2 if context else 0))*48000); hi=min(src.getnframes(),round((y+(2 if context else 0))*48000)); src.setpos(lo); dst.writeframes(src.readframes(hi-lo))
+    return out.getvalue()
+
+def training_preview(store,sid,name,index=None):
+    if not SESSION.fullmatch(sid) or not CLIP.fullmatch(name) or not name.startswith('bark-'): raise ValueError('Invalid recording')
+    with store.lock:
+        session=Session(store.root/sid); session.refresh()
+        c=next((v for v in session.clips()[0] if v['name']==name),None)
+        if not c or not c['available']: raise ValueError('Original audio unavailable')
+        p=store.root/sid/name
+        if p.is_symlink() or p.parent.is_symlink(): raise ValueError('Invalid audio path')
+        a=ts(c['start']); b=ts(c['end'])
+        if a is None or b is None: raise ValueError('Missing recording times')
+        if index is None:
+            cached=cached_features(store.root,c)
+            offsets=feature_windows(store.root,c,cached) if cached else []
+            if not offsets or any(v is None for v in offsets): offsets=[(max(0,x-a),min(b,y)-a) for x,y in sample_windows(session,c)]
+        else:
+            # Only play the specific indexed validation sample from the current report.
+            report=read_json(store.root/REPORT_FILE,{})
+            issue=next((v for v in report.get('issues',[]) if v['session']==sid and v['name']==name and v['index']==index),None)
+            if not issue or issue['offset'] is None: raise ValueError('Exact sample unavailable; play original clip')
+            offsets=[issue['offset']]
+        if not offsets: raise ValueError('No matching detected windows')
+        if not c.get('sha256') or file_digest(p)!=c['sha256'].lower(): raise ValueError('Original checksum mismatch')
+        out=io.BytesIO()
+        with wave.open(str(p),'rb') as src, wave.open(out,'wb') as dst:
+            if (src.getnchannels(),src.getsampwidth(),src.getframerate())!=(1,2,48000): raise ValueError('Unsupported audio format')
+            dst.setparams(src.getparams())
+            for j,(x,y) in enumerate(offsets):
+                if not 0<=x<y<=b-a+.003 or y-x>3.02: raise ValueError('Invalid sample time')
+                lo=min(src.getnframes(),round(x*48000)); hi=min(src.getnframes(),round(y*48000))
+                if hi<=lo: continue
+                if j: dst.writeframesraw(b'\0'*(48000//4*2))
+                src.setpos(lo);dst.writeframesraw(src.readframes(hi-lo))
+        return out.getvalue()
+
+# Offline development-only experiments. Never reads held-out labels for fitting or scoring.
+EXPERIMENT_FILE='algorithm-comparison-v083.json'
+
+def extra_acoustic_features(samples):
+    # Downsample by averaging to 8 kHz, as for the existing fingerprint.
+    x=[sum(samples[i:i+6])/6 for i in range(0,len(samples)-5,6)]
+    if len(x)<4000: raise ValueError('Short audio')
+    mean=sum(x)/len(x); x=[v-mean for v in x]; energy=sum(v*v for v in x)
+    if energy<=1e-12: raise ValueError('Silent sample')
+    rms=math.sqrt(energy/len(x)); crest=max(abs(v) for v in x)/rms
+    zcr=sum((a<0)!=(b<0) for a,b in zip(x,x[1:]))/(len(x)-1)
+    bands=[]; envelopes=[]; spectra=[]
+    freqs=(125,250,500,750,1000,1500,2000,2750,3500)
+    coeffs=[2*math.cos(2*math.pi*f/8000) for f in freqs]
+    window=[.5-.5*math.cos(2*math.pi*i/319) for i in range(320)]
+    for i in range(0,len(x)-319,320):
+        frame=x[i:i+320]; envelopes.append(math.sqrt(sum(v*v for v in frame)/320))
+        frame=[v*w for v,w in zip(frame,window)]; powers=[]
+        for c in coeffs:
+            a=b=0.0
+            for v in frame: a,b=v+c*a-b,a
+            powers.append(max(0,a*a+b*b-c*a*b))
+        total=sum(powers)
+        if total>1e-12: spectra.append([v/total for v in powers])
+    if not spectra: raise ValueError('No spectral data')
+    bands=[sum(v[j] for v in spectra)/len(spectra) for j in range(len(freqs))]
+    changes=[sum(abs(a-b) for a,b in zip(u,v))/2 for u,v in zip(spectra,spectra[1:])]
+    envmax=max(envelopes); env=[v/envmax for v in envelopes]
+    return bands+[zcr,min(crest/15,1),sum(changes)/max(1,len(changes)),sum(abs(a-b) for a,b in zip(env,env[1:]))/max(1,len(env)-1),sum(v>.5 for v in env)/len(env)]
+
+def experiment_examples(root, held=False, extended=True):
+    labels=sample_labels(root); review=reviews(root); sessions={}; digests={}; rows=[]; skipped=0
+    # Snapshot labels at start; only explicitly labelled non-reserved production clips.
+    for key,v in sorted(labels.items()):
+        sid,name=v.get('session',''),v.get('name',''); cid=sid+'/'+name
+        if v.get('label') not in ('bark','other') or holdout_clip(root,cid)!=held or review.get((sid,name),{}).get('status') not in ('confirmed','false_positive'): continue
+        try:
+            if not SESSION.fullmatch(sid) or not CLIP.fullmatch(name) or not name.startswith('bark-'): raise ValueError('Invalid clip')
+            f=v['features']; off=v['offset']
+            if len(f)!=18 or not all(math.isfinite(n) for n in f): raise ValueError('Invalid feature')
+            if sid not in sessions:
+                s=Session(root/sid); s.refresh(); sessions[sid]={c['name']:c for c in s.clips()[0]}
+            c=sessions[sid][name]; p=root/sid/name
+            if not c['available'] or p.is_symlink() or p.parent.is_symlink() or v['sha256']!=c['sha256']: raise ValueError('Original missing or changed')
+            if cid not in digests: digests[cid]=file_digest(p)
+            if digests[cid]!=c['sha256'].lower(): raise ValueError('Checksum mismatch')
+            with wave.open(str(p),'rb') as w:
+                if (w.getnchannels(),w.getsampwidth(),w.getframerate())!=(1,2,48000): raise ValueError('Unsupported WAV')
+                lo,hi=(round(float(o)*48000) for o in off)
+                if not 0<=lo<hi<=w.getnframes() or not 23520<=hi-lo<=144960: raise ValueError('Invalid sample')
+                w.setpos(lo); samples=array.array('h',w.readframes(hi-lo))
+                if sys.byteorder!='little': samples.byteswap()
+            rows.append((cid,1 if v['label']=='other' else 0,f,f+extra_acoustic_features(samples) if extended else f))
+        except (OSError,ValueError,TypeError,KeyError,OverflowError,wave.Error,EOFError): skipped+=1
+    return rows,skipped
+
+def svm_fit(xs,ys):
+    import random
+    d=len(xs[0]); means=[sum(x[j] for x in xs)/len(xs) for j in range(d)]
+    scales=[max(.01,math.sqrt(sum((x[j]-means[j])**2 for x in xs)/len(xs))) for j in range(d)]
+    def norm(x): return [max(-8,min(8,(v-m)/s)) for v,m,s in zip(x,means,scales)]
+    zs=[norm(x) for x in xs]; w=[0.0]*d; b=0.0; rng=random.Random(183); idx=list(range(len(xs)))
+    # Linear SVM, hinge loss with L2 regularization; class-balanced sample weighting.
+    weights={y:len(ys)/(2*ys.count(y)) for y in (0,1)}
+    for epoch in range(70):
+        rng.shuffle(idx); eta=.025/(1+epoch*.05)
+        for i in idx:
+            z=zs[i]; y=1 if ys[i] else -1; score=sum(a*v for a,v in zip(w,z))+b
+            w=[a*(1-eta*.02) for a in w]
+            if y*score<1:
+                delta=eta*y*weights[ys[i]]; w=[a+delta*v for a,v in zip(w,z)]; b+=delta
+    return lambda x:sum(a*v for a,v in zip(w,norm(x)))+b>=1.0
+
+def forest_fit(xs,ys,return_trees=False):
+    import random
+    rng=random.Random(183); d=len(xs[0]); classes=[[i for i,y in enumerate(ys) if y==c] for c in (0,1)]
+    def impurity(n,k): return 2*k*(n-k)/n if n else 0
+    def tree(idx,depth):
+        n=len(idx); k=sum(ys[i] for i in idx); prob=k/n
+        if depth>=5 or n<8 or k in (0,n): return prob
+        best=None; score=impurity(n,k)
+        for j in rng.sample(range(d),max(1,int(math.sqrt(d)))):
+            values=sorted(set(xs[i][j] for i in idx))
+            for q in (.2,.4,.6,.8):
+                if len(values)<2: continue
+                pos=min(len(values)-2,int(q*(len(values)-1))); t=(values[pos]+values[pos+1])/2
+                left=[i for i in idx if xs[i][j]<=t]; right=[i for i in idx if xs[i][j]>t]
+                if min(len(left),len(right))<3: continue
+                s=impurity(len(left),sum(ys[i] for i in left))+impurity(len(right),sum(ys[i] for i in right))
+                if s<score-1e-9: score=s; best=(j,t,left,right)
+        if best is None:return prob
+        j,t,left,right=best;return (j,t,tree(left,depth+1),tree(right,depth+1))
+    trees=[tree([rng.choice(c) for c in classes for _ in range(min(500,max(map(len,classes))))],0) for _ in range(24)]
+    if return_trees: return trees
+    return lambda x:forest_probability(trees,x)>=.9
+
+
+RF_FILE='adaptive-forest-v05.json'
+RF_REPORT='forest-report-v05.json'
+
+def forest_probability(trees,x):
+    def predict(t):
+        while isinstance(t,(tuple,list)):
+            j,v,l,r=t; t=l if x[j]<=v else r
+        return t
+    return sum(predict(t) for t in trees)/len(trees)
+
+def build_shadow_forest(root):
+    sig=training_signature(root,reviews(root))
+    rows,skipped=experiment_examples(root,held=False,extended=False)
+    held,skipped_held=experiment_examples(root,held=True,extended=False)
+    counts=[sum(r[1]==y for r in rows) for y in (0,1)]
+    clips=[len({r[0] for r in rows if r[1]==y}) for y in (0,1)]
+    if min(counts)<30 or min(clips)<10: raise ValueError('Need 30 explicitly labeled development windows across 10 clips per class.')
+    if {r[0] for r in rows}&{r[0] for r in held}: raise ValueError('Training/validation overlap')
+    trees=forest_fit([r[2] for r in rows],[r[1] for r in rows],return_trees=True)
+    pos,neg=[sum(r[1]==y for r in held) for y in (0,1)]
+    pc,nc=[len({r[0] for r in held if r[1]==y}) for y in (0,1)]
+    missed=sum(r[1]==0 and forest_probability(trees,r[2])>=.9 for r in held)
+    rejected=sum(r[1]==1 and forest_probability(trees,r[2])>=.9 for r in held)
+    if sig!=training_signature(root,reviews(root)): raise ValueError('Labels changed during fit; run again.')
+    version='rf18-'+dt.datetime.now(UTC).strftime('%Y%m%dT%H%M%S')+'-'+secrets.token_hex(3)
+    model=dict(schema=1,version=version,algorithm='rf18-shadow',feature_schema=FEATURE_SCHEMA,threshold=.9,trees=trees,signature=sig)
+    prior=read_json(root/RF_FILE,{})
+    if re.fullmatch(r'rf18-[A-Za-z0-9_-]+',str(prior.get('version',''))):
+        hist=root/'adaptive-forest-history';hist.mkdir(exist_ok=True);atomic_json(hist/(prior['version']+'.json'),prior)
+    # Report the numerical gate, never authorize suppression. Do not expose held-out predictions.
+    report=dict(version=version,signature=sig,train_positive=counts[0],train_negative=counts[1],train_positive_clips=clips[0],train_negative_clips=clips[1],validation_positive=pos,validation_negative=neg,verified_positive_clips=pc,verified_negative_clips=nc,validation_missed=missed,validation_rejected=rejected,skipped=skipped+skipped_held,gate_met=pos>=30 and neg>=30 and pc>=10 and nc>=10 and missed==0 and rejected/neg>=.2,message='RF18 built for shadow only. Held-out aggregate scores; no live suppression. High Apple scores bypass the live model.')
+    atomic_json(root/RF_FILE,model);atomic_json(root/RF_REPORT,report)
+    return report
+
+class ShadowForest:
+    def __init__(self,root): self.root=root;self.lock=threading.Lock();self.busy=False;self.error=None
+    def state(self):
+        r=read_json(self.root/RF_REPORT,{})
+        try: stale=bool(r and r.get('signature')!=training_signature(self.root,reviews(self.root)))
+        except (ValueError,OSError): stale=True
+        return dict(r,busy=self.busy,error=self.error,stale=stale,installed=(self.root/RF_FILE).is_file())
+    def start(self):
+        with self.lock:
+            if self.busy: raise ValueError('RF18 fit already running')
+            self.busy=True;self.error=None;threading.Thread(target=self.run,daemon=True).start()
+    def run(self):
+        try: build_shadow_forest(self.root)
+        except Exception as e: self.error=str(e)
+        finally:
+            with self.lock:self.busy=False
+
+def compare_models(rows):
+    from collections import defaultdict
+    import random
+    byclip=defaultdict(list)
+    for r in rows: byclip[r[0]].append(r)
+    if min(sum(any(r[1]==y for r in g) for g in byclip.values()) for y in (0,1))<6: raise ValueError('Need at least six explicitly labeled training clips per class (not blind validation).')
+    # Deterministic group-stratified allocation; no windows of a clip in different folds.
+    folds=[[] for _ in range(3)]; counts=[[0,0] for _ in folds]
+    order=sorted(byclip,key=lambda k:(-len(byclip[k]),hashlib.sha256(k.encode()).hexdigest()))
+    totals=[sum(r[1]==y for r in rows) for y in (0,1)]
+    for cid in order:
+        g=byclip[cid]; c=[sum(r[1]==y for r in g) for y in (0,1)]
+        i=min(range(3),key=lambda j:sum((counts[j][y]+c[y])**2/max(1,totals[y])**2 for y in (0,1))-sum(counts[j][y]**2/max(1,totals[y])**2 for y in (0,1)))
+        folds[i].extend(g);counts[i]=[a+b for a,b in zip(counts[i],c)]
+    specs=[('Current nearest-neighbor · 18 features',2,'nn'),('Linear SVM · 18 features',2,'svm'),('Random forest · 18 features',2,'rf'),('Linear SVM · 32 features',3,'svm'),('Random forest · 32 features',3,'rf')]
+    results=[]
+    for name,col,kind in specs:
+        miss=removed=pos=neg=0
+        for i,test in enumerate(folds):
+            train=[r for j,g in enumerate(folds) if j!=i for r in g]; xs=[r[col] for r in train]; ys=[r[1] for r in train]
+            if set(ys)!={0,1} or set(r[1] for r in test)!={0,1}: raise ValueError('Not enough class diversity for three grouped folds.')
+            if kind=='nn':
+                p=[x for x,y in zip(xs,ys) if not y]; n=[x for x,y in zip(xs,ys) if y]; fn=lambda x:would_reject(x,p,n)
+            else: fn=(svm_fit if kind=='svm' else forest_fit)(xs,ys)
+            for r in test:
+                pred=fn(r[col]); pos+=int(r[1]==0); neg+=int(r[1]==1); miss+=int(r[1]==0 and pred); removed+=int(r[1]==1 and pred)
+        results.append(dict(name=name,positive=pos,negative=neg,missed=miss,rejected=removed))
+    return results
+
+class Experiment:
+    def __init__(self,root): self.root=root;self.lock=threading.Lock();self.busy=False
+    def state(self):
+        return dict(read_json(self.root/EXPERIMENT_FILE,{}),busy=self.busy)
+    def start(self):
+        with self.lock:
+            if self.busy: raise ValueError('Comparison already running')
+            self.busy=True
+            threading.Thread(target=self.run,daemon=True).start()
+    def run(self):
+        try:
+            sig=training_signature(self.root,reviews(self.root)); rows,skipped=experiment_examples(self.root)
+            results=compare_models(rows)
+            if sig!=training_signature(self.root,reviews(self.root)): raise ValueError('Labels changed during experiment; run again for a consistent snapshot.')
+            atomic_json(self.root/EXPERIMENT_FILE,dict(utc=iso(time.time()),signature=sig,results=results,clips=len(set(r[0] for r in rows)),samples=len(rows),skipped=skipped,message='Development-only three-fold clip-separated comparison; reserved blind clips excluded. Fixed conservative thresholds, no production model change.'))
+        except Exception as e: atomic_json(self.root/EXPERIMENT_FILE,dict(message='Comparison could not complete: '+str(e),results=[]))
+        finally:
+            with self.lock:self.busy=False
+
+
+class Learner:
+    def __init__(self,root):
+        self.root=root; self.wake=threading.Event(); self.lock=threading.Lock(); self.busy=False
+        self.last_signature=None; self.paused=bool(read_json(root/REPORT_FILE,{}).get("paused"))
+    def state(self):
+        report=read_json(self.root/REPORT_FILE,{})
+        ctl=read_json(self.root/CONTROL_FILE,{})
+        return {**report,'mode':ctl.get('mode','shadow'),'busy':self.busy,'paused':self.paused}
+    def control(self,mode):
+        with self.lock:
+            report=read_json(self.root/REPORT_FILE,{})
+            model=read_json(self.root/MODEL_FILE,{})
+            if mode=='active' and (self.busy or self.paused or report.get('signature')!=training_signature(self.root,reviews(self.root)) or report.get('policy')!=TRAINING_POLICY or not report.get('ready') or report.get('version')!=model.get('version') or not model.get('ready')): raise ValueError('Filtering not validated or training in progress')
+            atomic_json(self.root/CONTROL_FILE,{'mode':mode,'version':model.get('version','none')})
+    def invalidate(self):
+        with self.lock:
+            ctl=read_json(self.root/CONTROL_FILE,{})
+            atomic_json(self.root/CONTROL_FILE,{'mode':'off' if ctl.get('mode')=='off' else 'shadow','version':'none'})
+            self.paused=False
+            self.last_signature=None
+            report=read_json(self.root/REPORT_FILE,{})
+            if report.get('paused'):
+                report['paused']=False; atomic_json(self.root/REPORT_FILE,report)
+            self.wake.set()
+    def reset(self):
+        with self.lock:
+            backup_model(self.root)
+            atomic_json(self.root/CONTROL_FILE,{'mode':'off','version':'none'})
+            atomic_json(self.root/MODEL_FILE,{'schema':1,'version':'none','ready':False,'positive':[],'negative':[]})
+            atomic_json(self.root/REPORT_FILE,{'ready':False,'paused':True,'message':'Model reset; reviews retained. Click Train now to rebuild.'})
+            self.paused=True
+    def rollback(self):
+        with self.lock:
+            if self.busy: raise ValueError('Training in progress')
+            hist=self.root/'adaptive-model-history'; current=read_json(self.root/MODEL_FILE,{}).get('version')
+            choices=sorted(hist.glob('*.json'),key=lambda p:p.stat().st_mtime,reverse=True) if hist.is_dir() else []
+            old=next((read_json(p,{}) for p in choices if p.stem!=current),None)
+            if not old: raise ValueError('No prior model')
+            backup_model(self.root)
+            old['ready']=False  # stale labels must never silently become active
+            atomic_json(self.root/CONTROL_FILE,{'mode':'shadow','version':'none'})
+            atomic_json(self.root/MODEL_FILE,old)
+            atomic_json(self.root/REPORT_FILE,{'version':old['version'],'ready':False,'paused':True,'message':'Prior model restored in shadow mode only. Train again for current reviews.'})
+            self.paused=True
+    def run(self):
+        while True:
+            self.wake.wait(5); self.wake.clear()
+            try:
+                r=reviews(self.root)
+                signature=training_signature(self.root,r)
+                with self.lock:
+                    if self.paused or signature==self.last_signature: continue
+                    self.busy=True
+                    ctl=read_json(self.root/CONTROL_FILE,{})
+                    old=read_json(self.root/REPORT_FILE,{})
+                    # Preserve explicitly enabled model on restart if review set unchanged.
+                    if old.get('policy')==TRAINING_POLICY and old.get('signature')==signature and read_json(self.root/MODEL_FILE,{}).get('version')==old.get('version'):
+                        self.last_signature=signature; self.busy=False; continue
+                    atomic_json(self.root/CONTROL_FILE,{'mode':'off' if ctl.get('mode')=='off' else 'shadow','version':'none'})
+                groups,skipped,totals,verified,queue,remaining=training_examples(self.root,r)
+                p,n=groups['confirmed'],groups['false_positive']; pv,nv=verified['confirmed'],verified['false_positive']
+                version=dt.datetime.now(UTC).strftime('%Y%m%dT%H%M%S')+'-'+secrets.token_hex(3)
+                flat=lambda g:[v for c in g for v in c['features']]
+                # Bound nearest-neighbor runtime on the existing Intel recorder.
+                def bounded(v):
+                    return v if len(v)<=2000 else [v[round(i*(len(v)-1)/1999)] for i in range(2000)]
+                pf,nf=bounded(flat(p)),bounded(flat(n)); pvf,nvf=flat(pv),flat(nv)
+                missed,removed,_,_,issues=validation_details(pv,nv,pf,nf)
+                enough=len(p)>=30 and len(n)>=30 and len(pv)>=10 and len(nv)>=10 and len(pvf)>=30 and len(nvf)>=30 and bool(pf and nf)
+                ready=enough and missed==0 and removed/len(nvf)>=.2
+                model={'schema':1,'version':version,'ready':ready,'positive':pf,'negative':nf}
+                # Do not display predictions on blind validation clips; only aggregate results.
+                report={'version':version,'signature':signature,'policy':TRAINING_POLICY,'ready':ready,'issues':[],'issue_count':missed+len(nvf)-removed,'usable_positive':totals['confirmed'],'usable_negative':totals['false_positive'],'positive_clips':len(p),'negative_clips':len(n),'skipped':skipped,'validation_positive':len(pvf),'validation_negative':len(nvf),'validation_missed':missed,'validation_rejected':removed,'verified_positive_clips':len(pv),'verified_negative_clips':len(nv),'sample_queue':queue,'sample_remaining':remaining,'sample_label_count':len(sample_labels(self.root)),'experimental_99':bool(enough and (len(pvf)-missed)/len(pvf)>=.99 and removed/len(nvf)>=.2),'message':'Nearest-neighbor fallback training report. Weak labels are training-only; validation uses explicitly labeled, clip-separated samples. Experimental comparisons do not change it.'}
+                with self.lock:
+                    if not self.paused and signature==training_signature(self.root,reviews(self.root)):
+                        hist=self.root/'adaptive-model-history'; hist.mkdir(parents=True,exist_ok=True)
+                        prior=read_json(self.root/MODEL_FILE,{})
+                        pv=prior.get('version','')
+                        if isinstance(pv,str) and re.fullmatch(r'[A-Za-z0-9_-]+',pv) and pv!='none' and not (hist/(pv+'.json')).exists():
+                            atomic_json(hist/(pv+'.json'),prior)
+                        atomic_json(hist/(version+'.json'),model); atomic_json(self.root/MODEL_FILE,model); atomic_json(self.root/REPORT_FILE,report)
+                        self.last_signature=signature
+                    self.busy=False
+            except Exception as e:
+                with self.lock:
+                    self.busy=False
+                    atomic_json(self.root/CONTROL_FILE,{'mode':'shadow','version':'none'})
+                    atomic_json(self.root/REPORT_FILE,{'ready':False,'message':'Training error: '+str(e)})
+
+
+RET_FILE='retention-v05.json'
+PROTECT_FILE='protected-v05.json'
+AUDIT_FILE='retention-audit-v05.jsonl'
+RET_DEFAULT={'enabled':False,'hold':False,'days':{'confirmed':365,'false_positive':30,'unreviewed':90,'test':7},'categories':['false_positive'],'keep_examples':30}
+
+def retention_config(root):
+    p=root/RET_FILE
+    if not p.exists(): return json.loads(json.dumps(RET_DEFAULT))
+    d=json.loads(p.read_text()) # Fail closed if config is unreadable.
+    if type(d.get('enabled')) is not bool or type(d.get('hold')) is not bool or type(d.get('keep_examples')) is not int or not 30<=d['keep_examples']<=1000: raise ValueError('Invalid retention settings')
+    if set(d['days'])!=set(RET_DEFAULT['days']) or any(type(v) is not int or not 1<=v<=36500 for v in d['days'].values()): raise ValueError('Invalid retention days')
+    if not isinstance(d['categories'],list) or any(v not in RET_DEFAULT['days'] for v in d['categories']): raise ValueError('Invalid retention categories')
+    return d
+
+def protected(root):
+    p=root/PROTECT_FILE
+    if not p.exists(): return set()
+    v=json.loads(p.read_text())
+    if not isinstance(v,list) or any(not isinstance(x,str) for x in v): raise ValueError('Invalid evidence protection file')
+    return set(v)
+
+def backup_model(root):
+    stamp=dt.datetime.now(UTC).strftime('%Y%m%dT%H%M%S')+'-'+secrets.token_hex(3)
+    dest=root/'upgrade-backups'/stamp
+    dest.mkdir(parents=True,exist_ok=False)
+    for name in (MODEL_FILE,CONTROL_FILE,REPORT_FILE,'reviews-v02.jsonl','settings-v02.json',RET_FILE,PROTECT_FILE,SAMPLE_LABEL_FILE,RF_FILE,RF_REPORT):
+        p=root/name
+        if p.is_file(): shutil.copy2(p,dest/name)
+    return dest
+
+def audit(root, record):
+    with (root/AUDIT_FILE).open('a') as f:
+        f.write(json.dumps(dict(record,utc=iso(time.time())),allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
+
+def audit_tail(root):
+    from collections import deque
+    p=root/AUDIT_FILE
+    if not p.exists(): return []
+    with p.open() as f: return [json.loads(line) for line in deque(f,maxlen=30)]
+
+def purged_ids(root):
+    p=root/AUDIT_FILE
+    if not p.exists(): return set()
+    with p.open() as f:
+        return {r['id'] for line in f for r in [json.loads(line)] if r.get('action') in ('delete_intent','deleted')}
+
+class Retention:
+    def __init__(self,store):
+        self.store=store; self.root=store.root; self.last_run=None; self.message='No cleanup run yet'; self.last_cache=None
+    def plan(self,d,now=None):
+        now=time.time() if now is None else now; cfg=retention_config(self.root); pins=protected(self.root); clips=d['clips']; reps=set(); saved=[]; blocked=[]; eligible=[]; count={k:0 for k in cfg['days']}; total=0; cache_count=0
+        # Retain at least 30 original recordings per class (oldest originals; not a diversity guarantee).
+        for label in ('confirmed','false_positive'):
+            candidates=sorted((c for c in clips if c['available'] and c['review']==label and c['kind']=='candidate'),key=lambda c:c['end'] or '')
+            reps.update(c['session']+'/'+c['name'] for c in candidates[:cfg['keep_examples']])
+        for c in clips:
+            key=c['session']+'/'+c['name']; cat='test' if c['kind']=='calibration' else c['review']; p=self.root/c['session']/c['name']
+            cache=cached_features(self.root,c) is not None
+            if cache: cache_count+=1
+            if not c['available']: continue
+            if p.is_symlink() or p.parent.is_symlink(): continue
+            try: size=p.stat().st_size
+            except OSError: continue
+            total+=size; count[cat]=count.get(cat,0)+1
+            end=ts(c['end']); a=ts(c['start']); rev=ts(c.get('reviewed_at'))
+            if end is None or a is None or end<=a or cat not in cfg['days']: continue
+            # Give a freshly reviewed clip its full retention period too.
+            age=(now-max(end,rev or end))/86400
+            if age<cfg['days'][cat]: continue
+            reason=None
+            if cfg['hold']: reason='Global evidence hold'
+            elif key in pins: reason='Protected evidence'
+            elif key in reps: reason='Representative original training audio'
+            elif cat not in cfg['categories']: reason='Category cleanup disabled'
+            elif d.get('errors'): reason='Incomplete session history'
+            elif cat in ('confirmed','false_positive') and not cache: reason='Training features not verified/cached'
+            elif cat in ('confirmed','unreviewed'):
+                # Conservative protection: any threshold-length episode or >=60 min grouped activity within +/-24h.
+                # Includes neighboring dates and intentionally overprotects.
+                if any(y-x>=1800 and overlap_len(x,y,a-86400,end+86400)>0 for x,y,_ in d['episodes']) or duration(d['ep_merged'],a-86400,end+86400)>=3600:
+                    reason='Near potential ordinance incident'
+            if not reason and not re.fullmatch(r'[a-fA-F0-9]{64}',c.get('sha256','')): reason='No original checksum'
+            item={'session':c['session'],'name':c['name'],'id':key,'category':cat,'bytes':size,'end':c['end'],'age_days':round(age,1),'sha256':c['sha256']}
+            if reason: blocked.append(dict(item,reason=reason))
+            else: eligible.append(item)
+        disk=shutil.disk_usage(self.root if self.root.exists() else self.root.parent)
+        # Report the managed audio separately from all other disk use.
+        return {'config':cfg,'eligible':eligible,'blocked':blocked,'audio_bytes':total,'disk_free':disk.free,'disk_total':disk.total,'counts':count,'cache_count':cache_count,'protected_count':len(pins),'representative_count':len(reps),'last_run':self.last_run,'message':self.message,'last_cache':self.last_cache,'audit':audit_tail(self.root)}
+    def cache_reviews(self,d):
+        failures=0
+        for c in d['clips']:
+            if c['kind']!='candidate' or c['review'] not in ('confirmed','false_positive') or not c['available'] or cached_features(self.root,c) is not None: continue
+            try: preserve_features(self.root,self.store.sessions[c['session']],c)
+            except (OSError,ValueError,KeyError,wave.Error,EOFError,OverflowError): failures+=1
+        self.last_cache=f'{iso(time.time())}: {failures} unavailable/invalid feature sets'
+    def cleanup(self,d,expected=None,automatic=False):
+        cfg=retention_config(self.root)
+        if cfg['hold']: raise ValueError('Evidence hold is enabled')
+        if automatic and not cfg['enabled']: return
+        plan=self.plan(d); eligible=plan['eligible']; keys={x['id'] for x in eligible}
+        if expected is not None and keys!=set(expected): raise ValueError('Preview changed; refresh and confirm again')
+        deleted=0; freed=0; errors=[]
+        for x in eligible:
+            p=self.root/x['session']/x['name']
+            try:
+                if p.is_symlink() or p.parent.is_symlink() or not p.is_file() or file_digest(p)!=x['sha256'].lower(): raise ValueError('Original checksum mismatch or file unavailable')
+                audit(self.root,dict(x,action='delete_intent',automatic=automatic))
+                p.unlink()
+                deleted+=1; freed+=x['bytes']
+                audit(self.root,dict(x,action='deleted',automatic=automatic))
+            except (OSError,ValueError) as e: errors.append(x['id']+': '+str(e))
+        self.last_run=iso(time.time()); self.message=f'Deleted {deleted} recordings; freed {freed:,} bytes; {len(errors)} errors.'+(' '+ '; '.join(errors[:3]) if errors else '')
+        atomic_json(self.root/'retention-last-run-v05.json',{'utc':self.last_run,'message':self.message})
+        return self.message
+    def run(self):
+        # Daily automatic cleanup, with independent hourly cache migration. Never act on an incomplete scan.
+        last_migration=0
+        while True:
+            try:
+                with self.store.lock:
+                    with self.store.learner.lock:
+                        if not self.store.learner.busy:
+                            cfg=retention_config(self.root); last=read_json(self.root/'retention-last-run-v05.json',{})
+                            self.last_run=last.get('utc'); self.message=last.get('message',self.message)
+                            migrate=time.time()-last_migration>=3600
+                            due=cfg['enabled'] and not cfg['hold'] and time.time()-(ts(self.last_run) or 0)>=86400
+                            if migrate or due:
+                                d=self.store._collect()
+                                if migrate: self.cache_reviews(d); last_migration=time.time()
+                                if due: self.cleanup(d,automatic=True)
+            except Exception as e: self.message='Retention paused for this pass: '+str(e)
+            time.sleep(60)
+
+def unified_intervals(rows, gap, view):
+    """Closed audio only; union positive intervals and bridge within recorded coverage."""
+    def union(xs):
+        out=[]
+        for a,b in sorted(xs):
+            if not math.isfinite(a+b) or b<=a: continue
+            if out and a<=out[-1][1]: out[-1][1]=max(out[-1][1],b)
+            else: out.append([a,b])
+        return out
+    allowed={'confirmed'} if view=='confirmed' else {'confirmed','unreviewed'}
+    selected=[c for c in rows if c['status'] in allowed]
+    coverage=union((c['start'],c['end']) for c in selected)
+    hits=union((max(c['start'],a),min(c['end'],b)) for c in selected for a,b in c['combined'])
+    episodes=[]; i=0
+    for a,b in hits:
+        while i<len(coverage) and coverage[i][1]<a: i+=1
+        if i==len(coverage) or not coverage[i][0]<=a<=b<=coverage[i][1]: raise ValueError('Positive interval outside coverage')
+        if episodes and a-episodes[-1][1]<=gap and coverage[i][0]<=episodes[-1][1]: episodes[-1][1]=b
+        else: episodes.append([a,b])
+    return hits,episodes
+
+def read_unified_snapshot():
+    path=Path.home()/'BarkMonitor-Evidence-Monitor/unified-episodes.json'
+    if path.is_symlink() or not path.is_file(): raise ValueError('Unified episode snapshot not available')
+    return json.loads(path.read_text())
+
+def unified_for_dashboard(root, clips, gap, view, snapshot=None):
+    path=Path.home()/'BarkMonitor-Evidence-Monitor/unified-episodes.json'
+    if root.resolve()!=(Path.home()/'BarkMonitor').resolve(): raise ValueError('Unified monitor requires standard evidence root')
+    s=read_unified_snapshot() if snapshot is None else snapshot; generated=ts(s['generated'])
+    if s['schema']!=1 or generated is None: raise ValueError('Invalid unified episode snapshot')
+    cached={(c['session'],c['name']):c for c in s['rows']}
+    allowed={'confirmed'} if view=='confirmed' else {'confirmed','unreviewed'}
+    rows=[]; pending=0; pending_rows=[]
+    for c in clips:
+        if c['kind']!='candidate' or c['review'] not in allowed: continue
+        r=cached.get((c['session'],c['name'])); a,b=ts(c['start']),ts(c['end'])
+        if not c['available'] or not r or r['sha256']!=c['sha256'] or a is None or b is None or abs(r['start']-a)>.002 or r['end']>b+.002 or b-r['end']>2.01:
+            pending+=1;pending_rows.append({'start':c['start'],'name':c['name'],'session':c['session'],'reason':'Awaiting matching analysis' if c['available'] else 'Audio unavailable'});continue
+        rows.append(dict(r,status=c['review']))
+    h,ep=unified_intervals(rows,gap,view)
+    episodes=[]
+    for a,b in ep:
+        sid=next(c['session'] for c in rows if c['start']<b and c['end']>a)
+        episodes.append((a,b,sid))
+    age=max(0,time.time()-generated)
+    meta=dict(scope=view,generated=s['generated'],age_seconds=round(age),pending=pending,scan_errors=len(s['scan_errors']),apple_errors=len(s['apple_errors']),gap=gap)
+    meta['historical_peak_seconds']=round(rolling_peak(ep, min((a for a,b in ep),default=0),max((b for a,b in ep),default=0)),2)
+    meta['complete']=not(pending or meta['scan_errors'] or meta['apple_errors'] or age>2100)
+    meta['pending_rows']=pending_rows[:100]
+    meta['severity']='error' if meta['scan_errors'] or meta['apple_errors'] or any(r['reason']=='Audio unavailable' for r in pending_rows) else 'overdue' if age>2100 else 'pending' if pending else 'ok'
+    meta['message']=f"Combined Apple + YAMNet · {pending} clips awaiting analysis · {round(age/60)} min old · "+{'error':'Analysis errors / unavailable audio','overdue':'Analysis overdue','pending':'Scheduled analysis pending — no action required','ok':'Up to date'}[meta['severity']]
+    return h,episodes,meta
+
+# BEGIN v2.2 target-dog validation (independent of legacy labels/model training)
+VALIDATION_FILE = 'target-dog-validation-v1.json'
+V_LABELS = {'T':'Target dog','O':'Other dogs','N':'False positive (no barking)','U':'Unsure'}
+V_SHA = re.compile(r'[0-9a-f]{64}\Z')
+V_ORIG = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/bark-[0-9a-fA-F-]{36}\.wav\Z')
+V_LIVE = re.compile(r'\d{8}T\d{6}Z-[0-9a-f]{8}/audio/\d{4}-\d{2}-\d{2}/(?:candidate|audit)-[0-9-]+\.wav\Z')
+V_MAX_LOG = 64*1024**2
+V_MAX_WAV = 64*1024**2
+V_IMPORTS = {'BarkPrint-validation-results.json':'3f478a058b677010114ca09566798da8e155c3d9f781a97b5118ae22ddfe1c14','BarkPrint-validation-batch2-results.json':'1c32967df11c41a61fff930e400bf29f3e7f8adef56157119662cc09c5d877d4'}
+
+def v_safe(root, rel):
+    p = root
+    if p.is_symlink(): raise ValueError('Unsafe root')
+    for part in rel.split('/'):
+        if not part or part in ('.','..') or '\\' in part: raise ValueError('Unsafe path')
+        p = p / part
+        if p.is_symlink(): raise ValueError('Unsafe path')
+    if not p.is_file(): raise ValueError('File missing')
+    return p
+
+def v_read(root, rel, limit):
+    p = v_safe(root,rel)
+    with p.open('rb') as f:
+        data = f.read(limit+1)
+    if len(data)>limit: raise ValueError('File exceeds size limit')
+    return data
+
+def v_lines(root,rel):
+    data=v_read(root,rel,V_MAX_LOG)
+    for line in data[:data.rfind(b'\n')+1].splitlines():
+        if line.strip(): yield json.loads(line)
+
+def v_epoch(x):
+    t=dt.datetime.fromisoformat(x.replace('Z','+00:00'))
+    if t.tzinfo is None: raise ValueError('Missing timestamp timezone')
+    return t.timestamp()
+
+def v_number(x):
+    if type(x) not in (float,int) or not math.isfinite(x): raise ValueError('Invalid number')
+    return float(x)
+
+def v_category(matches):
+    # Merge overlapping windows into intervals; adjacent windows that merely touch
+    # are disjoint mathematically, but are not proof of separate audible barks.
+    offsets=sorted({v_number(m['offset']) for m in matches if m['margin']>=.15})
+    independent=0; end=-1
+    for x in offsets:
+        if x>=end-1e-8: independent+=1;end=x+.5
+    return ('repeated' if len(offsets)>=2 else 'single' if offsets else 'possible',len(offsets),independent)
+
+V_SOUND_TAGS = ('target','other_dog','unsure_dog','wind','leaves','water','birds','rooster','aircraft','vehicles','machinery','other')
+V_SOUND_PREFIX = '[Sound events v1 (0.1s): '
+
+def v_check_sound_events(notes,seconds):
+    if not isinstance(notes,str) or not notes.startswith(V_SOUND_PREFIX):return
+    head,sep,_=notes.partition('\n')
+    if not sep or not head.endswith(']'):raise ValueError('Invalid sound annotation header')
+    events=head[len(V_SOUND_PREFIX):-1].split(';')
+    if not 1<=len(events)<=50:raise ValueError('Invalid sound annotation count')
+    last=-1
+    for event in events:
+        m=re.fullmatch(r'(0|[1-9][0-9]{0,3})=([a-z_]+)',event)
+        if not m:raise ValueError('Invalid sound annotation')
+        t=int(m[1])
+        if not last<=t<=math.floor(seconds*10+1e-7) or m[2] not in V_SOUND_TAGS:raise ValueError('Sound annotation outside recording or unknown tag')
+        last=t
+
+def v_key(r): return r['id']+'|'+r['sha256']
+
+def v_labels(root):
+    p=root/VALIDATION_FILE
+    if not p.exists() and not p.is_symlink(): return {'schema':1,'reviews':{},'history':[]}
+    d=json.loads(v_read(root,VALIDATION_FILE,32*1024**2))
+    if not isinstance(d,dict) or d.get('schema')!=1 or not isinstance(d.get('reviews'),dict) or not isinstance(d.get('history'),list): raise ValueError('Invalid validation store; not overwritten')
+    return d
+
+def v_write(root,d):
+    if len(json.dumps(d,allow_nan=False).encode())>32*1024**2:raise ValueError('Validation store limit reached; preserve and migrate before further reviews')
+    atomic_json(root/VALIDATION_FILE,d)
+
+V_FRESH_START = 1797439317.274628 # Dec 16 2026 16:41:57 UTC: storage fix run start
+
+def v_summary(d):
+    counts={k:0 for k in V_LABELS}; groups={}; cohorts={'development':{},'dashboard':{}}
+    for r in d['reviews'].values():
+        counts[r['label']]+=1
+        g=groups.setdefault(r['category'],{k:0 for k in V_LABELS});g[r['label']]+=1
+        cohort='dashboard' if r['origin']=='dashboard' and r['start']>=V_FRESH_START and r.get('provenance',{}).get('queue_mode')!='priority' else 'development'
+        c=cohorts[cohort].setdefault(r['category'],{k:0 for k in V_LABELS});c[r['label']]+=1
+    tags={};marked=0
+    for r in d['reviews'].values():
+        notes=r.get('notes','')
+        if not notes.startswith(V_SOUND_PREFIX):continue
+        try:v_check_sound_events(notes,r['end']-r['start'])
+        except (TypeError,ValueError,KeyError):continue
+        marked+=1
+        for event in notes.split('\n',1)[0][len(V_SOUND_PREFIX):-1].split(';'):
+            tag=event.split('=',1)[1];tags[tag]=tags.get(tag,0)+1
+    return {'counts':counts,'groups':groups,'cohorts':cohorts,'total':sum(counts.values()),'history_count':len(d['history']),'annotations':tags,'annotated_clips':marked}
+
+class DogValidation:
+    def __init__(self, root, live=None, archive=None):
+        self.root=root;self.live=live or Path.home()/'BarkPrint-Live';self.archive=archive or Path.home()/'Documents/BarkMonitor-Archive'
+        self.lock=threading.RLock();self.cached_at=0;self.rows={};self.errors=[];self.issued={}
+    def inventory(self, force=False):
+        with self.lock:
+            if not force and time.monotonic()-self.cached_at<30 and self.cached_at:return self.rows
+            rows={};errors=[]
+            # Original closed candidates only; preserve existing reserved partition.
+            try:
+                mig=json.loads(v_read(self.root,SAMPLE_MIGRATION,8*1024**2))
+                asserted=mig['exposed']
+                if not isinstance(asserted,list) or not all(isinstance(x,str) for x in asserted):raise ValueError('Invalid partition manifest')
+                exposed=set(asserted);rv=reviews(self.root)
+                for p in sorted(self.root.iterdir()):
+                    if p.is_symlink() or not p.is_dir() or not SESSION.fullmatch(p.name):continue
+                    try:
+                        log=v_safe(self.root,p.name+'/events.csv')
+                        if log.stat().st_size>V_MAX_LOG:raise ValueError('Oversized event log')
+                        s=Session(p);_,s.events=s.ev.read(log)
+                        if s.ev.bad_rows or not {'utc','event','detail'}.issubset(s.ev.header or []):raise ValueError('Invalid event log')
+                        closed,active=s.clips();counts=__import__('collections').Counter(c['name'] for c in closed);open_names={c['name'] for c in active}
+                        starts=__import__('collections').Counter(fields(e['detail'])[0] for e in s.events if e['event']=='clip_start')
+                        for c in closed:
+                            cid=p.name+'/'+c['name'];h=c['sha256'].lower();a,b=ts(c['start']),ts(c['end'])
+                            if not V_ORIG.fullmatch(cid) or c['kind']!='candidate' or counts[c['name']]!=1 or starts[c['name']]!=1 or c['name'] in open_names or not V_SHA.fullmatch(h) or a is None or b is None or not 0<b-a<=600:continue
+                            if cid not in exposed and int(hashlib.sha256(('v082-blind:'+cid).encode()).hexdigest(),16)%5==0:continue
+                            if rv.get((p.name,c['name']),{}).get('status')=='test':continue
+                            try:v_safe(self.root,cid)
+                            except ValueError:continue
+                            rows[cid]={'id':cid,'sha256':h,'start':a,'end':b,'source':'original','category':'original','matches':[],'strong_windows':0,'disjoint_windows':0}
+                    except (OSError,ValueError,KeyError,TypeError) as e:errors.append('Original session '+p.name+': '+type(e).__name__)
+            except (OSError,ValueError,KeyError,TypeError) as e:errors.append('Original inventory: '+type(e).__name__)
+            # Candidate logs are append-only. Ignore partial final line; group by exact saved file.
+            try:
+                runs=self.live/'runs'
+                if self.live.is_symlink() or runs.is_symlink():raise ValueError('Unsafe live root')
+                for run in sorted(runs.iterdir()):
+                    if run.is_symlink() or not run.is_dir() or not re.fullmatch(r'\d{8}T\d{6}Z-[0-9a-f]{8}',run.name):continue
+                    local={};invalid=set()
+                    for log,source in [('candidates.jsonl','live'),('audits.jsonl','audit')]:
+                        try:
+                            for e in v_lines(run,log):
+                                rel=e.get('audio');h=e.get('sha256')
+                                if not rel:continue
+                                cid=run.name+'/'+rel
+                                if not V_LIVE.fullmatch(cid) or not isinstance(h,str) or not V_SHA.fullmatch(h):continue
+                                try:
+                                    if source=='live':
+                                        if e['run_id']!=run.name or not rel.split('/')[-1].startswith('candidate-'):raise ValueError('Invalid run')
+                                        off=v_number(e['audio_offset_seconds']);margin=v_number(e['margin']);a=v_number(e['epoch_approx'])-off
+                                        if not 0<=off<=120 or not .075<=margin<=1:raise ValueError('Invalid match')
+                                        r=local.setdefault(cid,{'id':cid,'sha256':h,'start':a,'end':None,'source':source,'matches':[]})
+                                        if r['sha256']!=h or abs(r['start']-a)>.01 or r['source']!=source:raise ValueError('Conflicting candidate metadata')
+                                        r['matches'].append({'offset':off,'margin':margin})
+                                    else:
+                                        if not rel.split('/')[-1].startswith('audit-') or cid in local:raise ValueError('Conflicting audit metadata')
+                                        a=v_epoch(e['utc_start_approx']);length=v_number(e['duration_seconds'])
+                                        if not 0<length<=120:raise ValueError('Invalid audit length')
+                                        local[cid]={'id':cid,'sha256':h,'start':a,'end':a+length,'source':source,'matches':[]}
+                                except (ValueError,KeyError,TypeError,OverflowError):invalid.add(cid)
+                        except (OSError,ValueError,KeyError,TypeError) as e:
+                            errors.append(run.name+'/'+log+': '+type(e).__name__)
+                            # Do not use partially parsed log as complete evidence.
+                            invalid.update(k for k,v in local.items() if v['source']==source)
+                    for cid,r in local.items():
+                        if cid in invalid:continue
+                        try:
+                            p=v_safe(self.live,'runs/'+cid)
+                            if not 44<=p.stat().st_size<=V_MAX_WAV:continue
+                            with wave.open(str(p),'rb') as w:
+                                if (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getcomptype())!=(1,2,48000,'NONE'):continue
+                                length=w.getnframes()/48000
+                            if not 0<length<=120 or (r['end'] is not None and abs(r['end']-r['start']-length)>.01) or any(m['offset']+.5>length+1e-6 for m in r['matches']):continue
+                            r['end']=r['start']+length
+                            r['category'],r['strong_windows'],r['disjoint_windows']=v_category(r['matches']) if r['source']=='live' else ('audit',0,0)
+                            rows[cid]=r
+                        except (ValueError,OSError,wave.Error,EOFError):continue
+                    if invalid:errors.append(run.name+': '+str(len(invalid))+' invalid/conflicting audio references')
+            except (OSError,ValueError,TypeError) as e:errors.append('BarkPrint inventory: '+type(e).__name__)
+            # Overlap is inventory evidence only, not a matched bark or a detector miss.
+            original=merge([(r['start'],r['end']) for r in rows.values() if r['source']=='original'])
+            live=merge([(r['start'],r['end']) for r in rows.values() if r['source']=='live'])
+            import bisect
+            oe=[b for a,b in original];le=[b for a,b in live]
+            for r in rows.values():
+                oi=bisect.bisect_right(oe,r['start']);li=bisect.bisect_right(le,r['start'])
+                r['original_overlap']=oi<len(original) and original[oi][0]<r['end']
+                r['live_overlap']=li<len(live) and live[li][0]<r['end']
+            self.rows=rows;self.errors=errors;self.cached_at=time.monotonic();return rows
+    def verified(self,r):
+        cid=r['id'];root,rel=(self.root,cid) if V_ORIG.fullmatch(cid) else (self.live,'runs/'+cid) if V_LIVE.fullmatch(cid) else (None,None)
+        if root is None:raise ValueError('Invalid recording identifier')
+        raw=v_read(root,rel,V_MAX_WAV)
+        if hashlib.sha256(raw).hexdigest()!=r['sha256']:raise ValueError('Original checksum mismatch')
+        with wave.open(io.BytesIO(raw),'rb') as w:
+            if (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getcomptype())!=(1,2,48000,'NONE'):raise ValueError('Unsupported WAV')
+            n=w.getnframes()
+            if not n or len(w.readframes(n))!=2*n or abs(n/48000-(r['end']-r['start']))>2:raise ValueError('Invalid audio length')
+        return raw
+    def health(self):
+        try:
+            s=json.loads(v_read(self.live,'status.json',256*1024));age=round(time.time()-v_epoch(s['updated_utc']),1)
+            keys=('run_id','status','capture_seconds','strong_windows','possible_windows','candidate_audio_files','candidate_audio_missing_windows','audit_files','audit_audio_missing','audio_budget_bytes','utc_day_audio_bytes','disk_free_bytes','sample_discontinuities','clock_discontinuities','mic_rms_dbfs')
+            comparison={'state':'unavailable'}
+            try:
+                run=s['run_id']
+                if not re.fullmatch(r'\d{8}T\d{6}Z-[0-9a-f]{8}',run):raise ValueError('Invalid run')
+                elapsed=v_number(s.get('capture_seconds',0))
+                try:
+                    cp=self.live/'runs'/run/'comparison.json'
+                    if not cp.exists() and not cp.is_symlink():raise FileNotFoundError()
+                    c=json.loads(v_read(self.live,'runs/'+run+'/comparison.json',256*1024))
+                    ca=max(0,time.time()-v_epoch(c['end_utc'])) if c.get('status')=='ok' else None
+                    comparison={'state':('ok' if ca<=1200 else 'overdue') if ca is not None else 'error','age_seconds':round(ca) if ca is not None else None}
+                except FileNotFoundError:comparison={'state':'scheduled' if elapsed<1200 else 'overdue'}
+            except (OSError,ValueError,TypeError,KeyError):pass
+            return {**{k:s.get(k) for k in keys},'age_seconds':age,'fresh':0<=age<=30 and s['status']=='running','comparison':comparison}
+        except (OSError,ValueError,TypeError,KeyError):return {'fresh':False,'status':'unavailable'}
+    def range_activity(self,start,end):
+        start=v_number(start);end=v_number(end)
+        if not 0<end-start<=366*86400:raise ValueError('Invalid date range')
+        with self.lock:
+            rows=self.inventory();d=v_labels(self.root);done=d['reviews']
+            seen_hash={r['sha256'] for r in done.values()};seen_times=merge([(r['start'],r['end']) for r in done.values()])
+            import bisect
+            ends=[b for a,b in seen_times];counts=dict.fromkeys(V_LABELS,0);total=eligible=excluded=0
+            for r in rows.values():
+                if not (r['start']>=start and r['end']<=end):continue
+                total+=1;old=done.get(v_key(r));i=bisect.bisect_right(ends,r['start'])
+                if old:counts[old['label']]+=1
+                elif r['start']<V_FRESH_START or r['sha256'] in seen_hash or (i<len(seen_times) and seen_times[i][0]<r['end']):excluded+=1
+                else:eligible+=1
+            reviewed=sum(counts.values())
+            return {'total':total,'reviewed':reviewed,'eligible':eligible,'excluded':excluded,'counts':counts,'errors':self.errors[:20]}
+    def status(self):
+        with self.lock:
+            d=v_labels(self.root);return {'summary':v_summary(d),'health':self.health(),'alignment':self.annotation_alignment(d),'import_files':{n:(self.archive/n).is_file() for n in V_IMPORTS}}
+    def annotation_alignment(self,d):
+        rows=self.inventory();counts={};unmatched=0
+        for r in d['reviews'].values():
+            notes=r.get('notes','');source=rows.get(r['id'])
+            if not notes.startswith(V_SOUND_PREFIX):continue
+            if not source or source['sha256']!=r['sha256'] or source['source']!='live':continue
+            try:v_check_sound_events(notes,source['end']-source['start'])
+            except (ValueError,TypeError,KeyError):continue
+            for event in notes.split('\n',1)[0][len(V_SOUND_PREFIX):-1].split(';'):
+                n,tag=event.split('=',1);t=int(n)/10;v=counts.setdefault(tag,{'markers':0,'near_candidate':0,'near_strong':0});v['markers']+=1
+                near=[m for m in source['matches'] if m['offset']<=t+.5 and m['offset']+.5>=t-1.5]
+                v['near_candidate']+=bool(near);v['near_strong']+=any(m['margin']>=.15 for m in near)
+        return counts
+    def queue(self, start, end, limit=12, mode="balanced"):
+        import random
+        start=v_number(start);end=v_number(end)
+        if not 0<end-start<=366*86400 or not 1<=limit<=20:raise ValueError('Invalid date range or queue size')
+        if mode not in ('balanced','priority','audit'):raise ValueError('Invalid queue mode')
+        start=max(start,V_FRESH_START)
+        with self.lock:
+            rows=self.inventory();d=v_labels(self.root);done=d['reviews'];seen_hash={v['sha256'] for v in done.values()};seen_times=[(v['start'],v['end']) for v in done.values()];pools={k:[] for k in ('repeated','single','possible','audit','original')}
+            # Balance independent groups; skip clips overlapping previous human reviews.
+            for r in rows.values():
+                if r['start']>=start and r['end']<=end and v_key(r) not in done and r['sha256'] not in seen_hash and not any(a<r['end'] and b>r['start'] for a,b in seen_times):pools[r['category']].append(r)
+            rng=random.SystemRandom()
+            for p in pools.values():rng.shuffle(p)
+            if mode=='priority':
+                pools={k:pools[k] for k in ('repeated','single','original')}
+                pools['repeated'].sort(key=lambda r:(r['disjoint_windows'],max((m['margin'] for m in r['matches']),default=0)))
+                pools['single'].sort(key=lambda r:max((m['margin'] for m in r['matches']),default=0))
+                pools['original'].sort(key=lambda r:not r['live_overlap'])
+            elif mode=='audit':pools={'audit':pools['audit']}
+            picked=[];hashes=set()
+            while len(picked)<limit and any(pools.values()):
+                for p in pools.values():
+                    while p:
+                        r=p.pop()
+                        if r['sha256'] in hashes or any(x['start']<r['end']+30 and x['end']>r['start']-30 for x in picked):continue
+                        try:self.verified(r)
+                        except (OSError,ValueError,wave.Error,EOFError):continue
+                        picked.append(r);hashes.add(r['sha256']);break
+                    if len(picked)>=limit:break
+            rng.shuffle(picked)
+            now=time.monotonic();self.issued={k:v for k,v in self.issued.items() if v[0]>now-86400}
+            if len(self.issued)>2000: self.issued.clear()
+            out=[]
+            for r in picked:
+                ticket=secrets.token_urlsafe(24);self.issued[ticket]=(now,dict(r,queue_mode=mode));out.append({'ticket':ticket,'start':r['start'],'seconds':round(r['end']-r['start'],2),'audio':'/validation-audio/'+ticket})
+            return {'items':out,'errors':self.errors[:20],'summary':v_summary(d),'health':self.health()}
+    def reviewed(self,start,end,offset=0):
+        start=v_number(start);end=v_number(end)
+        if not 0<end-start<=366*86400 or type(offset) is not int or not 0<=offset<=100000:raise ValueError('Invalid review range or offset')
+        with self.lock:
+            rows=self.inventory();d=v_labels(self.root)
+            selected=sorted((r for r in d['reviews'].values() if r['start']>=start and r['end']<=end),key=lambda r:(r['start'],r['id']),reverse=True)
+            now=time.monotonic();self.issued={k:v for k,v in self.issued.items() if v[0]>now-86400}
+            if len(self.issued)>1900:raise ValueError('Review ticket limit reached')
+            out=[];bad=[]
+            for old in selected[offset:offset+12]:
+                try:
+                    r=rows[old['id']]
+                    if r['sha256']!=old['sha256'] or abs(r['start']-old['start'])>.02 or abs(r['end']-old['end'])>.02:raise ValueError('Metadata mismatch')
+                    self.verified(r);ticket=secrets.token_urlsafe(24)
+                    self.issued[ticket]=(now,dict(r,review_revision=self.revision(old)))
+                    out.append({'ticket':ticket,'start':old['start'],'seconds':round(old['end']-old['start'],2),'audio':'/validation-audio/'+ticket,'label':old['label'],'notes':old['notes']})
+                except (OSError,ValueError,KeyError,TypeError,wave.Error,EOFError):bad.append(old['id'])
+            return {'items':out,'errors':self.errors[:20]+[str(len(bad))+' unavailable reviewed clips'] if bad else self.errors[:20],'summary':v_summary(d),'health':self.health(),'next_offset':offset+12 if offset+12<len(selected) else None}
+    @staticmethod
+    def revision(row):
+        return hashlib.sha256(json.dumps(row,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    def evidence(self,start,end,offset=0):
+        start=v_number(start);end=v_number(end)
+        if not 0<end-start<=366*86400 or type(offset) is not int or not 0<=offset<=100000:raise ValueError('Invalid evidence range or offset')
+        with self.lock:
+            rows=self.inventory();d=v_labels(self.root)
+            selected=sorted((r for r in d['reviews'].values() if r['label']=='T' and r['start']>=start and r['end']<=end),key=lambda r:(r['start'],r['id']))
+            now=time.monotonic();self.issued={k:v for k,v in self.issued.items() if v[0]>now-86400}
+            if len(self.issued)>1900:raise ValueError('Playback ticket limit reached; restart dashboard or allow tickets to expire')
+            out=[];bad=[]
+            for r in selected[offset:offset+50]:
+                try:
+                    live=rows[r['id']]
+                    if live['sha256']!=r['sha256'] or abs(live['start']-r['start'])>.02 or abs(live['end']-r['end'])>.02:raise ValueError('Metadata mismatch')
+                    self.verified(live)
+                    ticket=secrets.token_urlsafe(24);self.issued[ticket]=(now,dict(live,evidence_only=True))
+                    out.append({k:r[k] for k in ('id','start','end','sha256','notes','origin')}|{'audio':'/validation-audio/'+ticket})
+                except (OSError,ValueError,KeyError,TypeError,wave.Error,EOFError):bad.append(r['id'])
+            spans=merge([(r['start'],r['end']) for r in out]);coverage=sum(b-a for a,b in spans)
+            return {'items':out,'total_labeled':len(selected),'offset':offset,'next_offset':offset+50 if offset+50<len(selected) else None,'unavailable':bad,'coverage_seconds':coverage,'spans':spans,'errors':self.errors[:20]}
+    def ticket(self,ticket):
+        v=self.issued.get(ticket)
+        if not v or time.monotonic()-v[0]>86400:raise ValueError('Review queue expired; load a fresh queue')
+        return v[1]
+    def audio(self,ticket):
+        with self.lock:r=self.ticket(ticket)
+        return self.verified(r)
+    def save_row(self,d,r,label,notes,origin,provenance=None):
+        if label not in V_LABELS or not isinstance(notes,str) or len(notes)>1000:raise ValueError('Invalid classification or note')
+        key=v_key(r)
+        old=d['reviews'].get(key)
+        if old and old['label']==label and old['notes']==notes:return False
+        if old and origin!='dashboard':return False
+        item={k:r[k] for k in ('id','sha256','start','end','source','category','strong_windows','disjoint_windows','original_overlap','live_overlap')}
+        item.update(label=label,notes=notes,origin=old['origin'] if old and origin=='dashboard' else origin,saved_utc=iso(time.time()))
+        if old and old.get('provenance'):item['provenance']=old['provenance']
+        elif provenance:item['provenance']=provenance
+        d['reviews'][key]=item;d['history'].append(item)
+        return True
+    def save(self,data):
+        with self.lock:
+            r=self.ticket(data['ticket']);
+            if r.get('evidence_only'):raise ValueError('Evidence playback is read-only')
+            raw=self.verified(r)
+            with wave.open(io.BytesIO(raw),'rb') as w:v_check_sound_events(data.get('notes',''),w.getnframes()/w.getframerate())
+            d=v_labels(self.root)
+            old=d['reviews'].get(v_key(r))
+            if 'review_revision' in r:
+                if not old or self.revision(old)!=r['review_revision']:raise ValueError('Review changed elsewhere; reload reviewed recordings')
+            elif old and old.get('review_ticket_sha256')!=hashlib.sha256(data['ticket'].encode()).hexdigest():raise ValueError('Already reviewed by another queue; refresh')
+            if self.save_row(d,r,data['label'],data.get('notes',''),'dashboard',{'queue_ticket_sha256':hashlib.sha256(data['ticket'].encode()).hexdigest(),'queue_mode':r.get('queue_mode','unspecified')}):
+                # Persist a digest only; no live playback capability in review records.
+                d['reviews'][v_key(r)]['review_ticket_sha256']=hashlib.sha256(data['ticket'].encode()).hexdigest()
+                v_write(self.root,d)
+            if 'review_revision' in r:r['review_revision']=self.revision(d['reviews'][v_key(r)])
+            return {'ok':True,'summary':v_summary(d)}
+    def import_prior(self):
+        with self.lock:
+            rows=self.inventory(force=True);d=v_labels(self.root);count=0;skips=[];duplicates=0
+            for name in V_IMPORTS:
+                try:
+                    raw=v_read(self.archive,name,1024*1024)
+                    if hashlib.sha256(raw).hexdigest()!=V_IMPORTS[name]:raise ValueError('Historical batch fingerprint mismatch')
+                    batch=json.loads(raw)
+                    if batch.get('schema')!='barkprint-listening-validation-v1' or not isinstance(batch.get('reviews'),list) or len(batch['reviews'])>100:raise ValueError('Invalid batch')
+                    for x in batch['reviews']:
+                        if not isinstance(x,dict):skips.append(name+': malformed review');continue
+                        try:
+                            r=rows[x['id']]
+                            if r['sha256']!=x['sha256'] or abs(r['start']-v_number(x['start']))>.02 or abs(r['end']-v_number(x['end']))>.02:raise ValueError('Manifest mismatch')
+                            self.verified(r)
+                            if self.save_row(d,r,x['label'],x.get('notes',''),name,{'batch':batch['batch'],'exported_utc':batch['exported_utc'],'file_sha256':V_IMPORTS[name]}):count+=1
+                            else:duplicates+=1
+                        except (KeyError,ValueError,TypeError,OSError,wave.Error,EOFError) as e:skips.append(str(x.get('id','unknown'))+': '+type(e).__name__)
+                except (OSError,ValueError,TypeError,KeyError) as e:skips.append(name+': '+type(e).__name__)
+            if count:v_write(self.root,d)
+            return {'ok':True,'imported':count,'already_present':duplicates,'skipped':skips,'summary':v_summary(d)}
+# END v2.2 target-dog validation
+
+class Store:
+    def __init__(self, root):
+        self.root = root
+        self.sessions = {}
+        self.lock = threading.Lock()
+        self.learner = Learner(root)
+        self.experiment = Experiment(root)
+        self.forest = ShadowForest(root)
+        self.retention = Retention(self)
+        self.dog_validation = DogValidation(root)
+
+    def _collect(self, view="screened", unified_snapshot=None):
+        now = time.time()
+        errors = []
+        cfg = config(self.root)
+        gap = cfg['gap']
+        review_map = reviews(self.root)
+        paths = {p.name: p for p in self.root.iterdir() if p.is_dir() and SESSION.fullmatch(p.name)} if self.root.is_dir() else {}
+        for k in list(self.sessions):
+            if k not in paths:
+                del self.sessions[k]
+        for k, p in paths.items():
+            s = self.sessions.setdefault(k, Session(p))
+            try:
+                s.refresh()
+            except OSError as e:
+                errors.append(k + ': ' + str(e))
+
+        hits = []
+        episodes = []
+        clips = []
+        recent = []
+        current = None
+        total = 0
+        for s in self.sessions.values():
+            c, active = s.clips()
+            for clip in c:
+                r=review_map.get((clip['session'],clip['name']),{})
+                clip['review']=r.get('status','unreviewed'); clip['reviewed_at']=r.get('utc')
+            excluded=[]; verified=[]
+            for clip in c:
+                a,b=ts(clip['start']),ts(clip['end'])
+                if a is None or b is None or b<=a: continue
+                if clip['kind']=='calibration' or clip['review'] in ('false_positive','test'): excluded.append((a,b))
+                elif clip['review']=='confirmed': verified.append((a,b))
+            windows=s.raw_windows if view=='raw' and (s.p/'raw-candidates.csv').is_file() else s.hit_windows
+            if view!='raw':
+                import bisect
+                ex=merge(excluded); ve=merge(verified)
+                ex_end=[y for x,y in ex]; ve_start=[x for x,y in ve]
+                def keep(a,b):
+                    i=bisect.bisect_right(ex_end,a+.002)
+                    if i<len(ex) and overlap_len(a,b,*ex[i])>.002: return False
+                    if view!='confirmed': return True
+                    j=bisect.bisect_right(ve_start,a+.002)-1
+                    return j>=0 and b<=ve[j][1]+.002
+                windows=[(a,b) for a,b in windows if keep(a,b)]
+            hs = merge(windows)
+            hits.extend(hs)
+            boundaries = [ts(e.get('utc')) for e in s.events if e.get('event') in ('calibration_start', 'calibration_end')]
+            if view!="raw": boundaries.extend(t for ab in excluded for t in ab)
+            if view=="confirmed": boundaries.extend(t for ab in verified for t in ab)
+            boundaries = sorted(t for t in boundaries if t is not None)
+            eps = []
+            group = []
+            j = 0
+            for a, b in hs:
+                while j < len(boundaries) and boundaries[j] <= a:
+                    eps.extend(merge(group, gap))
+                    group = []
+                    j += 1
+                group.append((a, b))
+            eps.extend(merge(group, gap))
+            episodes.extend((a, b, s.p.name) for a, b in eps)
+            clips.extend(c)
+            total += s.count
+            for e in s.events:
+                if e.get('event') in ('session_start', 'session_stop', 'monitoring_interrupted', 'hash_error', 'pre_roll_short', 'settings_changed', 'adaptive_changed', 'microphone_level', 'extended_capture', 'adaptive_model_invalid', 'calibration_start', 'calibration_end', 'heartbeat'):
+                    recent.append(dict(e, session=s.p.name))
+            start = next((e for e in reversed(s.events) if e.get('event') == 'session_start'), None)
+            if start and (current is None or (ts(start.get('utc')) or 0) > current[0]):
+                current = (ts(start.get('utc')) or 0, s, start, active, eps)
+
+        h = merge(hits)
+        meta={'scope':'raw','message':'Raw Apple diagnostic view — not combined evidence','complete':False}
+        if view!='raw':
+            h,episodes,meta=unified_for_dashboard(self.root,clips,gap,view,unified_snapshot)
+            if meta['severity']=='error': errors.append(meta['message'])
+        ep = merge([(a, b) for a, b, _ in episodes])
+        local_now = dt.datetime.now().astimezone()
+        midnight = day_start(local_now.date())
+        last24 = now - 86400
+        last60 = now - 3600
+        status = 'No sessions'
+        latest = None
+        active = []
+        device = '—'
+        last_age = None
+        current_ep = 0
+        session_id = None
+        if current:
+            _, s, start, active, eps = current
+            session_id = s.p.name
+            latest = s.latest
+            stopped = next((e for e in reversed(s.events) if e.get('event') in ('session_stop', 'monitoring_interrupted')), None)
+            last_age = max(0, now - (ts(latest['end']) or now)) if latest else None
+            device = start.get('detail', '').split(';')[0].replace('device=', '', 1)
+            if stopped:
+                status = 'Interrupted' if stopped['event'] == 'monitoring_interrupted' else 'Stopped'
+            elif latest and last_age <= 15:
+                status = 'Monitoring (calibration)' if latest.get('calibration') else 'Monitoring (recent data)'
+            elif not latest and now - current[0] <= 20:
+                status = 'Starting'
+            else:
+                status = 'Stale / no recent data'
+            if status.startswith('Monitoring') and eps and now - eps[-1][1] <= gap and not latest.get('calibration', False):
+                current_ep = eps[-1][1] - eps[-1][0]
+
+        for c in clips:
+            r = review_map.get((c['session'], c['name']), {})
+            c['review'] = r.get('status', 'unreviewed')
+            c['reviewed_at'] = r.get('utc')
+        confirmed = sum(c['review'] == 'confirmed' and c['kind'] == 'candidate' for c in clips)
+        rejected = sum(c['review'] == 'false_positive' and c['kind'] == 'candidate' for c in clips)
+        clips.sort(key=lambda x: x['start'] or x['end'] or '', reverse=True)
+        recent.sort(key=lambda x: x.get('utc', ''), reverse=True)
+
+        hourly = []
+        end = now
+        for i in range(24, 0, -1):
+            a = end - i * 3600
+            b = min(now, a + 3600)
+            hourly.append({'label': iso(a), 'bark': duration(h, a, b), 'episode': duration(ep, a, b)})
+
+        daily = []
+        for i in range(13, -1, -1):
+            day = local_now.date() - dt.timedelta(days=i)
+            a = day_start(day)
+            b = min(now, day_start(next_day(day)))
+            daily.append({'label': day.isoformat(), 'bark': duration(h, a, b), 'episode': duration(ep, a, b)})
+
+        candidates = [{'start': iso(a), 'end': iso(b), 'seconds': b - a, 'session': sid} for a, b, sid in episodes if b - a >= 1800 and b >= last24]
+        candidates.sort(key=lambda x: x['start'], reverse=True)
+        last24eps = [(max(a, last24), min(b, now)) for a, b, _ in episodes if b > last24 and a < now]
+        last60eps = [(max(a, last60), min(b, now)) for a, b, _ in episodes if b > last60 and a < now]
+
+        return {
+            'now': now,
+            'episode_analysis':meta,
+            'now_iso': iso(now),
+            'errors': errors,
+            'config': cfg,
+            'gap': gap,
+            'hits': h,
+            'episodes': episodes,
+            'ep_merged': ep,
+            'clips': clips,
+            'recent': recent,
+            'status': status,
+            'latest': latest,
+            'last_age': last_age,
+            'active': active,
+            'device': device,
+            'session': session_id,
+            'current_episode': current_ep,
+            'today_bark': duration(h, midnight, now),
+            'today_episode': duration(ep, midnight, now),
+            'bark24': duration(h, last24, now),
+            'episode24': duration(ep, last24, now),
+            'bark60': duration(h, last60, now),
+            'episode60': duration(ep, last60, now),
+            'episodes60': len(last60eps),
+            'longest24': max((b - a for a, b in last24eps), default=0),
+            'today_count': sum(1 for a, b, _ in episodes if b > midnight and a < now),
+            'candidates': candidates[:100],
+            'hourly': hourly,
+            'daily': daily,
+            'clip_count': len(clips),
+            'events': recent[:50],
+            'sessions': len(self.sessions),
+            'windows': total,
+            'confirmed_count': confirmed,
+            'rejected_count': rejected,
+            'version': latest.get('recorderVersion','0.2') if latest and 'updated' in latest else '0.1',
+            'positive_count': total,
+            'local_date': local_now.date().isoformat(),
+            'local_year': local_now.year,
+            'local_month': local_now.month,
+            'local_day': local_now.day,
+            'local_week': local_now.isocalendar().week,
+            'iso_year': local_now.isocalendar().year,
+            'years': sorted({local_now.year,local_now.isocalendar().year} | {local_dt(t).year for s in self.sessions.values() for t in ([s.first] if s.first is not None else [])} | {local_dt(t).year for c in clips for t in [ts(c['start'])] if t is not None}),
+        }
+
+    def snapshot(self):
+        with self.lock:
+            unified_snapshot=read_unified_snapshot()
+            d = self._collect(unified_snapshot=unified_snapshot)
+            raw = self._collect("raw")
+            verified = self._collect("confirmed",unified_snapshot)
+            learning_daily=[{'label':x['label'],'episode':sum(s.adaptive_days.get(x['label'],[0,0,0])[0] for s in self.sessions.values()),'bark':sum(s.adaptive_days.get(x['label'],[0,0,0])[1] for s in self.sessions.values()),'decisions':sum(s.adaptive_days.get(x['label'],[0,0,0])[2] for s in self.sessions.values()),'raw':sum(s.raw_days.get(x['label'],0) for s in self.sessions.values())} for x in d['daily']]
+            adaptive_health=[{'session':sid,'present':s.adaptive_present,'header':s.adaptive_header,'recovered_header':s.adaptive_tail.recovered_header,'raw_recovered_header':s.raw.recovered_header,'invalid':s.adaptive_invalid+s.adaptive_tail.bad_rows,'error':s.adaptive_error,'rows':sum(v[2] for v in s.adaptive_days.values()),'raw':sum(s.raw_days.values()),'bytes':s.adaptive_tail.offset} for sid,s in self.sessions.items()]
+            pins=protected(self.root); purged=purged_ids(self.root)
+            for c in d['clips']:
+                key=c['session']+'/'+c['name']; c['protected']=key in pins; c['purged']=key in purged and not c['available']
+        return {
+            'episode_analysis':d['episode_analysis'], 'confirmed_analysis':verified['episode_analysis'], 'now': d['now_iso'], 'status': d['status'], 'session': d['session'], 'device': d['device'], 'latest': d['latest'],
+            'last_age': d['last_age'], 'active': d['active'], 'current_episode': d['current_episode'], 'today_bark': d['today_bark'],
+            'today_episode': d['today_episode'], 'bark24': d['bark24'], 'episode24': d['episode24'], 'bark60': d['bark60'],
+            'episode60': d['episode60'], 'episodes60': d['episodes60'], 'longest24': d['longest24'], 'today_count': d['today_count'],
+            'candidates': d['candidates'], 'hourly': d['hourly'], 'daily': [dict(x,confirmed=verified['daily'][i]['bark']) for i,x in enumerate(d['daily'])], 'clips': d['clips'][:200], 'clip_count': d['clip_count'],
+            'events': d['events'], 'sessions': d['sessions'], 'windows': d['windows'], 'errors': d['errors'], 'gap': d['gap'],
+            'config': d['config'], 'confirmed_count': d['confirmed_count'], 'rejected_count': d['rejected_count'], 'version': d['version'],
+            'positive_count': d['positive_count'], 'local_year': d['local_year'], 'local_month': d['local_month'], 'local_day': d['local_day'],
+            'local_week': d['local_week'], 'iso_year':d['iso_year'], 'years':d['years'], 'learning': self.learner.state(), 'learning_daily':learning_daily,'adaptive_health':adaptive_health,'experiment':self.experiment.state(),'forest':self.forest.state(), 'timeline': {'start':iso(d['now']-86400),'end':d['now_iso'],'episodes':[[max(a,d['now']-86400),min(b,d['now'])] for a,b in d['ep_merged'] if b>d['now']-86400 and a<d['now']], 'hits':[[max(a,d['now']-86400),min(b,d['now'])] for a,b in d['hits'] if b>d['now']-86400 and a<d['now']], 'clips':[{'time':t,'review':c['review']} for c in d['clips'] if c['kind']=='candidate' for t in [ts(c['start']) or ts(c['end'])] if t is not None and d['now']-86400<=t<=d['now']]}, 'timezone':local_zone(), 'raw24':raw['bark24'], 'verified24':verified['bark24'], 'rawEpisode24':raw['episode24'], 'verifiedEpisode24':verified['episode24']
+        }
+
+    def stats(self, period, value, year=None, month=None, view="screened"):
+        if view not in ("raw","screened","confirmed"): raise ValueError("Invalid statistics view")
+        with self.lock: d = self._collect(view)
+        hits = d['hits']
+        episodes = d['episodes']
+        ep_merged = d['ep_merged']
+        clips = d['clips']
+        now_local = dt.datetime.now().astimezone()
+        year = int(year or now_local.year)
+        if not 1970<=year<=2100: raise ValueError("Invalid year")
+
+        if period == 'day':
+            month = int(month or now_local.month)
+            if not 1<=month<=12: raise ValueError("Invalid month")
+            _, max_day = calendar.monthrange(year, month)
+            value = max(1, min(max_day, int(value)))
+            start_date = dt.date(year, month, value)
+            end_date = start_date + dt.timedelta(days=1)
+            label = start_date.strftime('%b %d, %Y')
+            chart = []
+            for a in range(int(day_start(start_date)),int(day_start(end_date)),3600):
+                b = min(a + 3600,day_start(end_date))
+                chart.append({'label': local_dt(a).strftime("%H:%M %Z"), 'bark': duration(hits, a, b), 'episode': duration(ep_merged, a, b)})
+            chart_mode = 'day-hour'
+        elif period == 'week':
+            max_week = dt.date(year, 12, 28).isocalendar().week
+            value = max(1, min(max_week, int(value)))
+            start_date, end_date = iso_week_range(year, value)
+            label = f'Week {value}, {year}'
+            chart = []
+            for i in range(7):
+                day = start_date + dt.timedelta(days=i)
+                a = day_start(day)
+                b = day_start(day + dt.timedelta(days=1))
+                chart.append({'label': day.strftime('%a %d'), 'bark': duration(hits, a, b), 'episode': duration(ep_merged, a, b)})
+            chart_mode = 'day'
+        elif period == 'month':
+            value = max(1, min(12, int(value)))
+            start_date, end_date, days = month_range(year, value)
+            label = start_date.strftime('%B %Y')
+            chart = []
+            for day_num in range(1, days + 1):
+                day = dt.date(year, value, day_num)
+                a = day_start(day)
+                b = day_start(day + dt.timedelta(days=1))
+                chart.append({'label': str(day_num), 'bark': duration(hits, a, b), 'episode': duration(ep_merged, a, b)})
+            chart_mode = 'day'
+        else:
+            raise ValueError('Invalid period')
+
+        start_ts = day_start(start_date)
+        end_ts = day_start(end_date)
+        bark_seconds = duration(hits, start_ts, end_ts)
+        episode_seconds = duration(ep_merged, start_ts, end_ts)
+        longest = max((overlap_len(a, b, start_ts, end_ts) for a, b, _ in episodes), default=0)
+        episode_count = sum(1 for a, b, _ in episodes if b > start_ts and a < end_ts)
+        candidate_count = sum(1 for a, b, _ in episodes if overlap_len(a, b, start_ts, end_ts) >= 1800)
+        positive_windows = sum(1 for a, b in hits if b > start_ts and a < end_ts)
+        period_clips = [c for c in clips if c['kind'] == 'candidate' and ((ts(c['start']) or ts(c['end']) or -1) >= start_ts) and ((ts(c['start']) or ts(c['end']) or -1) < end_ts)]
+        if view=="screened": period_clips=[c for c in period_clips if c["review"] not in ("test","false_positive")]
+        if view=="confirmed": period_clips=[c for c in period_clips if c["review"]=="confirmed"]
+        period_clip_count=len(period_clips)
+        period_clips = period_clips[:50]
+        incidents = []
+        for a, b, sid in episodes:
+            ov = overlap_len(a, b, start_ts, end_ts)
+            if ov > 0:
+                incidents.append({'start': iso(max(a, start_ts)), 'end': iso(min(b, end_ts)), 'seconds': ov, 'session': sid})
+        incidents.sort(key=lambda x: x['start'], reverse=True)
+
+        # Status against ordinance-style thresholds. These are software summaries, not legal conclusions.
+        flags = {
+            'thirty_min_episode': longest >= 1800,
+            'sixty_min_episode_sum': rolling_peak(ep_merged,start_ts,end_ts) >= 3600,
+            'sixty_min_positive_windows': rolling_peak(hits,start_ts,end_ts) >= 3600,
+        }
+        return {
+            'episode_analysis':d['episode_analysis'],
+            'period': period,
+            'value': value,
+            'label': label,
+            'year': year,
+            'bark_seconds': bark_seconds,
+            'episode_seconds': episode_seconds,
+            'episode_count': episode_count,
+            'candidate_count': candidate_count,
+            'positive_windows': positive_windows,
+            'longest_episode': longest,
+            'clip_count': period_clip_count,
+            'flags': flags,
+            'chart': chart,
+            'chart_mode': chart_mode,
+            'clips': period_clips,
+            'incidents': incidents[:50],
+            'range_start': iso(start_ts),
+            'range_end': iso(end_ts),
+            'current_month': now_local.month,
+            'current_day': now_local.day,
+            'current_week': now_local.isocalendar().week,
+        }
+
+
+# Evidence reports are read-only snapshots. Original audio is never edited.
+import html, zipfile
+EVIDENCE_NOTES = 'disturbance-v08.jsonl'
+EXPORT_LOCK = threading.BoundedSemaphore(1)
+REPORT_LIMITATIONS = [
+    'Software screening only; not a finding of a legal violation or proof of the sound source.',
+    'Combined Apple + YAMNet episodes include pauses up to the current shared gap only within closed recorded coverage. Screened scope includes unreviewed clips; raw view is diagnostic. Snapshot can be incomplete or stale.',
+    'Positive-window time is the union of AI-positive time windows, not measured continuous barking. A confirmed clip does not verify every window.',
+    'Audio is event-triggered. Silence between separate recordings is not preserved. Missing recordings, tests, monitoring gaps and missed detections can affect results.',
+    'The 30-minute episode and 60-minute rolling 24-hour sums are screening thresholds only. The rolling sums are clipped to the selected dates; activity outside the range is not counted.',
+    'Zero detected activity does not establish silence or continuous monitoring. Review the heartbeat and interruption logs.',
+    'SHA-256 checks verify file consistency, not authenticity, attribution or legal admissibility.'
+]
+
+def evidence_range(start,end):
+    a,b=dt.date.fromisoformat(start),dt.date.fromisoformat(end)
+    if a>b or (b-a).days>365 or a.year<1970 or b.year>2100:
+        raise ValueError('Select a valid date range of up to 366 days')
+    return a,b,day_start(a),day_start(next_day(b))
+
+def evidence_notes(root):
+    p=root/EVIDENCE_NOTES
+    if not p.exists(): return []
+    with p.open(encoding='utf-8') as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+def add_evidence_note(root,data):
+    day=dt.date.fromisoformat(data['date']); clock=data.get('time','')
+    if not 1970<=day.year<=2100 or not isinstance(clock,str) or (clock and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',clock)): raise ValueError('Invalid observation date/time')
+    note=data['note']; mins=data.get('minutes')
+    if not isinstance(note,str) or not note.strip() or len(note)>2000: raise ValueError('Enter an observation of 1–2000 characters')
+    if mins is not None and (type(mins) is not int or not 0<=mins<=1440): raise ValueError('Duration must be 0–1440 minutes or left blank')
+    r={'id':secrets.token_hex(8),'date':day.isoformat(),'time':clock,'minutes':mins,'note':note.strip(),'entered_utc':iso(time.time()),'timezone':local_zone() or 'Recorder local time'}
+    with (root/EVIDENCE_NOTES).open('a',encoding='utf-8') as f:
+        f.write(json.dumps(r,ensure_ascii=False)+'\n');f.flush();os.fsync(f.fileno())
+    return r
+
+def evidence_snapshot(store,start,end):
+    a,b,lo,hi=evidence_range(start,end)
+    with store.lock:
+        unified_snapshot=read_unified_snapshot()
+        screened=store._collect('screened',unified_snapshot); confirmed=store._collect('confirmed',unified_snapshot); raw=store._collect('raw')
+        pins=protected(store.root); purged=purged_ids(store.root)
+        clips=[];unknown=0
+        for c in screened['clips']:
+            x,y=ts(c['start']),ts(c['end'])
+            if x is None and y is None: unknown+=1;continue
+            if not ((x is not None and lo<=x<hi) or (y is not None and lo<y<=hi) or (x is not None and y is not None and x<hi and y>lo)):continue
+            c=dict(c);key=c['session']+'/'+c['name'];c['protected']=key in pins;c['purged']=key in purged and not c['available'];c['integrity']='not checked' if c['available'] else ('removed by retention' if c['purged'] else 'missing');clips.append(c)
+        relevant=set(c['session'] for c in clips)
+        eps=[]
+        for x,y,sid in screened['episodes']:
+            if x<hi and y>lo:
+                relevant.add(sid);secs=overlap_len(x,y,lo,hi);eps.append({'session':sid,'start_utc':iso(max(x,lo)),'end_utc':iso(min(y,hi)),'seconds':round(secs,3),'candidate_30min':secs>=1800,'actual_start_utc':iso(x),'actual_end_utc':iso(y)})
+        events=[]; sessions=[]
+        for sid,s in store.sessions.items():
+            rows=[dict(e,session=sid) for e in s.events if (t:=ts(e.get('utc'))) is not None and lo<=t<hi]
+            if rows or sid in relevant:
+                relevant.add(sid); events.extend(rows)
+                starts=[dict(e,session=sid) for e in s.events if e.get('event')=='session_start']
+                sessions.extend(starts)
+        notes=[r for r in evidence_notes(store.root) if start<=r['date']<=end]
+        daily=[]
+        for i in range((b-a).days+1):
+            day=a+dt.timedelta(days=i);x,y=day_start(day),day_start(next_day(day));daily.append({'date':day.isoformat(),'grouped_seconds':round(duration(screened['ep_merged'],x,y),3),'positive_seconds':round(duration(screened['hits'],x,y),3),'confirmed_seconds':round(duration(confirmed['hits'],x,y),3)})
+        flags={'longest_episode_seconds':max((e['seconds'] for e in eps),default=0),'episode_30min_count':sum(e['candidate_30min'] for e in eps),'rolling_grouped_peak_seconds':round(rolling_peak(screened['ep_merged'],lo,hi),3),'rolling_positive_peak_seconds':round(rolling_peak(screened['hits'],lo,hi),3)}
+        summary={'grouped_seconds':round(duration(screened['ep_merged'],lo,hi),3),'positive_seconds':round(duration(screened['hits'],lo,hi),3),'confirmed_seconds':round(duration(confirmed['hits'],lo,hi),3),'raw_positive_seconds':round(duration(raw['hits'],lo,hi),3),'episodes':len(eps),'clips':len(clips),'available':sum(c['available'] for c in clips),'missing':sum(not c['available'] for c in clips),'confirmed_clips':sum(c['kind']=='candidate' and c['review']=='confirmed' for c in clips),'unreviewed_clips':sum(c['kind']=='candidate' and c['review']=='unreviewed' for c in clips),'test_or_rejected_clips':sum(c['kind']=='calibration' or c['review'] in ('false_positive','test') for c in clips),'notes':len(notes),'heartbeat_count':sum(e['event']=='heartbeat' for e in events),'undated_clips_all_history':unknown}
+        return {'schema':1,'version':'2.2.0-rc7','episode_analysis':screened['episode_analysis'],'generated_utc':iso(time.time()),'start':start,'end':end,'timezone':local_zone() or 'Recorder local time (zone ID unavailable)','range_start_utc':iso(lo),'range_end_exclusive_utc':iso(hi),'summary':summary,'screening':flags,'confirmed_screening':{'rolling_grouped_peak_seconds':round(rolling_peak(confirmed['ep_merged'],lo,hi),3),'longest_episode_seconds':max((overlap_len(x,y,lo,hi) for x,y,_ in confirmed['episodes']),default=0)},'daily':daily,'episodes':sorted(eps,key=lambda e:e['start_utc']),'clips':clips,'notes':notes,'events':events,'session_starts':sessions,'session_ids':sorted(relevant),'settings_at_export':screened['config'],'evidence_hold':retention_config(store.root)['hold'],'collection_errors':screened['errors']+[screened['episode_analysis']['message']],'limitations':REPORT_LIMITATIONS}
+
+def csv_bytes(rows,columns):
+    out=io.StringIO(newline=''); w=csv.DictWriter(out,fieldnames=columns,extrasaction='ignore');w.writeheader()
+    # Prevent spreadsheet formulas in untrusted text fields. JSON keeps exact values.
+    for r in rows:
+        w.writerow({k: "'"+v if isinstance(v,str) and v.lstrip().startswith(('=','+','-','@')) else v for k,v in r.items()})
+    return out.getvalue().encode('utf-8')
+
+def report_html(d):
+    esc=lambda v:html.escape(str(v if v is not None else ''),quote=True)
+    fmt=lambda v: str(dt.timedelta(seconds=round(v)))
+    s=d['summary'];f=d['screening']
+    def table(headers,rows):
+        return '<table><thead><tr>'+''.join('<th>'+esc(x)+'</th>' for x in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+esc(v)+'</td>' for v in row)+'</tr>' for row in rows)+'</tbody></table>'
+    def local(v):
+        t=ts(v);return local_dt(t).strftime('%Y-%m-%d %H:%M:%S %Z') if t is not None else 'Unknown'
+    daily=d['daily'];mx=max([1]+[r['grouped_seconds'] for r in daily]+[r['positive_seconds'] for r in daily]);
+    bars=''.join('<tr><td>'+esc(r['date'])+'</td><td><div class="bar blue" style="width:'+str(round(100*r['grouped_seconds']/mx,2))+'%"></div>'+fmt(r['grouped_seconds'])+'</td><td><div class="bar teal" style="width:'+str(round(100*r['positive_seconds']/mx,2))+'%"></div>'+fmt(r['positive_seconds'])+'</td><td><div class="bar gold" style="width:'+str(round(100*r['confirmed_seconds']/mx,2))+'%"></div>'+fmt(r['confirmed_seconds'])+'</td></tr>' for r in daily)
+    return '''<!doctype html><html lang="en"><meta charset="utf-8"><title>BarkMonitor evidence report</title><style>body{font:14px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#172c3b;max-width:1000px;margin:36px auto;padding:0 20px}h1{font-size:30px;margin-bottom:4px}h2{font-size:18px;border-bottom:1px solid #ccd7df;padding-bottom:6px;margin-top:28px}table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}th,td{padding:7px;border-bottom:1px solid #dce4eb;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eef3f7}tr{break-inside:avoid}thead{display:table-header-group}.bar{height:5px;min-height:5px;margin:2px 0}.blue{background:#2864b4}.teal{background:#07877f}.gold{background:#b77917}.warn{border-left:4px solid #b77917;padding:10px;background:#fff8e8}small{color:#506477}button{padding:10px;cursor:pointer}@media print{button{display:none}body{margin:0;padding:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}h2{break-after:avoid}}</style><body><button onclick="window.print()">Print / Save as PDF</button><h1>BarkMonitor evidence report</h1><p>Selected local dates: '''+esc(d['start'])+' to '+esc(d['end'])+' (inclusive) · '+esc(d['timezone'])+'<br>Generated: '+esc(d['generated_utc'])+' · Dashboard v2.1.0</p><p class="warn">AI screening and human observations; not a legal finding. Audio integrity is '+esc(d.get('export_integrity','not yet verified — verification occurs during ZIP export'))+'.</p><h2>Summary</h2>'+table(['Measure','Result'],[['Grouped episode time',fmt(s['grouped_seconds'])],['AI-positive window time',fmt(s['positive_seconds'])],['Positive windows in confirmed clips',fmt(s['confirmed_seconds'])],['Episodes',s['episodes']],['Recording records / available at snapshot / missing',f"{s['clips']} / {s['available']} / {s['missing']}"],['Confirmed / unreviewed / test or rejected clips',f"{s['confirmed_clips']} / {s['unreviewed_clips']} / {s['test_or_rejected_clips']}"],['Logged heartbeats',s['heartbeat_count']],['Undated clips in all history',s['undated_clips_all_history']],['Evidence hold at snapshot',d['evidence_hold']]])+'<h2>Screening thresholds</h2>'+table(['Measure','Result'],[['Longest grouped episode (30 min screen)',fmt(f['longest_episode_seconds'])],['Grouped episodes at least 30 min',f['episode_30min_count']],['Peak rolling 24h grouped sum (60 min screen)',fmt(f['rolling_grouped_peak_seconds'])],['Confirmed-only rolling grouped peak',fmt(d['confirmed_screening']['rolling_grouped_peak_seconds'])],['Peak rolling 24h positive-window sum (60 min screen)',fmt(f['rolling_positive_peak_seconds'])]])+'<h2>Daily activity</h2><table><thead><tr><th>Date</th><th>Blue · grouped</th><th>Teal · AI-positive</th><th>Gold · confirmed clips</th></tr></thead><tbody>'+bars+'</tbody></table><h2>Grouped episodes meeting 30-minute screen</h2>'+table(['Start (local)','End (local)','Grouped span'],[[local(e['start_utc']),local(e['end_utc']),fmt(e['seconds'])] for e in d['episodes'] if e['candidate_30min']] or [['None logged','','']])+'<h2>Personal disturbance observations (self-reported)</h2>'+table(['Date / local time','Estimated minutes','Observation'],[[r['date']+' '+r['time'],r['minutes'],r['note']] for r in d['notes']] or [['None entered','','']])+'<h2>Recording inventory</h2>'+table(['Start (local)','Recording','Review / protection','Integrity'],[[local(c['start']),c['name'],c['review']+(' / protected' if c['protected'] else ''),c['integrity']] for c in d['clips']] or [['No records','','','']])+'<h2>Method and limitations</h2><p>Current episode gap: '+esc(d['settings_at_export']['gap'])+' seconds; sensitivity: '+esc(round(d['settings_at_export']['threshold']*100))+'%. Historical settings changes are recorded in monitoring logs.</p><ul>'+''.join('<li>'+esc(x)+'</li>' for x in d['limitations'])+'</ul><p>Collection errors: '+esc('; '.join(d['collection_errors']) or 'None reported at snapshot')+'</p><p>See JSON, CSV, monitoring logs and original WAV files in the evidence ZIP for detailed data.</p></body></html>'
+
+def evidence_zip(store,d,out):
+    manifest=[]
+    with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,allowZip64=True) as z:
+        def put(name,data):
+            z.writestr(name,data);manifest.append((hashlib.sha256(data).hexdigest(),name))
+        for c in d['clips']:
+            p=store.root/c['session']/c['name'];name='original-audio/'+c['session']+'/'+c['name']
+            if p.is_symlink() or p.parent.is_symlink():c['integrity']='unsafe path — not included';continue
+            try:f=p.open('rb')
+            except FileNotFoundError:c['integrity']='removed by retention' if c['purged'] else 'missing at export';continue
+            with f:
+                h=hashlib.sha256();info=zipfile.ZipInfo(name);info.compress_type=zipfile.ZIP_STORED
+                with z.open(info,'w',force_zip64=True) as dest:
+                    for block in iter(lambda:f.read(1024*1024),b''):h.update(block);dest.write(block)
+                digest=h.hexdigest();manifest.append((digest,name));c['exported_sha256']=digest;c['archive_path']=name
+                c['integrity']='matches recorder SHA-256' if digest==c['sha256'].lower() else ('MISMATCH — investigate' if c['sha256'] else 'no recorder checksum — unverified')
+        d['export_integrity']='; '.join(f'{n} {label}' for label,n in sorted(__import__('collections').Counter(c['integrity'] for c in d['clips']).items())) or 'no audio records'
+        put('report.html',report_html(d).encode('utf-8'))
+        put('data/report.json',json.dumps(d,ensure_ascii=False,allow_nan=False,indent=2).encode('utf-8'))
+        for name,rows,columns in [('daily',d['daily'],['date','grouped_seconds','positive_seconds','confirmed_seconds']),('episodes',d['episodes'],['session','start_utc','end_utc','seconds','candidate_30min','actual_start_utc','actual_end_utc']),('recordings',d['clips'],['session','name','kind','start','end','seconds','review','reviewed_at','protected','available','purged','sha256','exported_sha256','integrity','archive_path','reason']),('disturbance',d['notes'],['id','date','time','minutes','note','entered_utc','timezone']),('monitoring-events',d['events'],['session','utc','event','detail']),('session-start-context',d['session_starts'],['session','utc','event','detail'])]:
+            put('data/'+name+'.csv',csv_bytes(rows,columns))
+        # Include date-filtered raw log rows; read only complete CSV records as captured from disk.
+        lo,hi=ts(d['range_start_utc']),min(ts(d['range_end_exclusive_utc']),ts(d['generated_utc']))
+        log_status=[]
+        for sid in d['session_ids']:
+            for filename in ('detections.csv','raw-candidates.csv','adaptive.csv'):
+                p=store.root/sid/filename
+                if not p.is_file() or p.is_symlink() or p.parent.is_symlink():continue
+                tail=Tail(); _,all_rows=tail.read(p); columns=tail.header or []; rows=[]
+                for row in all_rows:
+                    t=ts(row.get('window_start_utc_estimate'))
+                    if t is not None and lo<=t<hi: rows.append(row)
+                put('logs/'+sid+'/'+filename,csv_bytes(rows,columns));log_status.append({'session':sid,'file':filename,'rows':len(rows),'header_reconstructed':tail.recovered_header,'unparsed_rows':tail.bad_rows,'columns':columns,'recognized_timestamp_column':'window_start_utc_estimate' in columns})
+        put('data/log-inventory.json',json.dumps(log_status,indent=2).encode())
+        # Full history of review decisions for selected clips, not other personal data.
+        selected={(c['session'],c['name']) for c in d['clips']};p=store.root/'reviews-v02.jsonl';review_rows=[]
+        if p.is_file():
+            with p.open(encoding='utf-8') as f:
+                for line in f:
+                    try:r=json.loads(line)
+                    except ValueError:continue
+                    if (r.get('session'),r.get('name')) in selected and (ts(r.get('utc')) or 0)<=ts(d['generated_utc']):review_rows.append(r)
+        put('data/review-history.jsonl',''.join(json.dumps(r)+'\n' for r in review_rows).encode())
+        put('README.txt',('BarkMonitor evidence export v2.2.0-rc7\nOpen report.html in a browser. Print / Save as PDF if needed.\nOriginal WAVs are unchanged; inspect data/recordings.csv for checksum mismatches or missing files.\nSHA256SUMS.txt covers each included file except itself; verify from extracted folder with shasum -a 256 -c SHA256SUMS.txt.\nCSV log fields that could be spreadsheet formulas are prefixed with an apostrophe; report.json retains exact snapshot values.\nSnapshot metadata and date-filtered log copies are not an atomic filesystem image. Some v0.4 logs lack column headers; when a valid first data row matches a known schema, the header is reconstructed in the exported copy only. See data/log-inventory.json. Preserve the original data folder separately.\n'+ '\n'.join(REPORT_LIMITATIONS)+'\n').encode())
+        z.writestr('SHA256SUMS.txt',''.join(f'{h}  {n}\n' for h,n in manifest))
+
+
+HTML = r'''<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>BarkMonitor v2.2.0-rc7</title><style>
+:root{color-scheme:light;--bg:#edf1f5;--panel:#fff;--ink:#162b3a;--muted:#506477;--line:#dce4eb;--blue:#2864b4;--teal:#07877f;--green:#16724d;--yellow:#a36a0a;--red:#b83b37;--shadow:0 2px 8px #132b4010}*{box-sizing:border-box}html{scroll-padding-top:18px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,44px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}h1{font-size:30px;letter-spacing:-1px;margin:0}h2{font-size:19px;margin:0 0 14px;letter-spacing:-.25px}h3{font-size:14px;margin:0 0 8px;font-weight:650;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px}.sub,p{margin:5px 0 10px}.muted,.tiny,.mini,.sub{color:var(--muted)}.tiny,.mini{font-size:12px;line-height:1.45}.small{font-size:13px}.topline,.row,.controlRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spacer{flex:1}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}nav a{color:#29445c;background:#fff;border:1px solid var(--line);border-radius:7px;text-decoration:none;padding:8px 12px;font-size:13px;font-weight:650}nav a:hover{background:#e1edfc}.panel{border:1px solid var(--line);background:var(--panel);padding:16px;border-radius:12px;box-shadow:var(--shadow);min-width:0}.section{margin-top:12px}.cards,.cards3,.statsCards,.flagsGrid,.activityGrid,.grid2,.evidenceGrid{display:grid;gap:12px;align-items:stretch}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.cards3,.flagsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.statsCards{grid-template-columns:repeat(5,minmax(0,1fr))}.activityGrid,.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.evidenceGrid{grid-template-columns:1fr}.card{display:flex;flex-direction:column;border:1px solid var(--line);border-top:3px solid #acbecd;background:#f9fbfd;border-radius:9px;padding:12px;min-width:0}.card h3{min-height:23px}.card .value{font-size:clamp(22px,2.2vw,32px);font-weight:750;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:3px 0 7px}.card .barWrap{margin-top:auto}.card.blue{border-top-color:var(--blue)}.card.green{border-top-color:var(--teal)}.card.yellow,.card.red{border-top-color:#acbecd}.card[data-state=alert]{background:#fff4ee;border-top-color:var(--red)}.card[data-state=quiet]{background:#f2faf6;border-top-color:var(--green)}.barWrap{height:8px;border-radius:9px;background:#dfe7ef;overflow:hidden;margin:10px 0 5px}.bar{height:100%;width:0;background:var(--blue);border-radius:9px}.bar.green{background:var(--teal)}.bar.yellow{background:var(--blue)}.pill{display:inline-flex;font-size:12px;font-weight:700;padding:6px 10px;border-radius:6px;background:#e9eef3}.good{background:#eef7f2;color:#225f46}.warn{background:#fff6e2;color:#80580e}.bad{background:#fff0ed;color:#9e302a}.callout{border:1px solid var(--line);border-radius:9px;padding:13px;display:flex;flex-direction:column;gap:9px;justify-content:space-between;min-width:0}.callout strong{display:block;line-height:1.4}.callout .small{overflow-wrap:anywhere}.callout.good{border-left:4px solid #43886c}.callout.bad{border-left:4px solid #c4483c}.callout.warn{border-left:4px solid #c49337}.stack{display:flex;flex-direction:column;gap:12px}.controlRow{align-items:flex-end}.controlRow label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650;color:var(--muted)}.fieldHelp{display:flex;align-items:flex-start;gap:5px;min-width:0}.fieldHelp>.help{margin-top:1px}button,input,select{font:inherit}button,a.btn{background:#fff;border:1px solid #c9d5e1;color:#233d55;border-radius:6px;padding:8px 11px;cursor:pointer;text-decoration:none;font-size:13px;font-weight:600}button:hover,a.btn:hover{background:#edf4fc}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#245b9b;color:#fff;border-color:#245b9b}.primary:hover{background:#194a86}.help{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-width:20px;padding:0;border-radius:50%;border:1px solid #a9bdd0;color:#285c90;background:#f3f8ff;font-weight:750;font-size:12px;vertical-align:middle;margin-left:3px}.help:hover,.help:focus-visible{background:#dbeaff}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}input:not([type=checkbox]),select{padding:8px;border:1px solid #cbd7e3;border-radius:6px;background:#fff;max-width:100%;color:var(--ink);min-width:95px}input[type=number]{width:112px}input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue)}.settingExplain,.learningNext{padding:11px 14px;border-radius:8px;background:#edf5ff;color:#294d73;font-size:13px}.settingExplain span{display:block;margin-top:4px}.note{border-left:3px solid #9aaec1;padding:9px 12px;color:var(--muted);background:#f5f8fb;font-size:13px}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}.sw.g{background:var(--blue)}.sw.b{background:var(--teal)}.chartPanel{min-width:0;border:1px solid var(--line);border-radius:8px;padding:14px}.chartBox{width:100%;height:auto!important;min-height:160px;display:block;position:relative;overflow:visible}.chartBox svg,#timeline svg{display:block;width:100%;height:auto;overflow:visible}.axis{display:none}.chartBox svg text,#timeline svg text{font-family:inherit;font-size:11px;fill:var(--muted)}.timelineWrap{margin-bottom:14px;padding:12px;border:1px solid var(--line);border-radius:8px}#timeline{min-height:90px}#timeline svg{max-height:135px}.scroll{overflow:auto;max-height:480px}table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}th,td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--muted);background:#f5f8fb;position:sticky;top:0;z-index:1}td{overflow-wrap:anywhere}#recordings td:first-child{min-width:150px}#recordings td:nth-child(4){min-width:240px}#recordings td:nth-child(5){min-width:175px}#events td:last-child{max-width:650px}audio{width:100%;max-width:650px}details{margin-top:12px}summary{cursor:pointer;font-weight:650}#error{color:var(--red);white-space:pre-wrap}#helpDialog{border:1px solid var(--line);border-radius:12px;max-width:480px;width:calc(100% - 30px);padding:22px;color:var(--ink);box-shadow:0 10px 60px #10253d44}#helpDialog::backdrop{background:#10253d66}.helpHead{display:flex;justify-content:space-between;align-items:center;gap:12px}.helpHead h2{margin:0}#helpBody{margin-top:15px}#retClean{color:#a82e2a}#reviewMessage{color:#245b9b} @media(max-width:1050px){.statsCards{grid-template-columns:repeat(3,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.activityGrid,.grid2{grid-template-columns:1fr}}@media(max-width:650px){main{padding:12px}.panel{padding:13px}.cards3,.flagsGrid,.statsCards{grid-template-columns:repeat(2,minmax(0,1fr))}.flagsGrid{grid-template-columns:1fr}.card{padding:10px}.card .value{font-size:23px}.card h3{font-size:12px}.topline{gap:6px}h1{font-size:25px}nav a{font-size:12px;padding:6px 8px}.controlRow{gap:8px}.chartPanel{padding:8px}}@media(max-width:370px){.cards,.cards3,.statsCards{grid-template-columns:1fr}}
+
+#statsChart.day-hour-chart{overflow-x:auto}#statsChart.day-hour-chart svg{min-width:520px}
+.obsLabel{display:flex;flex-direction:column;gap:6px;margin:14px 0;font-size:13px;font-weight:650}.obsLabel textarea{font:inherit;padding:10px;resize:vertical;border:1px solid var(--line);border-radius:6px;width:100%}#evDownloadForm[hidden],#evResults[hidden]{display:none!important}#evChart{overflow-x:auto}#evChart svg{min-width:420px}
+
+[hidden]{display:none!important}.pageNav{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:0 0 12px}.pageTitle{font-weight:700;font-size:17px}.pageMenu{position:absolute;right:0;top:42px;z-index:20;display:flex;flex-direction:column;min-width:230px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 24px #132b4028}.pageMenu a{border:0}.pageMenu a[aria-current=page]{background:#e3eefb}.appPage>.panel:first-child{margin-top:0}.screenMetric .value{font-size:26px;font-weight:750;letter-spacing:-.6px;font-variant-numeric:tabular-nums}.screenMetric .barWrap{margin:8px 0}.screenMetric .tiny{font-size:12px}.evidenceSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.chartToolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.chartToolbar label{font-weight:650;font-size:13px}.calendarView{padding:10px 0}.calendarCharts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.historyViews .chartPanel{max-width:100%}.historyViews .chartBox svg{max-height:350px}.calendarView .chartBox svg{max-height:360px}.calendarView .day-hour-chart svg{max-height:none}.legend{gap:10px 18px}.timelineWrap .legend{margin-bottom:0}.appPage .help{flex:none}.screenMetric .tiny:empty{display:none}.appPage h2 .help{margin-left:8px}.evidenceSummary #reviewCounts{font-size:18px;font-weight:650}.pageMenu a:focus-visible{outline-offset:-2px}@media(max-width:650px){.evidenceSummary{grid-template-columns:1fr}.screenMetric .value{font-size:23px}.chartToolbar select{max-width:100%}}
+</style></head><body><main>
+<header><div><div class="topline"><h1>BarkMonitor</h1><span class="pill" id="statusPill">Connecting…</span></div><p class="sub">BarkMonitor v2.2.0-rc7 · Local sound monitoring &amp; evidence review</p></div><div class="right"><div class="tiny" id="updated">Waiting for data</div><div class="tiny" id="deviceLine"></div></div></header><nav aria-label="Main menu" class="pageNav"><span class="pageTitle" id="pageTitle">Dashboard &amp; Graphs</span><button aria-controls="pageMenu" aria-expanded="false" id="menuToggle" type="button">☰ Menu</button><div class="pageMenu" hidden="" id="pageMenu"><a data-page="dashboard" href="#dashboard">Dashboard &amp; Graphs</a><a data-page="recordings-page" href="#recordings-page">Recordings</a><a data-page="settings-page" href="#settings-page">Settings</a><a data-page="management-page" href="#management-page">Management<span id="mgMenuCount"></span></a></div></nav>
+<div id="error"></div><details id="analysisNotice" class="panel" hidden><summary id="analysisNoticeText">Analysis status</summary><p class="tiny">Automatic analysis queue, not manual listening tasks. Listed clips may still be awaiting matching metadata. No recording is removed.</p><div id="analysisPending"></div></details><div class="appPage" id="dashboard"><section class="panel" id="overview"><p class="note">Legacy detector activity is a screening signal, not confirmed target-dog activity.</p><p id="rcDashboardStorage" class="small">Checking storage and evidence protection…</p><p id="rcDashboardHealth" class="small">Checking BarkPrint…</p>
+<h2>Live overview</h2><p id="unifiedStatus" class="muted">Waiting for combined episode analysis</p><p class="tiny">Historical statistics use closed recordings from the 30-minute analysis cycle. Current episode is provisional Apple live detection, not verified evidence.</p><p><a href="/production">Production readiness &amp; microphone history</a> · <a href="/ai-review">AI recording review &amp; prioritization</a> · Ensemble 1.3 shadow-only · Recorder version shown in live status</p><div class="card"><h3>Microphone signal quality</h3><div id="bmMicQuality">Waiting for live signal</div><small>Peak at full scale is a clipping warning, not proof of persistent clipping. Readings are current snapshots, not a continuous SNR measurement.</small></div>
+<div class="cards">
+<div class="card green"><h3>Latest sound check<button aria-label="Explain Latest sound check" class="help" data-help="The latest Apple sound-analysis window. No candidate means its score did not trigger recording; it does not prove silence." type="button">?</button></h3><div class="value" id="liveStatus">—</div><div class="tiny" id="liveTop">Waiting for classifier</div><div class="barWrap"><div class="bar green" id="confidenceBar"></div></div><div class="tiny"><span id="scoreText">—</span> latest AI score</div></div>
+<div class="card blue"><h3>Current episode (live Apple)<button aria-label="Explain Current episode" class="help" data-help="Time between the first and last positive windows of the ongoing screened episode. Brief pauses are included. The bar compares this with 30 minutes." type="button">?</button></h3><div class="value" id="currentEpisode">00:00:00</div><div class="barWrap"><div class="bar blue" id="bar30"></div></div><div class="tiny" id="thirtyLabel">0% of threshold</div></div>
+
+
+<div class="card"><h3>Detected sound today<button aria-label="Explain Detected sound today" class="help" data-help="Total non-overlapping AI-positive time windows since local midnight, excluding rejected and test clips. Not exact barking duration." type="button">?</button></h3><div class="value" id="todayDetected">—</div></div><div class="card"><h3>Episodes today<button aria-label="Explain Episodes today" class="help" data-help="Number of screened grouped episodes intersecting today, using the recorder calendar." type="button">?</button></h3><div class="value" id="episodesToday">0</div><div class="tiny" id="todayEpisodeDetail">—</div></div></div>
+
+</section><section class="panel section" id="thresholds">
+<h2>Incident screening · last 24 hours<button aria-label="Explain this section" class="help" data-help="These indicators evaluate the current rolling 24-hour window, not every historical rolling window. Review original audio and personal observations before claiming a violation." type="button">?</button></h2><p class="muted">Review candidates, not legal findings. Grouped time includes short pauses.</p>
+<div class="flagsGrid"><div class="callout" id="flag30"><div><strong>30-minute episode threshold<button aria-label="Explain 30-minute episode threshold" class="help" data-help="Flags a grouped episode of at least 30 minutes. The recording must be reviewed to establish whether barking was incessant." type="button">?</button></strong></div><div class="screenMetric"><div class="value" id="longest24">00:00:00</div></div><div class="small" id="flag30Text">Checking…</div></div><div class="callout" id="flag60"><div><strong>60-minute grouped episode threshold<button aria-label="Explain 60-minute grouped episode threshold" class="help" data-help="Compares total grouped episode time in the rolling last 24 hours with 60 minutes. Pauses may count; this is a candidate for review." type="button">?</button></strong></div><div class="screenMetric"><div class="value" id="episode24">00:00:00</div><div class="barWrap"><div class="bar yellow" id="bar60"></div></div><div class="tiny" id="sixtyLabel">0% of 60-minute threshold</div></div><div class="small" id="flag60Text">Checking…</div></div><div class="callout" id="flag60b"><div><strong>60-minute positive-window threshold<button aria-label="Explain 60-minute positive-window threshold" class="help" data-help="Compares the union of positive AI windows in the rolling last 24 hours with 60 minutes. A window may contain other sounds or silence." type="button">?</button></strong></div><div class="screenMetric"><div class="value" id="bark24">00:00:00</div><div class="tiny" id="parallelStats"></div></div><div class="small" id="flag60bText">Checking…</div></div></div></section><section class="panel section" id="activity">
+<div class="row"><h2>Barking activity</h2></div><div class="timelineWrap"><h3>24-hour event timeline <button class="help" data-help="Each lane is plotted at the actual time of the stored event. Very short detections use a minimum-width marker so they remain visible; this does not increase their measured duration. Empty space means no stored screened detections, not proof of continuous monitoring." type="button">?</button></h3><div id="timeline"></div><div class="legend"><span><span class="sw" style="background:#2864b4"></span>Grouped episodes · shared pause setting</span><span><span class="sw" style="background:#07877f"></span>AI-positive windows · overlapping windows merged</span><span><span class="sw" style="background:#b77917"></span>Confirmed recording</span><span><span class="sw" style="background:#7765a7"></span>Unreviewed recording</span><span><span class="sw" style="background:#a6aeb6"></span>Rejected / test recording</span></div></div>
+<div class="chartToolbar"><label for="graphPeriod">Graph period</label><select id="graphPeriod"><option value="rolling">Rolling 24 hours</option><option value="recent">Last 14 days</option><option value="calendar">Calendar day / week / month</option></select><button aria-label="Explain this section" class="help" data-help="Choose one historical graph. The event timeline always shows the last rolling 24 hours. Calendar mode offers day, ISO week and month filters, including raw and human-confirmed views." type="button">?</button></div><div class="historyViews"><div class="chartPanel" id="viewRolling"><h3>Rolling 24 hours · hourly screened totals</h3><div class="chartBox" id="hourlyChart"></div><div class="axis" id="hourlyAxis"></div><div class="legend"><span><span class="sw" style="background:#2864b4"></span>Grouped episodes · shared pause setting</span><span><span class="sw" style="background:#07877f"></span>AI-positive windows · overlapping windows merged</span></div></div><div class="chartPanel" hidden="" id="viewRecent"><h3>Last 14 days · daily screened totals</h3><div class="chartBox section" id="dailyChart"></div><div class="axis" id="dailyAxis"></div><div class="legend"><span><span class="sw" style="background:#2864b4"></span>Grouped episodes · shared pause setting</span><span><span class="sw" style="background:#07877f"></span>AI-positive windows · overlapping windows merged</span><span><span class="sw" style="background:#b77917"></span>Positive windows associated with confirmed clips</span></div></div><section class="calendarView" hidden="" id="statistics">
+<div class="controlRow"><div><h2>Calendar statistics</h2></div><div class="spacer"></div><div class="fieldHelp"><label>Period<select id="statsKind"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label><button aria-label="Explain Period Day Week Month" class="help" data-help="Select calendar day, ISO week (Monday–Sunday), or month." type="button">?</button></div><div class="fieldHelp"><label>Year<select id="statsYear"></select></label><button aria-label="Explain Year" class="help" data-help="Choose the year of the selected period." type="button">?</button></div><div class="fieldHelp"><label id="monthLabel">Month<select id="statsMonth"></select></label><button aria-label="Explain Month" class="help" data-help="Choose the month when viewing a day." type="button">?</button></div><div class="fieldHelp"><label>Data source<select id="statsView"><option value="screened">Combined · includes unreviewed</option><option value="raw">Raw Apple diagnostic</option><option value="confirmed">Combined · confirmed clips only</option></select></label><button aria-label="Explain Data source Combined · includes unreviewed All AI candidates Hum" class="help" data-help="Screened excludes rejected and test recordings. Raw includes AI candidates, including adaptive rejects. Human-confirmed includes only windows associated with confirmed clips." type="button">?</button></div><div class="fieldHelp"><label>Period number<select id="statsNumber"></select></label><button aria-label="Explain Period number" class="help" data-help="Day of month, ISO week number (up to 53), or month number." type="button">?</button></div><button class="primary" id="refreshStats">Refresh statistics</button></div>
+<div class="section"><div class="pill good" id="statsLabel">Loading…</div></div>
+<div class="statsCards section">
+<div class="card blue"><h3>Grouped episode time<button aria-label="Explain Grouped episode time" class="help" data-help="Total grouped episode span within the selected dates. Short pauses may count." type="button">?</button></h3><div class="value" id="stEpisode">00:00:00</div></div>
+<div class="card green"><h3>Detected sound time<button aria-label="Explain Detected sound time" class="help" data-help="Merged AI-positive windows within the selected dates; overlapping windows are counted once." type="button">?</button></h3><div class="value" id="stBark">00:00:00</div></div>
+<div class="card yellow"><h3>Episodes<button aria-label="Explain Episodes" class="help" data-help="Number of grouped episodes intersecting the chosen dates." type="button">?</button></h3><div class="value" id="stEpisodes">0</div></div>
+<div class="card red"><h3>Longest episode<button aria-label="Explain Longest episode" class="help" data-help="Longest grouped episode portion in the chosen dates." type="button">?</button></h3><div class="value" id="stLongest">00:00:00</div></div>
+<div class="card"><h3>Recording history<button aria-label="Explain Recording history" class="help" data-help="Finalized production clip records in the selected data view, including retained metadata for deleted audio." type="button">?</button></h3><div class="value" id="stClips">0</div><div class="tiny" id="stClipsLabel">Production clip records in this period</div></div>
+</div>
+<div class="calendarCharts section">
+<div class="panel" style="padding:14px"><h2 id="statsGraphTitle">Selected-period graph</h2><div class="legend"><span><span class="sw" style="background:#2864b4"></span>Grouped episodes · shared pause setting</span><span><span class="sw" style="background:#07877f"></span>AI-positive windows · overlapping windows merged</span></div><div class="chartBox" id="statsChart"></div><div class="axis" id="statsAxis"></div></div>
+<div class="panel" style="padding:14px"><h2>Selected-period screening (within selected dates)</h2><div class="stack"><div class="callout" id="stFlag30"><div><strong>30-minute episode candidate<button aria-label="Explain 30-minute episode candidate" class="help" data-help="Looks for a grouped episode of at least 30 minutes inside the selected dates." type="button">?</button></strong></div><div class="small" id="stFlag30Text">—</div></div><div class="callout" id="stFlag60"><div><strong>60-minute grouped sum · rolling 24h<button aria-label="Explain 60-minute grouped sum · rolling 24h" class="help" data-help="Checks the largest grouped total within any rolling 24-hour window restricted to the selected dates, not the whole week or month." type="button">?</button></strong></div><div class="small" id="stFlag60Text">—</div></div><div class="callout" id="stFlag60b"><div><strong>60-minute positive-window sum · rolling 24h<button aria-label="Explain 60-minute positive-window sum · rolling 24h" class="help" data-help="Checks the largest union of positive windows within any rolling 24-hour window restricted to the selected dates." type="button">?</button></strong></div><div class="small" id="stFlag60bText">—</div></div><div class="note">These are software summaries built around the county thresholds. They are not by themselves a legal conclusion.</div></div></div>
+</div>
+</section></div></section></div><div class="appPage" hidden="" id="settings-page"><section class="panel section stack" id="controls">
+<div>
+<h2>Recorder controls<button aria-label="Explain this section" class="help" data-help="Calibration keeps test audio out of incident statistics. Production recordings remain read-only." type="button">?</button></h2>
+<form id="settings"><div class="controlRow"><div class="fieldHelp"><label>Bark sensitivity threshold (%)<input id="threshold" max="95" min="5" required="" step="1" type="number" value="15"/></label><button aria-label="Explain Bark sensitivity threshold (%)" class="help" data-help="Minimum Apple dog-sound score to become a recording candidate. 15% is a permissive threshold: lower values catch more possible barking but more unwanted sounds; higher values can miss distant barking. This is a model score, not a calibrated probability." type="button">?</button></div><div class="fieldHelp"><label>Episode gap (seconds)<input id="gap" max="120" min="1" required="" step="1" type="number" value="15"/></label><button aria-label="Explain Episode gap (seconds)" class="help" data-help="Maximum pause in seconds between positive windows that are combined into one episode. Changing it also recalculates historical grouped statistics. It does not change recording pre/post buffers or define the legal meaning of continuous barking." type="button">?</button></div><div class="fieldHelp"><label><span>Debug logging</span><input id="debug" type="checkbox"/></label><button aria-label="Explain Debug logging" class="help" data-help="Save detailed classification windows for troubleshooting. Uses more disk space and is not needed for normal monitoring." type="button">?</button></div><button class="primary" type="submit">Save settings</button></div></form><div class="settingExplain"><strong id="sensitivityLabel">15% · permissive threshold</strong><button aria-label="Explain this section" class="help" data-help="Lower score = more sensitive. Higher score = fewer candidates, but greater risk of missing distant barking." type="button">?</button></div>
+<p class="tiny" id="effective">Waiting for recorder</p>
+</div>
+<div class="callout warn"><div><strong>Calibration mode</strong><div class="small muted" id="calState">Production mode</div></div><div><button id="calStart">Start 2-minute calibration</button><button aria-label="Explain Start 2-minute calibration" class="help" data-help="Records a controlled two-minute audio test. It is excluded from evidence statistics and adaptive training." type="button">?</button> <button id="calStop">Stop</button><button aria-label="Explain Stop" class="help" data-help="Ends the active calibration request." type="button">?</button></div></div>
+
+<div class="tiny" id="settingsMessage"></div>
+</section><section class="panel section" id="history" hidden><details><summary>Monitoring history &amp; diagnostic logs</summary><div class="scroll"><table><thead><tr><th>Time (local)</th><th>Event</th><th>Detail</th></tr></thead><tbody id="events"></tbody></table></div></details></section></div><section class="appPage" id="recordings-page" hidden>
+<section class="panel"><h2>Recordings</h2><div class="controlRow" role="group" aria-label="Recording views"><button type="button" id="rcValidationTab" aria-pressed="true">Validation</button><button type="button" id="rcEvidenceTab" aria-pressed="false">Evidence</button></div></section>
+<div id="validation-page"><section class="panel">
+<div class="row"><h2>Validation · identify the target dog</h2><span class="spacer"></span><button type="button" id="dvHealthRefresh">Refresh status</button></div>
+<p class="muted">Listen to recordings and identify the target dog. Scores and detector origin are hidden during individual reviews. Labels are saved separately from legacy reviews and never change detection settings or delete audio.</p>
+<h3>Recording activity · selected date range</h3><div class="cards"><div class="card"><h3>Available recordings</h3><div class="value" id="dvTotal">—</div></div><div class="card"><h3>Eligible for review</h3><div class="value" id="dvEligible">—</div></div><div class="card"><h3>Reviewed</h3><div class="value" id="dvReviewed">—</div></div><div class="card"><h3>Review progress</h3><div class="value" id="dvPercent">—</div></div></div><p class="tiny" id="dvActivityNote"></p><h3>Human classifications · selected date range</h3><div class="cards"><div class="card"><h3>Target dog</h3><div class="value" id="dvT">—</div></div><div class="card"><h3>Other dogs</h3><div class="value" id="dvO">—</div></div><div class="card"><h3>False positive</h3><div class="value" id="dvN">—</div></div><div class="card"><h3>Unsure</h3><div class="value" id="dvU">—</div></div></div>
+<p class="small" id="dvHealth">Checking acoustic engine…</p><p class="tiny" id="dvStats"></p><p class="small" id="dvReadiness"></p><p class="tiny" id="dvTags"></p><p class="tiny" id="dvAlignment"></p>
+<div class="controlRow"><label>Recordings from <input id="dvFrom" type="datetime-local"></label><label>Through <input id="dvTo" type="datetime-local"></label><label>Review purpose<select id="dvMode"><option value="priority">AI development · likely bark</option><option value="balanced" selected>Balanced validation</option><option value="audit">Random audit clips</option></select></label><button type="button" id="dvLoad">Load 12 unreviewed</button><button type="button" id="dvNext">Next unreviewed</button><button type="button" id="dvReviewedLoad">Edit reviewed recordings</button><button type="button" id="dvReviewedNext" disabled>Next 12 reviewed</button><button type="button" id="dvImport">Import previous two listening batches</button></div>
+<p class="tiny">Fresh validation uses recordings collected after December 16, 2026, 10:41:57 AM Central. Earlier imported labels remain development history. AI development prioritizes strong matches and original detector clips, returns fewer if exhausted, and keeps labels separate as development data. Balanced and audit samples avoid overlaps and are not population accuracy. Times use this browser’s timezone.</p>
+<p id="dvMessage" role="status" class="small"></p><p id="dvProgress" aria-live="polite"></p><div id="dvQueue" class="stack"></div>
+</section></div><div id="evidence-page" hidden><section class="panel section"><h2>Evidence · human-labeled target dog</h2><p class="note">Only clips you classified as Target dog are listed. Every displayed original is hash-verified. A clip label does not establish that barking filled the entire clip or prove source identity independently. Gaps are unknown, not silence. No ordinance determination is made.</p><div class="controlRow"><label>From<input type="datetime-local" id="rcEvFrom"></label><label>Through<input type="datetime-local" id="rcEvTo"></label><button id="rcEvLoad" type="button">Show reviewed recordings</button><button id="rcEvNext" type="button" disabled>Next 50</button></div><p id="rcEvStatus" role="status"></p><div id="rcEvRows" class="stack"></div><details><summary>Personal observations and legacy detector reports</summary><p class="note">Legacy reports use the original detector and binary labels, not target-dog validation. Do not treat these as target-dog incident reports.</p><div id="rcLegacyEvidence"><section class="section evidenceGrid" id="evidence"><section class="panel" id="evidenceExport"><h2>Legacy detector export (not target-dog evidence) <button class="help" type="button" aria-label="Explain evidence package" data-help="Select an inclusive range in recorder local time. Preview uses saved detections and review labels. ZIP includes every finalized recording in the range, including rejected/test clips clearly labeled, unchanged WAVs when available, date-filtered logs, CSV/JSON, printable report and SHA-256 manifest. No data is changed. Active clips are not included until finalized. The report is not a legal finding.">?</button></h2>
+<div class="controlRow"><label>From<input type="date" id="evFrom" required></label><label>Through<input type="date" id="evThrough" required></label><button class="primary" id="evPreview" type="button">Preview evidence</button><button id="evReport" type="button">Print / Save as PDF</button><button id="evZip" type="button">Download evidence ZIP</button></div>
+<p id="evUnifiedStatus" class="tiny"></p><p id="evStatus" role="status" class="tiny">Select dates to preview.</p><div id="evResults" hidden><div class="cards3"><div class="card blue"><h3>Grouped episode time</h3><div class="value" id="evGrouped">—</div></div><div class="card green"><h3>AI-positive time</h3><div class="value" id="evPositive">—</div></div><div class="card"><h3>Confirmed-clip positive time</h3><div class="value" id="evConfirmed">—</div></div><div class="card"><h3>Available / total audio records</h3><div class="value" id="evAudio">—</div><div id="evMissing" class="tiny"></div></div><div class="card"><h3>30-minute grouped candidates</h3><div class="value" id="evCandidates">—</div></div><div class="card"><h3>Peak rolling 24h positive time</h3><div class="value" id="evPeak">—</div><div id="evPeakGrouped" class="tiny"></div></div></div><div class="chartPanel section"><h3>Daily activity <button class="help" type="button" data-help="Dates are inclusive in recorder local time. Blue includes short gaps; teal is AI-positive time; gold is positive time in confirmed clips. Missing data cannot establish silence.">?</button></h3><div class="legend"><span><span class="sw" style="background:#2864b4"></span>Grouped episode duration</span><span><span class="sw" style="background:#07877f"></span>AI-positive windows</span><span><span class="sw" style="background:#b77917"></span>Positive windows in confirmed clips</span></div><div id="evChart" class="chartBox"></div><div id="evAxis" class="axis"></div></div><details><summary>Selected-range 30-minute screening candidates</summary><div class="scroll"><table><thead><tr><th>Start (local)</th><th>End (local)</th><th>Grouped span</th></tr></thead><tbody id="evIncidentRows"></tbody></table></div><p class="tiny" id="evIncidentCount"></p></details><details><summary>Selected-range recording inventory</summary><div class="scroll"><table><thead><tr><th>Start</th><th>Review</th><th>Audio status</th><th>Recording</th></tr></thead><tbody id="evInventory"></tbody></table></div><p class="tiny" id="evInventoryCount"></p></details></div>
+<p class="note">Reports show screening candidates, not legal findings. Event-triggered audio may omit silence or missed barking. Check evidence protection under Management; export does not enable it automatically.</p>
+<form id="evDownloadForm" action="/api/evidence/export" method="post" target="_blank" hidden><input name="start" id="evDownloadStart"><input name="end" id="evDownloadEnd"><input name="token" id="evDownloadToken"></form></section>
+<section class="panel" id="disturbancePanel"><h2>Personal disturbance log <button class="help" type="button" data-help="Record your own observations and actual effects, not guesses. Time and duration can be left blank if unknown. Entries are append-only; add a follow-up correction if needed. The selected date range controls the list and export.">?</button></h2><form id="disturbanceForm"><div class="controlRow"><label>Observation date<input type="date" id="obsDate" required></label><label>Local time (optional)<input type="time" id="obsTime"></label><label>Estimated minutes (optional)<input type="number" id="obsMinutes" min="0" max="1440" step="1"></label></div><label class="obsLabel">What happened and how did it affect you?<textarea id="obsText" maxlength="2000" rows="3" required placeholder="Describe what you personally observed."></textarea></label><button class="primary" type="submit">Save observation</button></form><p id="obsStatus" role="status" class="tiny"></p><div class="scroll"><table><thead><tr><th>Date / local time</th><th>Minutes</th><th>Observation</th></tr></thead><tbody id="obsRows"></tbody></table></div></section>
+
+<section class="panel" hidden><h2>Review recordings<button aria-label="Explain this section" class="help" data-help="Review labels affect statistics and training; use Test recording for deliberate tests. Protect keeps the original audio out of cleanup. Checksum is the original audio integrity fingerprint." type="button">?</button></h2><div class="evidenceSummary"><div class="card"><h3>Recording history<button aria-label="Explain Recording history" class="help" data-help="Total finalized recording records, including audio removed by retention. Logged classification rows are not a count of individual barks." type="button">?</button></h3><div class="value" id="savedClips">0</div><div class="tiny" id="sessionStats">—</div></div><div class="card"><h3>Review totals</h3><div class="tiny" id="reviewCounts">0 confirmed · 0 rejected</div></div></div><div class="controlRow"><div class="fieldHelp"><label>Review filter<select id="reviewFilter"><option value="all">All</option><option value="unreviewed">Unreviewed</option><option value="confirmed">Contains barking</option><option value="false_positive">False positive</option><option value="test">Test recording</option><option value="calibration">Calibration</option></select></label><button aria-label="Explain Review filter All Unreviewed Contains barking False positive Test reco" class="help" data-help="Filter the most recent 200 clip records by your review label. Confirm real barking; reject clips with no barking; label controlled tests Test recording." type="button">?</button></div><div class="fieldHelp"><label>Recording date<input id="reviewDate" type="date"/></label><button aria-label="Explain Recording date" class="help" data-help="Filter the recent recording list by its start date in recorder local time." type="button">?</button></div></div><p class="muted" id="playing">Select a recording to listen.</p><p class="tiny" id="reviewMessage" role="status"></p><audio controls="" id="player" preload="none"></audio><div class="scroll"><table><thead><tr><th>Start (local)</th><th>Duration</th><th>Type / reason</th><th>Audio</th><th>Review</th><th>Checksum</th></tr></thead><tbody id="recordings"></tbody></table></div></section>
+<section class="panel" hidden><h2>Potential incidents · last 24 hours</h2><div class="scroll"><table><thead><tr><th>Start (local)</th><th>End (local)</th><th>Duration</th></tr></thead><tbody id="candidates"></tbody></table></div></section>
+</section><p class="muted section">Detection logs and checksums remain read-only. WAV audio is removed only under the enabled retention policy or confirmed manual cleanup. The dashboard refreshes every 2 seconds. Day/week/month statistics use the recorder Mac’s local calendar. Main overview uses combined analysis of closed screened recordings; raw Apple diagnostic and confirmed-only combined views are available in Statistics Explorer. Zero detections does not establish uninterrupted monitoring.</p></div>
+
+
+
+
+
+
+</details></section></div></section>
+<div hidden id="rcManagementSource"><section class="panel section" id="retentionPanel"><h2>Storage &amp; Retention<button aria-label="Explain this section" class="help" data-help="Age is measured from the later of recording end or last review. Confirmed/unreviewed recordings near threshold incidents are additionally protected. At least 30 oldest available originals per training class are retained. Calibration is treated as test audio." type="button">?</button></h2><p class="note">Evidence protection status is read-only in this interface. Existing retention policy is unchanged.</p><p id="rcProtection" role="status">Checking protection…</p>
+<div class="cards3"><div class="card"><h3>Managed audio<button aria-label="Explain Managed audio" class="help" data-help="Disk space occupied by managed audio recordings." type="button">?</button></h3><div class="value" id="retAudio">—</div><div class="tiny" id="retCounts"></div></div><div class="card"><h3>Free disk space<button aria-label="Explain Free disk space" class="help" data-help="Available space on the disk containing the data folder." type="button">?</button></h3><div class="value" id="retFree">—</div><div class="barWrap"><div class="bar blue" id="retDiskBar"></div></div></div><div class="card" hidden><h3>Eligible for cleanup<button aria-label="Explain Eligible for cleanup" class="help" data-help="Audio currently eligible for permanent deletion under the saved rules. Protected files, evidence hold and training safeguards can block cleanup." type="button">?</button></h3><div class="value" id="retEligible">—</div><div class="tiny" id="retCached"></div></div></div>
+<form id="retForm" hidden><div class="controlRow section"><div class="fieldHelp"><label><span>Automatic daily cleanup</span><input id="retEnabled" type="checkbox"/></label><button aria-label="Explain Automatic daily cleanup" class="help" data-help="Allow the dashboard process to run daily cleanup. Only enabled categories are eligible." type="button">?</button></div><div class="fieldHelp"><label><span>Evidence hold (blocks all deletion)</span><input id="retHold" type="checkbox"/></label><button aria-label="Explain Evidence hold (blocks all deletion)" class="help" data-help="Block both automatic and manual audio deletion. Use during an open complaint or evidence preservation." type="button">?</button></div><div class="fieldHelp"><label>Keep original samples per class<input id="retKeep" max="1000" min="30" required="" type="number" value="30"/></label><button aria-label="Explain Keep original samples per class" class="help" data-help="Minimum available original clips retained for each learning class (confirmed and rejected). Cached features alone cannot support every future model." type="button">?</button></div></div>
+<div class="scroll"><table><thead><tr><th>Category</th><th>Retention days</th><th>Allow deletion</th></tr></thead><tbody id="retRules"></tbody></table></div><button class="primary" type="submit">Save retention settings</button></form>
+
+<div class="controlRow" hidden><button id="retRefresh">Refresh preview</button><button aria-label="Explain Refresh preview" class="help" data-help="Recalculate eligible and blocked audio using saved retention rules." type="button">?</button><button disabled="" id="retClean">Delete eligible audio now</button><button aria-label="Explain Delete eligible audio now" class="help" data-help="Permanently delete eligible WAV files after confirmation; logs and verified features remain. Cannot undo without backup." type="button">?</button><span class="small muted" id="retMessage"></span></div>
+<details hidden><summary>Scheduled deletion preview (first 100)</summary><div class="scroll"><table><thead><tr><th>Recording end</th><th>Category</th><th>Age (days)</th><th>Size</th><th>Protect</th></tr></thead><tbody id="retPreview"></tbody></table></div></details>
+<details hidden><summary>Blocked / protected expired recordings (first 100)</summary><div class="scroll"><table><thead><tr><th>Recording end</th><th>Category</th><th>Reason</th></tr></thead><tbody id="retBlocked"></tbody></table></div></details>
+<details><summary>Cleanup audit (last 30 actions)</summary><div class="scroll"><table><thead><tr><th>Time</th><th>Action</th><th>Recording</th></tr></thead><tbody id="retAudit"></tbody></table></div></details></section><section class="panel section" id="learning" hidden><h2>Adaptive AI · local learning<button aria-label="Explain this section" class="help" data-help="Reviews automatically retrain a local acoustic-feature classifier. Shadow mode never suppresses recordings. Active mode requires held-out validation and explicit approval; high Apple scores bypass filtering and periodic audit audio is retained. New reviews return active filtering to shadow mode. A confirmed clip is a weak label, not proof of each bark window." type="button">?</button></h2>
+<div class="cards3"><div class="card"><h3>Clips contributing barking training<button aria-label="Explain Clips contributing barking training" class="help" data-help="Clips contributing barking examples, excluding reserved validation clips. Explicit sample labels override overlapping weak examples." type="button">?</button></h3><div class="value" id="learnPos">0</div><div class="tiny">Target: at least 30</div></div><div class="card"><h3>Clips contributing other-sound training<button aria-label="Explain Clips contributing other-sound training" class="help" data-help="Clips contributing other-sound examples, excluding reserved validation clips. Mixed clips may contribute to both classes." type="button">?</button></h3><div class="value" id="learnNeg">0</div><div class="tiny">Target: at least 30</div></div><div class="card"><h3>Learning mode<button aria-label="Explain Learning mode" class="help" data-help="Shadow predicts rejects but retains audio; active can suppress candidates; off disables filtering. Learning is local." type="button">?</button></h3><div class="value" id="learnMode" style="font-size:23px">—</div><div class="tiny" id="learnVersion"></div></div></div><p class="learningNext" id="learningNext">Checking training progress…</p>
+<div class="cards3 section"><div class="card"><h3>Would filter · session<button aria-label="Explain Would filter · session" class="help" data-help="Number of candidate windows the adaptive classifier would reject in the current recorder session." type="button">?</button></h3><div class="value" id="wouldReject">0</div></div><div class="card"><h3>Actually filtered · session<button aria-label="Explain Actually filtered · session" class="help" data-help="Number of candidate windows actually suppressed in the current session. Not a count of saved WAV files." type="button">?</button></h3><div class="value" id="suppressed">0</div></div><div class="card"><h3>Nearest-neighbor fallback check<button aria-label="Explain Model quality check" class="help" data-help="Tests on windows from held-out clips. Requires at least 30 usable clips per class, zero missed positive validation windows and at least 20% rejected negative validation windows. This does not guarantee outdoor accuracy." type="button">?</button></h3><div class="tiny" id="validation">Collecting examples</div></div></div>
+<div class="chartPanel section"><h3>Recorder v0.5 / v0.5.1 · Random Forest shadow pilot</h3><p id="rfLive" class="tiny">Waiting for recorder status…</p><p id="micHealth" class="tiny">Microphone levels require recorder v0.5.</p><button id="rfFit" class="primary">Build Random Forest shadow model</button><button id="rfFallback">Use nearest-neighbor fallback</button><button type="button" class="help" aria-label="Explain RF18" data-help="Fits 24 trees only from explicitly labeled development clips. Reserved validation is aggregate only. Recorder v0.5 never suppresses audio. The previous nearest-neighbor model remains available. Rebuild after label changes.">?</button><p id="rfStatus" class="tiny">Not built yet.</p><p class="note">Shadow-only pilot: Active filtering is disabled. The microphone levels are relative to digital full scale, not calibrated sound pressure. Quiet surroundings can also produce low levels.</p></div><h3 class="section">Adaptive filter activity · last 14 days</h3><div class="legend"><span><span class="sw" style="background:#7765a7"></span>Would reject · predicted windows</span><span><span class="sw" style="background:#b83b37"></span>Actually suppressed · windows</span></div><div class="chartBox" id="learningChart" style="height:110px"></div><div class="axis" id="learningAxis"></div><p class="tiny" id="decisionCount"></p><details><summary>Adaptive log diagnostics</summary><div class="scroll"><table><thead><tr><th>Session</th><th>Log</th><th>Parsed rows</th><th>Raw candidates</th><th>Unparsed rows / error</th></tr></thead><tbody id="adaptiveHealth"></tbody></table></div></details><div class="controlRow section"><button id="learnTrain">Train now</button><button aria-label="Explain Train now" class="help" data-help="Rebuild the acoustic model from saved review decisions and compatible cached features." type="button">?</button><button id="learnShadow">Shadow mode</button><button aria-label="Explain Shadow mode" class="help" data-help="Evaluate predictions without suppressing recordings. Recommended during training." type="button">?</button><button disabled="" id="learnActive">Enable active filtering</button><button aria-label="Explain Enable active filtering" class="help" data-help="Enable suppression only after validation and explicit confirmation. May miss real barking." type="button">?</button><button id="learnOff">Disable filtering</button><button aria-label="Explain Disable filtering" class="help" data-help="Turn off adaptive filtering; Apple detection remains running." type="button">?</button><button id="learnRollback">Restore nearest-neighbor model</button><button aria-label="Explain Restore previous model (shadow)" class="help" data-help="Restore an earlier model in shadow mode. Train again before enabling active filtering." type="button">?</button><button id="learnReset">Reset nearest-neighbor model</button><button aria-label="Explain Reset model" class="help" data-help="Reset the current model while retaining reviews and audio; training can rebuild it." type="button">?</button></div><p class="tiny" id="learnMessage"></p><details class="section" open><summary>Training sample review <span id="sampleCount"></span></summary><p class="tiny" id="sampleProgress"></p><div id="labelProgress" class="cards3"></div><p class="note">Listen to the short sound and label that sound only. Whole-clip evidence reviews are unchanged. Unsure excludes that exact sample. Validation samples are blind and never used for training.</p><div class="tiny" id="samplePlaying"></div><audio id="samplePlayer" controls preload="none"></audio><div class="scroll"><table><thead><tr><th id="sampleSortHeader" aria-sort="ascending"><button type="button" id="sampleSort" title="Reverse recording date/time and offset order">Recording / Offset ↑</button></th><th>Purpose</th><th>Listen</th><th>Sample label</th></tr></thead><tbody id="sampleRows"></tbody></table></div></details><details class="section"><summary>Validation diagnostics <span id="issueCount"></span></summary><p id="gateDetail" class="tiny"></p><p class="note">Only human-labeled windows from reserved clips count for validation. Whole-clip reviews remain independent. Do not tune solely to pass the validation set.</p><div class="tiny" id="diagPlaying"></div><audio id="diagPlayer" controls preload="none"></audio><div class="scroll"><table><thead><tr><th>Recording / offset</th><th>Validation issue</th><th>Listen</th><th>Whole-clip review</th></tr></thead><tbody id="diagRows"></tbody></table></div></details><details class="section" open><summary>Experimental classifier comparison</summary><p class="note">Development only: compares three algorithms with existing and richer features on explicitly labeled training clips. Blind validation excluded. Nothing changes the live recorder.</p><button id="experimentRun">Run model comparison</button><p class="tiny" id="experimentStatus">Not run yet.</p><div class="scroll"><table><thead><tr><th>Algorithm</th><th>Barking retained</th><th>Other sounds rejected</th></tr></thead><tbody id="experimentRows"></tbody></table></div></details></section></div><dialog id="helpDialog"><div class="helpHead"><h2 id="helpTitle">What does this mean?</h2><button aria-label="Close explanation" id="helpClose" type="button">Close</button></div><p id="helpBody"></p></dialog>''' + management_web.MARKUP + r'''</main><script>
+const $=id=>document.getElementById(id), set=(id,v)=>$(id).textContent=v;
+const dur=s=>{s=Math.max(0,Math.round(s||0));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const validDate=s=>{if(typeof s!=='string'||!s.trim())return null;let d=new Date(s);return Number.isFinite(d.getTime())?d:null};
+const date=s=>{let d=validDate(s);return d?d.toLocaleString('en-US',{timeZone:summaryData?.timezone||undefined}):'—'};
+const localDate=s=>{let d=validDate(s);if(!d)return '';let parts=new Intl.DateTimeFormat('en-CA',{timeZone:summaryData?.timezone||undefined,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);return ['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value).join('-')};
+let token='', previous='', lastEvents='', lastCandidates='', settingsDirty=false, summaryData=null, statsState={kind:'day',value:1};
+async function getJSON(url){let r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(await r.text()||('HTTP '+r.status));return r.json()}
+async function post(path,data){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-BarkMonitor-Token':token},body:JSON.stringify(data)});if(!r.ok)throw Error(await r.text());return r.json()}
+function message(t){set('settingsMessage',t);set('reviewMessage',t)}
+function setPill(text,mode){const el=$('statusPill');el.textContent=text;el.className='pill '+mode}
+function setCallout(id, ok, yesText, noText){const box=$(id);box.className='callout '+(ok?'bad':'good');box.querySelector('.small:last-child')}
+function applyFlag(boxId,textId,flag,goodText,badText){const b=$(boxId);b.className='callout '+(flag?'bad':'good');set(textId,flag?badText:goodText)}
+function progress(id,val,max){$(id).style.width=Math.max(0,Math.min(100,max&&Number.isFinite(val)?100*val/max:0))+'%'}
+function fillSelect(reset=false){const kind=$('statsKind').value; const sel=$('statsNumber'); const year=Number($('statsYear').value),month=Number($('statsMonth').value); $('monthLabel').hidden=kind!=='day'; $('monthLabel').style.display=kind==='day'?'flex':'none'; let end=12; if(kind==='day')end=new Date(year,month,0).getDate(); if(kind==='week'){const dec28=new Date(Date.UTC(year,11,28)); const first=new Date(Date.UTC(year,0,1)); end=Math.ceil(((dec28-first)/86400000+1+(first.getUTCDay()+6)%7)/7); if(end>53)end=53; const jan1=first.getUTCDay(); end=(jan1===4||(jan1===3&&new Date(Date.UTC(year,1,29)).getUTCDate()===29))?53:52;} const chosen=reset?(kind==='day'?summaryData.local_day:kind==='week'?summaryData.local_week:summaryData.local_month):Number(sel.value)||1; sel.replaceChildren();for(let i=1;i<=end;i++){let o=document.createElement('option');o.value=i;o.textContent=i;o.selected=i===Math.min(chosen,end);sel.append(o)} }
+const NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs={},text){let e=document.createElementNS(NS,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e}
+const niceMax=n=>{if(n<=0)return 1;let p=10**Math.floor(Math.log10(n));return [1,2,2.5,5,10].map(x=>x*p).find(x=>x>=n)||10*p};
+function chartLabel(s,mode){s=String(s??'').trim();if(mode==='day-hour'){return s||'—'}if(mode==='hour'&&/^\d{4}-\d{2}-\d{2}T/.test(s)){let d=validDate(s);return d?d.toLocaleTimeString('en-US',{timeZone:summaryData?.timezone||undefined,hour:'numeric',minute:'2-digit'}):'—'}if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s.slice(5).replace('-','/');return s.replace(/ (CST|CDT|UTC|GMT)$/,'')||'—'}
+function chart(id,axisId,data,mode){const box=$(id);data=Array.isArray(data)?data:[];const sig=JSON.stringify([data,mode]);if(box.dataset.signature===sig)return;box.dataset.signature=sig;box.replaceChildren();box.classList.toggle('day-hour-chart',mode==='day-hour');$(axisId).replaceChildren();let W=id==="evChart"?Math.max(620,76+data.length*18):620,H=220,L=62,R=14,T=18,B=42,inner=W-L-R,height=H-T-B, count=mode==='counts', peak=Math.max(0,...data.flatMap(x=>[Number(x.episode)||0,Number(x.bark)||0,Number(x.confirmed)||0]));let unit=count?1:peak>=120?60:1;let max=niceMax(peak/unit);if(count)max=Math.max(4,Math.ceil(max/4)*4);else max=Math.max(1,max);let svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':count?'Adaptive filter activity':'Barking duration by time interval'});let y=v=>T+height*(1-v/max);for(let i=0;i<=4;i++){let v=max*i/4,yy=y(v);svg.append(svgEl('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#dce5ee','stroke-width':1}));svg.append(svgEl('text',{x:L-8,y:yy+4,'text-anchor':'end'},Number(v.toFixed(2))+ (count?'':unit===60?'m':'s')))}let step=inner/Math.max(1,data.length);let dayHours=mode==='day-hour',stride=dayHours?1:Math.max(1,Math.ceil(data.length/7));data.forEach((x,i)=>{let center=L+(i+.5)*step;let bw=Math.max(2,Math.min(15,step*(mode==='compare'?.23:.32)));let a=Math.max(0,Number(x.episode)||0)/unit,b=Math.max(0,Number(x.bark)||0)/unit;let g=svgEl('g');g.append(svgEl('title',{},`${chartLabel(x.label,mode)} · ${count?'would reject '+x.episode+' / suppressed '+x.bark:'grouped '+dur(x.episode)+' / detected '+dur(x.bark)+(mode==='compare'?' / confirmed clips '+dur(x.confirmed):'')}`));for(let [value,offset,color] of (mode==='compare'?[[a,-1.5*bw-1,'#2864b4'],[b,-.5*bw,'#07877f'],[(Number(x.confirmed)||0)/unit,.5*bw+1,'#b77917']]:[[a,-bw-1,count?'#7765a7':'#2864b4'],[b,1,count?'#b83b37':'#07877f']]))if(value>0)g.append(svgEl('rect',{x:center+offset,y:y(value),width:bw,height:Math.max(0.5,height*value/max),rx:2,fill:color}));let hit=svgEl('rect',{x:center-step/2,y:T,width:step,height:height,fill:'transparent'});g.append(hit);svg.append(g);if(i%stride===0||i===data.length-1){if(i===data.length-1&&i%stride!==0&&i%stride<stride/2)return;let label=chartLabel(x.label,mode);if(dayHours){let m=label.match(/^(\d{2}):\d{2}/);if(m){let hour=m[1],matches=data.filter(z=>String(z.label).startsWith(hour+':'));label=hour+(matches.length>1?(matches[0]===x?'a':'b'):'')}}svg.append(svgEl('text',{x:center,y:H-B+19,'text-anchor':'middle',...(dayHours?{'font-size':10}: {})},label))}});if(dayHours)svg.append(svgEl('text',{x:L+inner/2,y:H-3,'text-anchor':'middle','font-size':10},'Hour of day · 24-hour clock · recorder local time'));if(!peak)svg.append(svgEl('text',{x:L+inner/2,y:T+height/2,'text-anchor':'middle'},count?(data.some(x=>x.decisions>0)?'Decisions logged; none rejected':'No adaptive log rows available'):'No detected activity logged'));if(id==='evChart'&&data.length>30){svg.style.minWidth=W+'px';svg.style.maxHeight='360px'}box.append(svg)}
+function timeline(d){let box=$('timeline'),t=d.timeline;if(!t)return;let sig=JSON.stringify(t);if(box.dataset.signature===sig)return;box.dataset.signature=sig;box.replaceChildren();let W=920,H=126,L=112,R=18,span=W-L-R;let a=validDate(t.start)?.getTime(),b=validDate(t.end)?.getTime();if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)return;let x=v=>L+(Math.max(a,Math.min(b,v))-a)/(b-a)*span;let svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Actual stored episode and recording timeline'});for(let [label,y] of [['Episodes',27],['AI windows',53],['Recordings',79]]){svg.append(svgEl('text',{x:4,y:y+4},label));svg.append(svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#dce5ee','stroke-width':8,'stroke-linecap':'round'}))}for(let [rows,y,c] of [[t.episodes,27,'#2864b4'],[t.hits,53,'#07877f']])for(let [start,end] of rows){let x1=x(start*1000),x2=x(end*1000);let r=svgEl('rect',{x:Math.min(x1,W-R-2),y:y-5,width:Math.max(2,x2-x1),height:10,rx:2,fill:c});r.append(svgEl('title',{},date(new Date(start*1000).toISOString())+' – '+date(new Date(end*1000).toISOString())));svg.append(r)}for(let clip of t.clips){let r=svgEl('circle',{cx:x(clip.time*1000),cy:79,r:3.5,fill:clip.review==='false_positive'||clip.review==='test'?'#a6aeb6':clip.review==='confirmed'?'#b77917':'#7765a7'});r.append(svgEl('title',{},date(new Date(clip.time*1000).toISOString())+' · '+clip.review));svg.append(r)}for(let i=0;i<=6;i++){let at=a+(b-a)*i/6;svg.append(svgEl('text',{x:x(at),y:110,'text-anchor':i===0?'start':i===6?'end':'middle'},chartLabel(new Date(at).toISOString(),'hour')))}box.append(svg)}
+
+$('settings').addEventListener('input',()=>settingsDirty=true);
+$('settings').onsubmit=async e=>{e.preventDefault(); try{await post('/api/settings',{threshold:Number($('threshold').value)/100,gap:Number($('gap').value),debug:$('debug').checked}); settingsDirty=false; message('Saved; recorder applies settings shortly.')}catch(e){message(String(e))}};
+$('calStart').onclick=async()=>{if(!confirm('Record two minutes of controlled test audio? It will be excluded from incident statistics.'))return; try{await post('/api/calibration',{start:true}); message('Calibration requested. Wait for recorder confirmation before playing test sounds.')}catch(e){message(String(e))}};
+$('calStop').onclick=async()=>{try{await post('/api/calibration',{start:false}); message('Calibration stop requested.')}catch(e){message(String(e))}};
+$('statsKind').onchange=()=>{if($('statsKind').value==='week')$('statsYear').value=summaryData.iso_year;fillSelect(true);loadStats()}; $('statsYear').onchange=()=>{fillSelect();loadStats()}; $('statsMonth').onchange=()=>{fillSelect();loadStats()}; $('statsView').onchange=()=>loadStats(); $('reviewFilter').onchange=$('reviewDate').onchange=()=>{previous='';if(summaryData)renderSummary(summaryData)}; $('statsNumber').onchange=()=>{statsState.value=Number($('statsNumber').value); loadStats()}; $('refreshStats').onclick=e=>{e.preventDefault(); loadStats()};
+function playSample(playerId,labelId,x,index){const p=$(playerId);const url='/training-audio/'+encodeURIComponent(x.session)+'/'+encodeURIComponent(x.name)+(index===undefined?'':'?index='+index);p.src=url;set(labelId,(index===undefined?'Detected samples (up to 8; edited preview)':'Validation sample (edited preview)')+' · '+x.name);p.play().catch(()=>{set(labelId,'Sample playback unavailable. Try the full recording. '+x.name)});}
+let lastDiagnostics='';
+let sampleSortDirection=1;
+try{if(localStorage.getItem('barkmonitor.sampleSort')==='desc')sampleSortDirection=-1;}catch(e){}
+function compareSample(a,b){return ((Date.parse(a.start)||0)-(Date.parse(b.start)||0))||a.session.localeCompare(b.session)||a.name.localeCompare(b.name)||a.offset[0]-b.offset[0]||a.offset[1]-b.offset[1];}
+function updateSampleSort(){const asc=sampleSortDirection===1;$('sampleSortHeader').setAttribute('aria-sort',asc?'ascending':'descending');$('sampleSort').textContent='Recording / Offset '+(asc?'↑':'↓');$('sampleSort').title=asc?'Oldest first; click for newest first':'Newest first; click for oldest first';const body=$('sampleRows');const rows=Array.from(body.children).filter(r=>r.sampleSortKey);rows.sort((a,b)=>sampleSortDirection*compareSample(a.sampleSortKey,b.sampleSortKey));for(const r of rows)body.append(r);const progress=$('sampleProgress');if(progress.dataset.remaining!==undefined)progress.textContent=progress.dataset.remaining+' candidate samples waiting · showing up to 32, selected by validation priority · '+(asc?'Oldest first':'Newest first')+' (click Recording / Offset to reverse).';}
+$('sampleSort').onclick=()=>{sampleSortDirection*=-1;try{localStorage.setItem('barkmonitor.sampleSort',sampleSortDirection===1?'asc':'desc');}catch(e){}updateSampleSort();};
+updateSampleSort();
+function renderDiagnostics(lm){const key=JSON.stringify([lm.version,lm.busy,lm.ready,lm.policy,lm.sample_queue,lm.sample_label_count]);if(key===lastDiagnostics)return;lastDiagnostics=key;const pos=lm.validation_positive||0,neg=lm.validation_negative||0,miss=lm.validation_missed||0,reject=lm.validation_rejected||0;const pct=(a,b)=>b?(100*a/b).toFixed(2)+'%':'awaiting labels';set('gateDetail',`Usable whole clips: ${lm.usable_positive??'—'} confirmed, ${lm.usable_negative??'—'} rejected. Verified held-out barking: ${pos}/30 windows across ${lm.verified_positive_clips||0}/10 clips; other sounds: ${neg}/30 windows across ${lm.verified_negative_clips||0}/10 clips. Retention: ${pct(pos-miss,pos)} (required 100%); rejection: ${pct(reject,neg)} (required ≥20%). Experimental 99%: ${lm.experimental_99?'would pass':'not met'}.`);set('issueCount',lm.issue_count===undefined?'':`(${lm.issue_count} aggregate errors)`);const body=$('diagRows');body.replaceChildren();empty(body,4,'Individual blind validation outcomes are withheld to prevent tuning to the test set. Use the sample review queue above.');set('sampleCount',`(${lm.sample_label_count||0} labeled)`);$('sampleProgress').dataset.remaining=lm.sample_remaining??'—';const rows=$('sampleRows');rows.replaceChildren();for(const x of (lm.policy==='v083-window-labels'?lm.sample_queue:[])||[]){let play=document.createElement('button');play.textContent='Play sample';play.onclick=()=>{const p=$('samplePlayer');p.src='/window-audio/'+encodeURIComponent(x.session)+'/'+encodeURIComponent(x.name)+'?start='+x.offset[0]+'&end='+x.offset[1];set('samplePlaying',date(x.start)+' · '+x.offset[0].toFixed(2)+' s');p.play().catch(()=>set('samplePlaying','Playback unavailable; leave unreviewed.'));};let actions=document.createElement('div');for(const [v,t] of [['bark','Barking'],['other','Other sound'],['unsure','Unsure']]){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{for(const el of actions.children)el.disabled=true;try{await post('/api/sample-label',{session:x.session,name:x.name,offset:x.offset,label:v});actions.replaceChildren(document.createTextNode('Saved: '+t+' '));let undo=document.createElement('button');undo.textContent='Undo';undo.onclick=async()=>{try{await post('/api/sample-label',{session:x.session,name:x.name,offset:x.offset,label:'clear'});set('samplePlaying','Label cleared; queue refreshes after training.');}catch(e){set('samplePlaying',String(e))}};actions.append(undo);set('samplePlaying','Sample label saved; evidence review unchanged.');}catch(e){for(const el of actions.children)el.disabled=false;set('samplePlaying',String(e));}};actions.append(b);}let listen=document.createElement('div');listen.append(play);let context=document.createElement('button');context.textContent='Context ±2s';context.onclick=()=>{const p=$('samplePlayer');p.src='/window-audio/'+encodeURIComponent(x.session)+'/'+encodeURIComponent(x.name)+'?start='+x.offset[0]+'&end='+x.offset[1]+'&context=1';set('samplePlaying','Context only · target begins at '+Math.min(2,x.offset[0]).toFixed(2)+' s, lasts '+(x.offset[1]-x.offset[0]).toFixed(2)+' s. Label the target only.');p.play().catch(()=>set('samplePlaying','Playback unavailable'));};listen.append(' ',context);row(rows,[date(x.start)+' · '+x.offset[0].toFixed(2)+' s'+(x.priority?' · priority':''),x.held?'Blind validation':'Training',listen,actions]).sampleSortKey=x;}if(!rows.children.length)empty(rows,4,lm.busy?'Preparing samples…':'No reviewable samples in queue.');updateSampleSort();}
+function row(body,vals){let tr=document.createElement('tr'); vals.forEach(v=>{let td=document.createElement('td'); if(v instanceof Node) td.append(v); else td.textContent=v; tr.append(td)}); body.append(tr); return tr}
+function empty(body,n,msg){let tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=n; td.textContent=msg; tr.append(td); body.append(tr)}
+let lastHealth='',lastExperiment='';
+function renderExtras(d,lm){
+ const values=[['Verified barking windows',lm.validation_positive||0,30],['Barking clips',lm.verified_positive_clips||0,10],['Verified other-sound windows',lm.validation_negative||0,30],['Other-sound clips',lm.verified_negative_clips||0,10]];
+ const p=$('labelProgress');const sig=JSON.stringify(values);if(p.dataset.sig!==sig){p.dataset.sig=sig;p.replaceChildren();for(const [label,n,target] of values){let c=document.createElement('div');c.className='card';let h=document.createElement('h3');h.textContent=label;let v=document.createElement('div');v.className='value';v.textContent=n+' / '+target;let t=document.createElement('div');t.className='tiny';t.textContent=n>=target?'Target met':(target-n)+' more needed';let wrap=document.createElement('div');wrap.className='barWrap';let bar=document.createElement('div');bar.className='bar';bar.style.width=Math.min(100,n/target*100)+'%';wrap.append(bar);c.append(h,v,t,wrap);p.append(c);}}
+ const h=d.adaptive_health||[];let hs=JSON.stringify(h);if(hs!==lastHealth){lastHealth=hs;let body=$('adaptiveHealth');body.replaceChildren();for(const x of h)row(body,[x.session,x.present?(x.recovered_header?'Recovered headerless log':(x.header.length?'Present':'Empty / no header')):'Missing',x.rows,x.raw,`${x.invalid}${x.error?' · '+x.error:''}`]);if(!h.length)empty(body,5,'No sessions found');}
+ const e=d.experiment||{};let es=JSON.stringify(e);$('experimentRun').disabled=!!e.busy;if(es!==lastExperiment){lastExperiment=es;set('experimentStatus',e.busy?'Running local comparison… keep monitoring; no model is changed.':(e.message||'Not run yet.')+(e.samples?` · ${e.samples} windows across ${e.clips} clips; ${e.skipped} skipped.`:''));let body=$('experimentRows');body.replaceChildren();for(const x of e.results||[])row(body,[x.name,`${x.positive-x.missed}/${x.positive} (${(100*(x.positive-x.missed)/x.positive).toFixed(1)}%)`,`${x.rejected}/${x.negative} (${(100*x.rejected/x.negative).toFixed(1)}%)`]);if(!body.children.length)empty(body,3,'No comparison results yet');}
+}
+$('rfFit').onclick=async()=>{try{$('rfFit').disabled=true;await post('/api/forest-fit',{});set('rfStatus','RF18 fit requested.')}catch(e){$('rfFit').disabled=false;set('rfStatus',String(e));}};
+$('rfFallback').onclick=async()=>{try{await post('/api/forest-fallback',{});set('rfStatus','Nearest-neighbor fallback requested; RF model archived.')}catch(e){set('rfStatus',String(e));}};
+function renderForest(d){const r=d.forest||{},l=d.latest||{}; $('rfFit').disabled=!!r.busy;$('rfFallback').disabled=!!r.busy||!r.installed;set('rfLive',`Recorder ${d.version||'—'} · algorithm ${l.adaptiveAlgorithm||'nn18 / unavailable'} · model ${l.adaptiveVersion||'—'} · suppression disabled. ${l.inputBinding==='explicit_usb'?'Pinned input: '+(l.inputDeviceName||'USB')+'. ':''}${l.extendedCapture?'Extended capture active.':''}`);set('micHealth',!['0.5','0.5.1'].includes(d.version)?'Microphone levels require recorder v0.5.':l.micState==='collecting'?'Microphone: collecting first 60 seconds.':`Microphone: ${l.micState||'unavailable'} · RMS ${Number.isFinite(l.micRMSDBFS)?l.micRMSDBFS.toFixed(1):'—'} dBFS · peak ${Number.isFinite(l.micPeakDBFS)?l.micPeakDBFS.toFixed(1):'—'} dBFS (last completed 60s)`);const pv=r.validation_positive||0,nv=r.validation_negative||0;set('rfStatus',r.busy?'Fitting RF18 locally…':(r.error?'Fit error: '+r.error:r.version?`${r.installed?'Installed':'Archived'} · ${r.version} · development ${r.train_positive} barking / ${r.train_negative} other · blind barking retained ${pv-r.validation_missed}/${pv} (${r.verified_positive_clips} clips); other rejected ${r.validation_rejected}/${nv} (${r.verified_negative_clips} clips) · numerical gate ${r.gate_met?'met':'not met'} · SHADOW ONLY${r.stale?' · labels changed; rebuild recommended':''}`:'No RF18 model built. Click Build Random Forest shadow model.'));}
+$('experimentRun').onclick=async()=>{try{$('experimentRun').disabled=true;await post('/api/experiment',{});set('experimentStatus','Comparison requested.')}catch(e){$('experimentRun').disabled=false;set('experimentStatus',String(e));}};
+function renderSummary(d){summaryData=d; token=d.token; evInit(); if(!settingsDirty){ $('threshold').value=Math.round(d.config.threshold*100); $('gap').value=d.config.gap; $('debug').checked=d.config.debug; }
+ const am=d.episode_analysis, notice=$('analysisNotice');notice.hidden=am.severity==='ok'||!am.severity;$('analysisNoticeText').style.color=({pending:'#245c99',overdue:'#98650a',error:'#b42318'})[am.severity]||'';set('analysisNoticeText',am.message);const pending=am.pending_rows||[], sig=JSON.stringify(pending);if($('analysisPending').dataset.signature!==sig){$('analysisPending').dataset.signature=sig;$('analysisPending').replaceChildren();for(const r of pending){const p=document.createElement('p');p.textContent=date(r.start)+' · '+r.reason+' · '+r.name;$('analysisPending').append(p);}} 
+ set('unifiedStatus',d.episode_analysis.message+' · Historical confirmed peak: '+dur(d.confirmed_analysis.historical_peak_seconds)); set('updated','Updated '+date(d.now)); set('deviceLine',`${d.device} · ${d.sessions} session(s)`); set('error',d.errors.join('\n'));
+ if(d.status.startsWith('Monitoring')) setPill(d.status,'good'); else if(d.status.includes('Stale')||d.status.includes('Interrupted')) setPill(d.status,'warn'); else setPill(d.status,'bad');
+ const live = d.status.startsWith('Monitoring'); const l=d.latest||{}; const lm=d.learning||{}; set('learnPos',lm.positive_clips||0);set('learnNeg',lm.negative_clips||0);set('learnMode',l.adaptiveMode||'Recorder status unavailable');set('learnVersion',modelVersion(l.adaptiveVersion||lm.version));set('wouldReject',l.wouldReject||0);set('suppressed',l.suppressed||0);set('validation',lm.busy?'Training…':!(lm.validation_positive&&lm.validation_negative)?'Awaiting verified validation samples':`${lm.validation_missed||0} of ${lm.validation_positive||0} positive windows would be rejected; ${lm.validation_rejected||0} of ${lm.validation_negative||0} negative windows filtered. ${lm.ready?'Numerical gate met; suppression disabled.':'Numerical gate not met.'}`);set('learnMessage',lm.message||'Awaiting reviews');$('learnActive').disabled=true;renderDiagnostics(lm);renderForest(d);renderExtras(d,lm);set('parallelStats',`Raw ${dur(d.raw24)} · confirmed clips ${dur(d.verified24)}`);chart('learningChart','learningAxis',d.learning_daily,'counts');const ad=d.learning_daily||[], nr=ad.reduce((a,x)=>a+(x.decisions||0),0), raw=ad.reduce((a,x)=>a+(x.raw||0),0);set('decisionCount',`${nr} adaptive log rows · ${raw} raw candidates in last 14 days. ${nr===0?(raw?'Adaptive logs missing or unreadable; expand diagnostics.':'No adaptive decisions recorded in this period; expand diagnostics.'):'Graph shows logged rejection decisions only, not all candidates.'}`); set('liveStatus',!live?'No recent data':l.adaptiveDecision==='suppressed'?'Filtered candidate':l.triggered?(l.score>=0.6?'High AI score':'Suspected barking'):'No candidate'); set('liveTop',d.latest?`Latest classifier: ${l.top||'—'} · ${date(l.end)}`:'Waiting for classifier'); set('scoreText',Number.isFinite(l.score)?(l.score*100).toFixed(1)+'%':'—'); progress('confidenceBar',Number.isFinite(l.score)?l.score:0,1);$('liveStatus').closest('.card').dataset.state=!live?'unknown':l.triggered?'alert':'quiet';timeline(d);updateSensitivity();set('learningNext',lm.busy?'Training the expanded model…':lm.policy!=='v083-window-labels'?'Awaiting expanded model training. If paused, select Train now.':lm.ready?'Model meets strict validation gate. Review shadow results before enabling active filtering.':`Training needs ${Math.max(0,30-(lm.positive_clips||0))} more confirmed and ${Math.max(0,30-(lm.negative_clips||0))} more rejected usable clips. Validation requires at least 30 verified windows across 10 reserved clips per class, zero rejected positive windows and at least 20% negative rejection. Review individual samples below.`);
+ set('currentEpisode',dur(d.current_episode)); progress('bar30',d.current_episode,1800); set('thirtyLabel',`${dur(Math.max(0,1800-d.current_episode))} remaining to 30 min`);
+ set('episode24',dur(d.episode24)); progress('bar60',d.episode24,3600); set('sixtyLabel',`${dur(Math.max(0,3600-d.episode24))} remaining to 60 min`);
+ set('bark24',dur(d.bark24)); set('reviewCounts',`${d.confirmed_count} confirmed · ${d.rejected_count} rejected`);
+ set('todayDetected',dur(d.today_bark));set('episodesToday',d.today_count); set('todayEpisodeDetail',`${dur(d.today_episode)} grouped barking time today`); set('longest24',dur(d.longest24)); set('savedClips',d.clip_count); set('sessionStats',`${d.windows.toLocaleString()} logged classification rows`);
+ set('effective',['0.2','0.4','0.5','0.5.1'].includes(d.version)?`Recorder reports: threshold ${Math.round((l.threshold||d.config.threshold)*100)}% · ${(l.window||'—')}s window · debug ${(l.debug??d.config.debug)?'on':'off'}`:'Live status file not detected yet; settings still saved for the recorder.');
+ set('calState',l.calibration?'Calibration active / test recording':d.config.calibrationUntil>Date.now()/1000?'Calibration requested / waiting for recorder':'Production mode / no active test');
+ $('calStart').disabled=!['0.2','0.4','0.5','0.5.1'].includes(d.version)||!live||!!l.calibration||d.config.calibrationUntil>Date.now()/1000; chart('hourlyChart','hourlyAxis',d.hourly,'hour'); chart('dailyChart','dailyAxis',d.daily,'compare');
+ applyFlag('flag30','flag30Text',d.longest24>=1800,'No 30-minute candidate in last 24h','30-minute candidate in last 24h');
+ applyFlag('flag60','flag60Text',d.episode24>=3600,'Current rolling 24h grouped sum below 60 minutes','Current rolling 24h grouped sum at least 60 minutes');
+ applyFlag('flag60b','flag60bText',d.bark24>=3600,'Current rolling 24h positive-window sum below 60 minutes','Current rolling 24h positive-window sum at least 60 minutes'); if(!d.episode_analysis.complete){for(const id of ['flag30Text','flag60Text','flag60bText'])set(id,'Incomplete analysis — not a negative finding');}
+ let c=JSON.stringify(d.candidates); if(c!==lastCandidates){ lastCandidates=c; let b=$('candidates'); b.replaceChildren(); d.candidates.forEach(x=>row(b,[date(x.start), date(x.end), dur(x.seconds)])); if(!d.candidates.length) empty(b,3,'No 30-minute candidates in the last 24 hours'); }
+ const rf=$('reviewFilter').value,rd=$('reviewDate').value;const shown=d.clips.filter(x=>(rf==='all'||(rf==='calibration'?x.kind==='calibration':x.kind!=='calibration'&&x.review===rf))&&(!rd||(x.start&&localDate(x.start)===rd))); let k=JSON.stringify(shown); if(k!==previous){ previous=k; let b=$('recordings'); b.replaceChildren(); for(let x of shown){ let tr=row(b,[date(x.start), dur(x.seconds), (x.kind==='calibration'?'CALIBRATION · ':'AI candidate · ')+x.reason]); let td=document.createElement('td'); if(x.available){ let bt=document.createElement('button'); bt.textContent='Play'; bt.onclick=()=>{ $('player').src=x.url; $('player').play().catch(()=>{}); set('playing',date(x.start)+' · '+x.name)}; td.append(bt); if(x.kind!=='calibration'){let sample=document.createElement('button');sample.textContent='Detected samples';sample.title='Preview up to eight selected AI-positive windows, not the whole recording';sample.onclick=()=>playSample('player','playing',x);td.append(' ',sample);} let a=document.createElement('a'); a.href=x.url; a.download=x.name; a.className='btn'; a.textContent=' Download'; td.append(a);} else td.textContent=x.purged?'Removed by retention':'Missing file'; if(x.available){let pin=document.createElement('button');pin.textContent=x.protected?'Unprotect':'Protect';pin.onclick=async()=>{if(x.protected&&!confirm('Remove protection from this recording?'))return;try{await post('/api/protect',{session:x.session,name:x.name,protected:!x.protected});previous='';loadRetention();}catch(e){message(String(e))}};td.append(' ',pin);} tr.append(td); let rev=document.createElement('td'); if(x.kind==='calibration'){ rev.textContent='Test only'; } else { let sel=document.createElement('select'); for(let [v,label] of [['unreviewed','Unreviewed'],['confirmed','Contains barking'],['false_positive','False positive'],['test','Test recording']]){ let o=document.createElement('option'); o.value=v; o.textContent=label; sel.append(o);} sel.value=x.review; sel.disabled=!x.available; sel.onchange=async()=>{ try{ await post('/api/review',{session:x.session,name:x.name,status:sel.value}); previous=''; message('Review saved; local model will retrain.');loadStats(); } catch(e){ sel.value=x.review; message(String(e)); } }; rev.append(sel);} tr.append(rev); let hash=document.createElement('td'); hash.textContent=x.sha256?x.sha256.slice(0,12)+'…':'Not recorded'; hash.title=x.sha256; tr.append(hash);} if(!shown.length) empty(b,6,'No matching clips in recent 200'); }
+ let e=JSON.stringify(d.events); if(e!==lastEvents){ lastEvents=e; let b=$('events'); b.replaceChildren(); d.events.forEach(x=>row(b,[date(x.utc), x.event, x.detail])); if(!d.events.length) empty(b,3,'No events yet'); }
+ if(!$('statsNumber').options.length){ $('statsKind').value='day'; for(const y of d.years){$('statsYear').add(new Option(y,y))};$('statsYear').value=d.local_year;for(let m=1;m<=12;m++)$('statsMonth').add(new Option(m,m));$('statsMonth').value=d.local_month;fillSelect(true);loadStats(); }
+}
+function renderStats(d){ set('statsGraphTitle',d.period==='day'?'Hourly barking activity':d.period==='week'?'Daily barking activity · selected week':'Daily barking activity · selected month');set('statsLabel',`${d.label} · ${d.period.toUpperCase()} ${d.value} · ${d.episode_analysis.message}`); set('stEpisode',dur(d.episode_seconds)); set('stBark',dur(d.bark_seconds)); set('stEpisodes',d.episode_count); set('stLongest',dur(d.longest_episode)); set('stClips',d.clip_count); set('stClipsLabel',`${d.positive_windows} merged positive intervals`); chart('statsChart','statsAxis',d.chart,d.chart_mode);
+ applyFlag('stFlag30','stFlag30Text',d.flags.thirty_min_episode,'No 30-minute episode found in this period','A 30-minute episode candidate exists in this period');
+ applyFlag('stFlag60','stFlag60Text',d.flags.sixty_min_episode_sum,'No rolling 24h grouped sum reached 60 minutes','Rolling 24h grouped sum reached 60 minutes');
+ applyFlag('stFlag60b','stFlag60bText',d.flags.sixty_min_positive_windows,'No rolling 24h positive-window sum reached 60 minutes','Rolling 24h positive-window sum reached 60 minutes');
+}
+let statsRequest=0;
+async function loadStats(){ const seq=++statsRequest;try{ statsState.kind=$('statsKind').value; statsState.value=Number($('statsNumber').value); const d=await getJSON(`/api/stats?period=${encodeURIComponent(statsState.kind)}&value=${encodeURIComponent(statsState.value)}&year=${$('statsYear').value}&month=${$('statsMonth').value}&view=${$('statsView').value}`); if(seq===statsRequest)renderStats(d);} catch(e){ if(seq!==statsRequest)return;set('statsLabel','Unable to load statistics'); set('error',String(e)); } }
+for(const [id,action] of [['learnTrain','train'],['learnShadow','shadow'],['learnActive','active'],['learnOff','off'],['learnRollback','rollback'],['learnReset','reset']]) $(id).onclick=async()=>{if(action==='active'&&!confirm('Active filtering can miss genuine barking. Enable only after reviewing shadow results. Continue?'))return;if(action==='reset'&&!confirm('Reset model? Original audio and reviews are retained.'))return;try{await post('/api/learning',{action});message('Learning control updated.')}catch(e){message(String(e))}};
+const retLabels={confirmed:'Contains barking',false_positive:'False positive',unreviewed:'Unreviewed',test:'Test / calibration'};
+let retData=null,retDirty=false,retSeq=0;
+const bytes=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':(n/1000).toFixed(1)+' KB';
+for(const [k,label] of Object.entries(retLabels)){let tr=row($('retRules'),[label]);let td=document.createElement('td');let days=document.createElement('input');days.type='number';days.min=1;days.max=36500;days.required=true;days.id='retDays_'+k;td.append(days);tr.append(td);td=document.createElement('td');let chk=document.createElement('input');chk.type='checkbox';chk.id='retCat_'+k;td.append(chk);tr.append(td)}
+$('retForm').addEventListener('input',()=>{retDirty=true;$('retClean').disabled=true;});
+async function loadRetention(){let seq=++retSeq;try{const d=await getJSON('/api/retention');if(seq!==retSeq)return;retData=d;set('rcProtection',`Evidence hold: ${d.config.hold?'ON':'OFF — evidence at risk'} · Automatic cleanup: ${d.config.enabled?'ON — evidence at risk':'OFF'}`);set('rcDashboardStorage',`Disk free: ${bytes(d.disk_free)} · Evidence hold: ${d.config.hold?'ON':'OFF'} · Cleanup: ${d.config.enabled?'ON':'OFF'}`);set('retAudio',bytes(d.audio_bytes));set('retFree',bytes(d.disk_free));progress('retDiskBar',d.disk_total-d.disk_free,d.disk_total);set('retCounts',Object.entries(d.counts).map(([k,v])=>retLabels[k]+': '+v).join(' · '));set('retEligible',d.eligible_count+' · '+bytes(d.eligible_bytes));set('retCached',`${d.cache_count} cached training clips · ${d.representative_count} retained originals · ${d.protected_count} manually protected`);set('retMessage',d.message+' · '+(d.last_run?date(d.last_run):'No completed cleanup')+' · '+(d.last_cache||'Cache scan pending'));if(!retDirty){$('retEnabled').checked=d.config.enabled;$('retHold').checked=d.config.hold;$('retKeep').value=d.config.keep_examples;for(const k of Object.keys(retLabels)){$('retDays_'+k).value=d.config.days[k];$('retCat_'+k).checked=d.config.categories.includes(k)}}$('retClean').disabled=retDirty||d.config.hold||!d.eligible_count;let b=$('retPreview');b.replaceChildren();for(const x of d.eligible){let bt=document.createElement('button');bt.textContent='Protect';bt.onclick=async()=>{try{await post('/api/protect',{session:x.session,name:x.name,protected:true});loadRetention()}catch(e){set('retMessage',String(e))}};row(b,[date(x.end),retLabels[x.category],x.age_days,bytes(x.bytes),bt])}if(!d.eligible.length)empty(b,5,'No eligible audio');b=$('retBlocked');b.replaceChildren();for(const x of d.blocked)row(b,[date(x.end),retLabels[x.category],x.reason]);if(!d.blocked.length)empty(b,3,'No expired blocked recordings');b=$('retAudit');b.replaceChildren();for(const x of d.audit.slice().reverse())row(b,[date(x.utc),x.action,x.id||'Settings']);if(!d.audit.length)empty(b,3,'No cleanup actions');}catch(e){if(seq===retSeq){set('retMessage',String(e));$('retClean').disabled=true}}}
+$('retRefresh').onclick=loadRetention;
+$('retForm').onsubmit=async e=>{e.preventDefault();let c={enabled:$('retEnabled').checked,hold:$('retHold').checked,keep_examples:Number($('retKeep').value),days:{},categories:[]};for(const k of Object.keys(retLabels)){c.days[k]=Number($('retDays_'+k).value);if($('retCat_'+k).checked)c.categories.push(k)}if(!confirm('Save retention settings? Enabled categories may permanently lose old WAV audio when cleanup runs. Preserve important evidence first.'))return;try{await post('/api/retention/settings',{config:c,confirm:'SAVE RETENTION'});retDirty=false;loadRetention()}catch(e){set('retMessage',String(e))}};
+$('retClean').onclick=async()=>{if(!retData||retDirty||!confirm(`Permanently delete ${retData.eligible_count} audio recordings (${bytes(retData.eligible_bytes)})? This cannot be undone without an external backup.`))return;try{const r=await post('/api/retention/cleanup',{confirm:'DELETE AUDIO',preview_token:retData.preview_token});set('retMessage',r.message);previous='';loadRetention()}catch(e){set('retMessage',String(e))}};
+
+let statsTicks=0;
+async function tick(){ try{ let d=await getJSON('/api/status'); renderSummary(d);const l=d.latest||{},r=l.micRMSDBFS,p=l.micPeakDBFS;set('bmMicQuality',Number.isFinite(r)&&Number.isFinite(p)?`RMS ${r.toFixed(1)} dBFS · Peak ${p.toFixed(1)} dBFS${p>=-0.1?' · Full-scale peak warning':''}${d.last_age>15?' · Stale reading':''}`:'No microphone level data');if(++statsTicks%5===0)loadStats();if(statsTicks===1||statsTicks%30===0)loadRetention();} catch(e){ setPill('Dashboard disconnected','bad'); set('error',String(e)); } finally { setTimeout(tick,2000); } }
+function modelVersion(v){if(!v||v==='none')return 'No model loaded';let m=String(v).match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})-/);return m?'Model built '+date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`):String(v)}
+function updateSensitivity(){let v=Number($('threshold').value);set('sensitivityLabel',`${v}% · ${v<=20?'permissive threshold':v<=50?'intermediate threshold':'strict threshold'}`)}
+$('threshold').addEventListener('input',updateSensitivity);
+document.addEventListener('click',e=>{let b=e.target.closest('.help');if(b){e.preventDefault();set('helpBody',b.dataset.help);$('helpDialog').showModal()}});$('helpClose').onclick=()=>$('helpDialog').close();$('helpDialog').addEventListener('click',e=>{if(e.target===$('helpDialog'))$('helpDialog').close()});
+
+const pageNames={dashboard:'Dashboard & Graphs','recordings-page':'Recordings','settings-page':'Settings','management-page':'Management'};
+$('management-page').append($('retentionPanel'),$('learning'),$('history'));const updateLink=document.createElement('a');updateLink.href='http://127.0.0.1:8767/';updateLink.textContent='Software updates (open on the BarkMonitor MacBook)';const updatePanel=document.createElement('p');updatePanel.append(updateLink);$('management-page').prepend(updatePanel);$('history').hidden=false;
+function closeMenu(){ $('pageMenu').hidden=true; $('menuToggle').setAttribute('aria-expanded','false'); }
+function showPage(){const key=location.hash.slice(1);const p=['validation-page','evidence-page','recordings-evidence'].includes(key)?'recordings-page':Object.prototype.hasOwnProperty.call(pageNames,key)?key:'dashboard';for(const id of Object.keys(pageNames))$(id).hidden=id!==p;set('pageTitle',pageNames[p]);for(const link of $('pageMenu').querySelectorAll('a')){if(link.dataset.page===p)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}if(p==='recordings-page'){const e=['evidence-page','recordings-evidence'].includes(key);$('validation-page').hidden=e;$('evidence-page').hidden=!e;$('rcValidationTab').setAttribute('aria-pressed',String(!e));$('rcEvidenceTab').setAttribute('aria-pressed',String(e));}closeMenu();window.scrollTo(0,0);}
+$('menuToggle').onclick=()=>{const open=$('pageMenu').hidden;$('pageMenu').hidden=!open;$('menuToggle').setAttribute('aria-expanded',String(open));if(open)$('pageMenu').querySelector('a').focus()};
+$('pageMenu').addEventListener('click',e=>{if(e.target.closest('a')){closeMenu();if(location.hash===e.target.closest('a').hash)showPage()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.pageNav'))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pageMenu').hidden){closeMenu();$('menuToggle').focus()}});window.addEventListener('hashchange',showPage);$('rcValidationTab').onclick=()=>{location.hash='recordings-page'};$('rcEvidenceTab').onclick=()=>{location.hash='recordings-evidence'};showPage();
+function showGraph(){const p=$('graphPeriod').value;$('viewRolling').hidden=p!=='rolling';$('viewRecent').hidden=p!=='recent';$('statistics').hidden=p!=='calendar';if(p==='calendar'&&summaryData)loadStats()}
+$('graphPeriod').onchange=showGraph;showGraph();
+
+let evSeq=0,evReady=false;
+function evInit(){if(evReady||!summaryData)return;let today=localDate(summaryData.now);if(!today)return;let d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-6);$('evFrom').value=d.toISOString().slice(0,10);$('evThrough').value=today;$('obsDate').value=today;evReady=true;}
+function evQuery(){evInit();let a=$('evFrom').value,b=$('evThrough').value;if(!a||!b||a>b)throw Error('Choose a valid date range');return new URLSearchParams({start:a,end:b}).toString()}
+async function evPreview(){let seq=++evSeq;try{let q=evQuery();set('evStatus','Loading selected dates…');let d=await getJSON('/api/evidence?'+q);if(seq!==evSeq)return;set('evUnifiedStatus',d.episode_analysis.message+' · Confirmed-only grouped peak: '+dur(d.confirmed_screening.rolling_grouped_peak_seconds));let s=d.summary,f=d.screening;$('evResults').hidden=false;set('evGrouped',dur(s.grouped_seconds));set('evPositive',dur(s.positive_seconds));set('evConfirmed',dur(s.confirmed_seconds));set('evAudio',`${s.available} / ${s.clips}`);set('evMissing',`${s.missing} missing · ${s.unreviewed_clips} awaiting review`);set('evCandidates',f.episode_30min_count);set('evPeak',dur(f.rolling_positive_peak_seconds));set('evPeakGrouped','Grouped peak: '+dur(f.rolling_grouped_peak_seconds));chart('evChart','evAxis',d.daily.map(x=>({label:x.date,episode:x.grouped_seconds,bark:x.positive_seconds,confirmed:x.confirmed_seconds})),'compare');let ib=$('evIncidentRows');ib.replaceChildren();let candidates=d.episodes.filter(e=>e.candidate_30min);for(let e of candidates.slice(0,200))row(ib,[date(e.start_utc),date(e.end_utc),dur(e.seconds)]);if(!candidates.length)empty(ib,3,'No 30-minute grouped candidates in this range');set('evIncidentCount',`${Math.min(200,candidates.length)} of ${candidates.length} candidates shown; export contains all.`);let tb=$('evInventory');tb.replaceChildren();for(let c of d.clips.slice(0,200)){let link=document.createElement('a');link.textContent=c.name;if(c.available){link.href=c.url;link.download=c.name}else link.removeAttribute('href');row(tb,[date(c.start),c.review,c.integrity,link])}if(!d.clips.length)empty(tb,4,'No recording records in this range');set('evInventoryCount',`${Math.min(200,d.clips.length)} of ${d.clips.length} records shown; export contains all.`);let nb=$('obsRows');nb.replaceChildren();for(let r of d.notes)row(nb,[r.date+' '+r.time,r.minutes??'—',r.note]);if(!d.notes.length)empty(nb,3,'No observations in this range');set('evStatus',`${d.start} through ${d.end} · ${d.timezone} · Evidence hold ${d.evidence_hold?'ON':'OFF'}${d.collection_errors.length?' · Collection errors reported':''} · Preview does not verify checksums.`)}catch(e){if(seq===evSeq){$('evResults').hidden=true;set('evStatus',String(e))}}}
+$('evPreview').onclick=evPreview;
+for(let id of ['evFrom','evThrough'])$(id).onchange=()=>{evSeq++;$('evResults').hidden=true;$('obsRows').replaceChildren();set('evStatus','Dates changed — preview again.')};
+$('evReport').onclick=()=>{try{window.open('/api/evidence/report?'+evQuery(),'_blank','noopener')}catch(e){set('evStatus',String(e))}};
+$('evZip').onclick=()=>{try{evQuery();if(!token)throw Error('Dashboard not connected');if(!confirm('Export all finalized recordings and observations in this date range, including rejected/test recordings clearly labeled? The ZIP may be large. No files are changed.'))return;$('evDownloadStart').value=$('evFrom').value;$('evDownloadEnd').value=$('evThrough').value;$('evDownloadToken').value=token;$('evDownloadForm').submit();set('evStatus','Export requested. Check your browser downloads or the new tab for errors.')}catch(e){set('evStatus',String(e))}};
+$('disturbanceForm').onsubmit=async e=>{e.preventDefault();try{let m=$('obsMinutes').value;await post('/api/evidence/note',{date:$('obsDate').value,time:$('obsTime').value,minutes:m===''?null:Number(m),note:$('obsText').value});$('obsText').value='';$('obsMinutes').value='';set('obsStatus','Observation saved.');evPreview()}catch(e){set('obsStatus',String(e))}};
+
+tick();
+// Integrated target dog validation; no downloadable files or legacy label writes.
+(()=>{
+const by=id=>document.getElementById(id), node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+const labels={T:'Target dog',O:'Other dogs',N:'False positive',U:'Unsure'};
+let items=[],saved=new Set(),busy=false,reviewOffset=null;const dirty=new Set();
+window.addEventListener('beforeunload',e=>{if(dirty.size){e.preventDefault();e.returnValue='';}});
+const localInput=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+by('dvFrom').value=localInput(new Date(1797439317.274628*1000));by('dvTo').value=localInput(new Date());by('rcEvFrom').value=localInput(new Date(Date.now()-7*86400000));by('rcEvTo').value=localInput(new Date());
+function msg(s){by('dvMessage').textContent=s}
+function summary(s){by('dvReadiness').textContent=`AI training inventory: ${s.counts.T||0} target · ${s.counts.O||0} other dog · ${s.counts.N||0} no bark · ${s.counts.U||0} unsure. Candidate prioritization only; no v0.5 model active.`;by('dvTags').textContent=`${s.annotated_clips||0} timestamped clips · `+Object.entries(s.annotations||{}).map(([k,v])=>k+' '+v).join(' · ');const groups={repeated:'Repeated strong',single:'Single strong',possible:'Possible only',audit:'Audit',original:'Original detector'};by('dvStats').textContent=Object.entries(s.cohorts).map(([cohort,counts])=>`${cohort==='development'?'Development (historical + priority)':'Fresh validation batches'}: `+(Object.entries(counts).map(([k,v])=>`${groups[k]||k} ${v.T||0} target / ${(v.T||0)+(v.O||0)+(v.N||0)} determinate (${v.U||0} unsure)`).join(' · ')||'none')).join(' | ');}
+function health(h){by('rcDashboardHealth').textContent=`Comparison: ${h.comparison?.state||'unavailable'} · BarkPrint shadow: ${h.fresh?'fresh':'not verified fresh'} · ${h.candidate_audio_missing_windows??'—'} missing candidate windows · ${h.audit_audio_missing??'—'} missing audits · daily cap ${h.audio_budget_bytes?h.audio_budget_bytes/1073741824+' GiB':'—'}`;by('dvHealth').textContent=`Acoustic engine: ${h.fresh?'Running · fresh status':h.status+' · not verified fresh'} · ${h.candidate_audio_files??'—'} candidate files · ${h.candidate_audio_missing_windows??'—'} missing windows · ${h.audit_audio_missing??'—'} missing audits · daily limit ${h.audio_budget_bytes?(h.audio_budget_bytes/1073741824).toFixed(0)+' GiB':'—'}`;}
+function progress(){by('dvProgress').textContent=`${saved.size} / ${items.length} reviewed in this batch`;}
+let refreshSeq=0;
+function activity(a){for(const [id,k] of [['dvTotal','total'],['dvEligible','eligible'],['dvReviewed','reviewed']])by(id).textContent=a?.[k]??'—';by('dvPercent').textContent=a?.total?Math.round(100*a.reviewed/a.total)+'%':a?'0%':'—';for(const k in labels)by('dv'+k).textContent=a?.counts?.[k]??'—';by('dvActivityNote').textContent=a?`${a.excluded} not eligible (historical, duplicate or overlaps a prior review). Inventory counts describe fully contained available clips, not distinct barks. Audio hashes are verified when reviewed; queue selection avoids overlap.`+(a.errors.length?' Inventory warnings: '+a.errors.join('; '):''):'Inventory unavailable for this range.';}
+async function refresh(force=false){const seq=++refreshSeq;try{const a=new Date(by('dvFrom').value).getTime()/1000,b=new Date(by('dvTo').value).getTime()/1000;if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)throw Error('Choose a valid date range');const r=await getJSON(`/api/validation/status?start=${a}&end=${b}`);if(seq!==refreshSeq)return;token=r.token;summary(r.summary);health(r.health);activity(r.activity);by('dvAlignment').textContent='Logged BarkPrint candidate windows near markers (1.5s before to 0.5s after): '+(Object.entries(r.alignment||{}).map(([k,v])=>k+' '+v.near_candidate+'/'+v.markers+' ('+v.near_strong+' strong)').join(' · ')||'none')+'. Candidate clips only; proximity is not causation or accuracy.';}catch(e){if(seq===refreshSeq){activity(null);msg('Unable to read validation status: '+String(e))}}}
+for(const id of ['dvFrom','dvTo'])by(id).addEventListener('change',()=>{activity(null);refresh()});
+function audioPlayer(r){const a=node('audio');a.controls=true;a.preload='none';a.src=r.audio;a.style.width='100%';a.addEventListener('play',()=>document.querySelectorAll('#recordings-page audio').forEach(x=>{if(x!==a)x.pause()}));return a;}
+const soundTags={target:'Target dog sound',other_dog:'Other dog sound',unsure_dog:'Unsure dog sound',wind:'Wind',leaves:'Leaves',water:'Water / Melting snow',birds:'Birds',rooster:'Rooster',aircraft:'Aircraft',vehicles:'Vehicles',machinery:'Machinery',other:'Other sound'};
+const eventPrefix='[Sound events v1 (0.1s): ';
+function splitNote(raw){raw=raw||'';if(!raw.startsWith(eventPrefix))return {events:[],comment:raw};const end=raw.indexOf('\n');if(end<0||raw[end-1]!==']')return {events:[],comment:raw};const events=raw.slice(eventPrefix.length,end-1).split(';').map(x=>{const m=/^(0|[1-9][0-9]{0,3})=([a-z_]+)$/.exec(x);return m&&Object.hasOwn(soundTags,m[2])?{t:Number(m[1]),tag:m[2]}:null;});if(!events.length||events.length>50||events.some((x,i)=>!x||(i&&x.t<events[i-1].t)))return {events:[],comment:raw};return {events,comment:raw.slice(end+1)};}
+function draw(){const root=by('dvQueue');root.replaceChildren();for(const [i,r] of items.entries()){
+const card=node('div');card.className='card';card.dataset.ticket=r.ticket;card.append(node('h3',`${i+1}. ${new Date(r.start*1000).toLocaleString()} · ${r.seconds} seconds`));const audio=audioPlayer(r);card.append(audio);
+const note=node('input');note.type='text';note.maxLength=1000;note.placeholder='Optional notes';note.setAttribute('aria-label','Notes for recording '+(i+1));note.style.margin='8px 0';const parsed=splitNote(r.notes);note.value=parsed.comment;card.append(note);
+let events=parsed.events,paintingEvents=false;
+const tagBox=node('div'),eventList=node('div'),eventStatus=node('p');tagBox.className='controlRow';tagBox.setAttribute('role','group');tagBox.setAttribute('aria-label','Timestamp sound events');eventStatus.className='tiny';eventStatus.setAttribute('role','status');card.append(node('p','Click a sound when you hear it. Markers use playback time (approximate, not sound duration).'),tagBox,eventStatus,eventList);
+function eventHeader(es=events){return es.length?eventPrefix+[...es].sort((a,b)=>a.t-b.t).map(x=>x.t+'='+x.tag).join(';')+']\n':'';}
+function payloadNote(){return eventHeader()+note.value;}
+function maxTime(){return Number.isFinite(audio.duration)?Math.floor(audio.duration*10+1e-7):null;}
+function eventEdit(next){if(next.length>50||eventHeader(next).length+note.value.length>1000){eventStatus.textContent='Marker not changed: limit 50 markers or 1000 combined characters. Shorten notes or remove an earlier marker.';return false;}events=next.sort((a,b)=>a.t-b.t);paintEvents();scheduleEdit();return true;}
+function paintEvents(){paintingEvents=true;eventList.replaceChildren();note.maxLength=Math.max(0,1000-eventHeader().length);eventStatus.textContent=events.length+' timestamped markers · '+payloadNote().length+'/1000 characters';for(const x of events){const row=node('div');row.className='controlRow';const t=node('input');t.type='number';t.min='0';t.step='0.1';t.max=String((maxTime()??Math.floor(r.seconds*10))/10);t.value=(x.t/10).toFixed(1);t.style.width='7em';t.setAttribute('aria-label','Adjust '+soundTags[x.tag]+' timestamp in seconds');t.onchange=()=>{if(paintingEvents)return;const n=t.valueAsNumber,m=maxTime();if(!Number.isFinite(n)||n<0||n*10>(m??Math.floor(r.seconds*10))+1e-7){t.value=(x.t/10).toFixed(1);eventStatus.textContent='Enter a position within the recording.';return;}const next=events.map(y=>y===x?{...y,t:Math.round(n*10)}:y);if(!eventEdit(next))t.value=(x.t/10).toFixed(1);};const jump=node('button','Replay');jump.type='button';jump.onclick=()=>{if(audio.readyState<1){eventStatus.textContent='Start playback once to load audio.';return;}audio.currentTime=Math.max(0,x.t/10-1);audio.play().catch(()=>{eventStatus.textContent='Positioned; press Play.';});};const del=node('button','Remove');del.type='button';del.setAttribute('aria-label','Remove '+soundTags[x.tag]+' at '+(x.t/10).toFixed(1)+' seconds');del.onclick=()=>eventEdit(events.filter(y=>y!==x));row.append(node('span',soundTags[x.tag]+' · seconds'),t,jump,del);eventList.append(row);}paintingEvents=false;}
+for(const [tag,label] of Object.entries(soundTags)){const b=node('button',label);b.type='button';b.onclick=()=>{const m=maxTime();if(m===null||audio.readyState<1||!Number.isFinite(audio.currentTime)){eventStatus.textContent='Start playback first, then mark the sound.';return;}const t=Math.max(0,Math.min(m,Math.round(audio.currentTime*10)));eventEdit([...events,{t,tag}]);};tagBox.append(b);}paintEvents();
+const buttons=node('div');buttons.className='controlRow';const state=node('p',r.label?'Saved: '+labels[r.label]:'Not reviewed');state.className='tiny';state.setAttribute('role','status');let saving=false,chosen=r.label||null,committedLabel=chosen,committedNote=r.notes||'',timer=null;
+if(chosen)saved.add(r.ticket);
+function paint(){for(const btn of buttons.children){const on=btn.dataset.label===chosen;btn.setAttribute('aria-pressed',String(on));btn.style.background=on?'#dcefe7':'';btn.style.color=on?'#14543a':'';}}
+function mark(){if(saving||chosen!==committedLabel||payloadNote()!==committedNote)dirty.add(r.ticket);else dirty.delete(r.ticket);}
+async function persist(){clearTimeout(timer);timer=null;if(saving)return;if(!chosen){mark();state.textContent='Unsaved markers or note — choose a classification';return;}if(chosen===committedLabel&&payloadNote()===committedNote){mark();state.textContent='Saved: '+labels[chosen];return;}
+const k=chosen,n=payloadNote();if(n.length>1000){mark();state.textContent='Not saved — combined markers and note exceed 1000 characters.';return;}saving=true;mark();state.textContent='Saving…';let ok=false;
+try{const out=await post('/api/validation/save',{ticket:r.ticket,label:k,notes:n});committedLabel=k;committedNote=n;saved.add(r.ticket);progress();summary(out.summary);refresh();ok=true;}
+catch(e){state.textContent='Not saved — '+String(e)+' · click Retry save';}
+finally{saving=false;mark();if(ok){if(dirty.has(r.ticket)){state.textContent='Unsaved changes — saving…';timer=setTimeout(persist,150);}else state.textContent='Saved: '+labels[chosen];}}}
+for(const [k,v] of Object.entries(labels)){const b=node('button',v);b.type='button';b.dataset.label=k;b.onclick=()=>{chosen=k;paint();mark();audio.pause();persist();};buttons.append(b)}paint();
+function scheduleEdit(){mark();clearTimeout(timer);if(chosen){state.textContent='Unsaved changes — saving…';timer=setTimeout(persist,450);}else state.textContent='Unsaved markers or note — choose a classification';}
+note.addEventListener('input',scheduleEdit);
+note.addEventListener('blur',()=>{if(chosen&&dirty.has(r.ticket))persist();});
+const retry=node('button','Retry save');retry.type='button';retry.onclick=persist;card.append(buttons,retry,state);root.append(card)}progress();}
+async function loadQueue(reviewed=false,offset=0){if(busy)return;if(dirty.size){msg('Unsaved edits remain. Finish saving or choose a classification before loading another batch.');return;}if(items.length>saved.size&&!confirm('Replace the current queue? Saved reviews are retained.'))return;busy=true;for(const id of ['dvLoad','dvReviewedLoad','dvReviewedNext'])by(id).disabled=true;msg('Selecting and verifying recordings…');try{const start=new Date(by('dvFrom').value).getTime()/1000,end=new Date(by('dvTo').value).getTime()/1000;if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error('Choose a valid date range');const out=await getJSON(`/api/validation/${reviewed?'reviewed':'queue'}?start=${start}&end=${end}&offset=${offset}&mode=${encodeURIComponent(by('dvMode').value)}`);if(dirty.size){msg('New edits appeared; finish saving before replacing this queue.');return;}token=out.token;items=out.items;saved=new Set();reviewOffset=reviewed?out.next_offset:null;draw();summary(out.summary);health(out.health);refresh();msg((items.length?(reviewed?'Edit saved notes and classifications.':'Listen and classify each recording.'):'No eligible recordings in this range.')+(out.errors.length?' Inventory warnings: '+out.errors.join('; '):''))}catch(e){msg(String(e))}finally{busy=false;by('dvLoad').disabled=false;by('dvReviewedLoad').disabled=false;by('dvReviewedNext').disabled=reviewOffset===null}}
+by('dvLoad').onclick=()=>loadQueue();by('dvReviewedLoad').onclick=()=>loadQueue(true);by('dvReviewedNext').onclick=()=>{if(reviewOffset!==null)loadQueue(true,reviewOffset)};
+by('dvImport').onclick=async()=>{if(busy||dirty.size){msg('Finish saving current edits first.');return;}busy=true;by('dvImport').disabled=true;msg('Verifying historical labels against original files…');try{const r=await post('/api/validation/import',{});summary(r.summary);refresh();msg(`Imported ${r.imported}; already present ${r.already_present}; skipped ${r.skipped.length}. ${r.skipped.join('; ')}`)}catch(e){msg(String(e))}finally{busy=false;by('dvImport').disabled=false}};
+by('dvNext').onclick=()=>{const next=Array.from(by('dvQueue').children).find(c=>!saved.has(c.dataset.ticket));if(next){next.scrollIntoView({behavior:'smooth',block:'center'});next.querySelector('audio').focus()}else msg('All recordings in this batch reviewed. Load another batch if needed.');};
+let evOffset=null,evBusy=false;
+async function evidence(offset=0){if(evBusy)return;evBusy=true;by('rcEvNext').disabled=true;by('rcEvLoad').disabled=true;by('rcEvRows').replaceChildren();by('rcEvStatus').textContent='Verifying originals…';try{const a=new Date(by('rcEvFrom').value).getTime()/1000,b=new Date(by('rcEvTo').value).getTime()/1000;if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)throw Error('Choose a valid date range');const r=await getJSON(`/api/validation/evidence?start=${a}&end=${b}&offset=${offset}`);evOffset=r.next_offset;by('rcEvNext').disabled=evOffset===null;by('rcEvStatus').textContent=`${r.total_labeled} target-labeled clips in range · ${r.items.length} verified on this page · ${r.unavailable.length} unavailable or mismatched on this page · ${Math.round(r.coverage_seconds)} seconds of recording coverage on this page (NOT barking duration).`+(r.errors.length?' Inventory warnings: '+r.errors.join('; '):'');let last=null;for(const x of r.items){if(last!==null&&x.start>last)by('rcEvRows').append(node('p',`Unknown coverage gap: ${Math.round(x.start-last)} seconds`));last=Math.max(last??x.end,x.end);const c=node('div');c.className='card';c.append(node('h3',`${new Date(x.start*1000).toLocaleString()} – ${new Date(x.end*1000).toLocaleTimeString()}`),node('p',`${x.origin==='dashboard'?'Dashboard review':'Historical development review'} · SHA-256 verified`),audioPlayer(x),node('p',x.notes||'No review notes'));by('rcEvRows').append(c)}}catch(e){by('rcEvStatus').textContent=String(e)}finally{evBusy=false;by('rcEvLoad').disabled=false}}
+by('rcEvLoad').onclick=()=>evidence();by('rcEvNext').onclick=()=>{if(evOffset!==null)evidence(evOffset)};for(const id of ['rcEvFrom','rcEvTo'])by(id).onchange=()=>{evOffset=null;by('rcEvNext').disabled=true;by('rcEvRows').replaceChildren();by('rcEvStatus').textContent='Date range changed; load again.'};
+by('dvHealthRefresh').onclick=refresh;window.addEventListener('hashchange',()=>{document.querySelectorAll('#recordings-page audio').forEach(a=>a.pause());if(['#validation-page','#recordings-page','#recordings-evidence','#evidence-page'].includes(location.hash))refresh()});refresh();setInterval(()=>{if(!by('recordings-page').hidden&&!by('validation-page').hidden)refresh();else getJSON('/api/validation/status').then(r=>health(r.health)).catch(()=>{});},60000);
+})();
+
+</script><script>''' + management_web.SCRIPT + r'''</script></body></html>'''
+
+
+def record(history, live, now=None):
+    now=time.time() if now is None else now
+    kept=[r for r in history if now-30*86400<=r['time']<=now][-43199:]
+    r,p=live.get('micRMSDBFS'),live.get('micPeakDBFS')
+    if live.get('micState')!='signal_present' or not all(type(v) in (int,float) and math.isfinite(v) and -200<=v<=0 for v in (r,p)) or r>p:return kept
+    if kept and now-kept[-1]['time']<60:return kept
+    return kept+[dict(time=now,rms=r,peak=p)]
+
+def mic_summary(history,now=None):
+    now=time.time() if now is None else now
+    recent=[r for r in history if now-86400<=r['time']<=now]
+    n=len(recent)
+    return dict(samples=n,full_scale_windows=sum(r['peak']>=-.1 for r in recent),median_rms=sorted(r['rms'] for r in recent)[n//2] if n else None,latest_age=round(now-recent[-1]['time'],1) if n else None,note='Snapshots of recorder-reported levels, not continuous coverage, clipping fraction or SNR.')
+
+
+# v2.0 candidate: bounded, private telemetry and read-only production status.
+PRODUCTION_MODEL='f6c4e63b3852739da14083731ae8e46629546dfd51ebcf7a946e583c321a009b'
+
+def production_private():
+    import stat
+    p=Path.home()/'.barkmonitor-production-v20'
+    p.mkdir(mode=0o700,exist_ok=True)
+    st=p.lstat()
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid!=os.getuid() or st.st_mode&0o077:raise ValueError('Unsafe telemetry directory')
+    return p
+
+def production_read(p,default):
+    if p.is_symlink() or not p.is_file() or p.stat().st_size>16*1024*1024:return default
+    try:return json.loads(p.read_text())
+    except (OSError,ValueError):return default
+
+def microphone_history_loop(store):
+    while True:
+        try:
+            data=store.snapshot();live=data.get('latest') or {};now=time.time();updated=ts(live.get('updated'))
+            if updated is not None and 0<=now-updated<=15:
+                p=production_private()/'mic-history.json'
+                history=production_read(p,[])
+                if not isinstance(history,list):raise ValueError('Invalid history')
+                if p.is_symlink():raise ValueError('Unsafe telemetry file')
+                next_history=record(history,live,now)
+                if next_history!=history:atomic_json(p,next_history)
+        except Exception as e:print('Microphone telemetry:',str(e)[:150],flush=True)
+        time.sleep(60)
+
+def verified_prediction(root,c,pred):
+    if not isinstance(pred,dict) or not pred:return {}
+    s=pred.get('score')
+    if type(s) not in (float,int) or not math.isfinite(s) or not 0<=s<=1:return {}
+    category='Likely noise' if s<=.05 else 'Likely bark' if s>=.95 else 'Uncertain'
+    if pred.get('category')!=category or pred.get('sha256')!=c.get('sha256') or pred.get('apple_peak')!=c.get('apple_peak'):return {}
+    sid,n=c.get('session',''),c.get('name','')
+    if not SESSION.fullmatch(sid) or not CLIP.fullmatch(n):return {}
+    f=root/sid/n
+    try:
+        if any(x.is_symlink() for x in (root,f.parent,f)) or not f.is_file():return {}
+        st=f.stat()
+        if pred.get('stat')!=[st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns]:return {}
+    except OSError:return {}
+    return pred
+
+def production_page(store):
+    import html
+    from collections import Counter
+    esc=lambda x:html.escape(str(x),quote=True)
+    try:history=mic_summary(production_read(production_private()/'mic-history.json',[]))
+    except Exception:history={'status':'Unavailable'}
+    base=Path.home()/'.barkmonitor-control-v04'/'yamnet-v041'/'episode-review-v01'
+    ep,ens={},{}
+    if not any(p.is_symlink() for p in (base,base.parent,base.parent.parent)):
+        ep=production_read(base/'latest.json',{});ens=production_read(base/'ensemble-latest.json',{})
+    counts=Counter();errors=Counter();labels=reviews(store.root)
+    valid=ens.get('model')==PRODUCTION_MODEL and ens.get('shadow_only') is True and isinstance(ens.get('clips'),dict)
+    for c in ep.get('clips',[]):
+        counts['Indexed']+=1;sid,n=c.get('session',''),c.get('name','')
+        pred=verified_prediction(store.root,c,ens['clips'].get(sid+'/'+n)) if valid else {}
+        if not pred:counts['Unscored or stale']+=1;continue
+        cat=pred['category'];counts[cat]+=1
+        status=labels.get((sid,n),{}).get('status','unreviewed')
+        if status=='confirmed' and cat=='Likely noise':errors['Confirmed bark routed to noise']+=1
+        if status=='false_positive' and cat=='Likely bark':errors['Confirmed noise routed to bark']+=1
+    def table(d):return '<table>'+''.join('<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>' for k,v in d.items())+'</table>'
+    return ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BarkMonitor production status</title><style>body{font:16px system-ui;max-width:900px;margin:24px auto;padding:12px;background:#edf1f5;color:#162b3a}section{background:white;padding:18px;border-radius:10px;margin:12px 0}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}</style><a href="/">Dashboard</a> · <a href="/ai-review">AI review</a> · <a href="/#evidence-page">Evidence</a><h1>Production readiness</h1><section><h2>AI coverage</h2><p>Frozen model identity and shadow policy: '+esc('Verified' if valid else 'Unavailable or invalid')+'</p>'+table(dict(counts))+'<p>Stat and index checksum agreement does not re-hash the original WAV. These are review classifications, not independent accuracy.</p></section><section><h2>Human and AI disagreements</h2>'+table(dict(errors) or {'Status':'No disagreements reported among matched scores; coverage may be incomplete'})+'</section><section><h2>Microphone — last 24 hours</h2>'+table(history)+'<p>Sampling begins after this dashboard starts; no historical values are reconstructed.</p></section></html>').encode()
+
+def operational_review():
+    """Read-only local AI index. No access to model weights or administrative actions."""
+    import html
+    from collections import Counter
+    esc=lambda x:html.escape(str(x),quote=True)
+    base=Path.home()/'.barkmonitor-control-v04'/'yamnet-v041'/'episode-review-v01'
+    def load(name):
+        p=base/name
+        if any(x.is_symlink() for x in (base,base.parent,base.parent.parent,p)) or not p.is_file() or p.stat().st_size>16*1024*1024:return {}
+        try:return json.loads(p.read_text())
+        except (OSError,ValueError):return {}
+    idx=load('latest.json');shadow=load('ensemble-latest.json')
+    items=shadow.get('clips',{}) if isinstance(shadow,dict) and shadow.get('model')==PRODUCTION_MODEL and shadow.get('shadow_only') is True else {}
+    if not isinstance(items,dict):items={}
+    counts=Counter(); rows=[]
+    root=Path.home()/'BarkMonitor'; rev=reviews(root)
+    for c in idx.get('clips',[]):
+        sid,n=c.get('session',''),c.get('name','')
+        if not SESSION.fullmatch(sid) or not CLIP.fullmatch(n):continue
+        pred=items.get(sid+'/'+n,{})
+        pred=verified_prediction(root,c,pred)
+        category=pred.get('category','Not analyzed');score=pred.get('score');status=rev.get((sid,n),{}).get('status','unreviewed')
+        counts[category]+=1
+        rows.append((score if isinstance(score,(float,int)) and math.isfinite(score) else -1,c,sid,n,status,category,pred))
+    rows.sort(key=lambda x:(x[4]=='unreviewed',x[0],x[1].get('start',0)),reverse=True)
+    b=['<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI review — BarkMonitor 2.0 RC1</title><style>body{font:15px system-ui;background:#edf1f5;color:#162b3a;max-width:1200px;margin:24px auto;padding:12px}section{background:white;padding:16px;border-radius:10px;margin:12px 0}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}small{color:#506477}</style><a href="/">Dashboard</a><h1>AI recording review</h1><section><b>Shadow mode only</b> · No recording suppression or evidence deletion. Low-ranked and unscored clips remain available in the original dashboard. Human labels take precedence. AI scores are not calibrated probabilities.</section>']
+    b.append('<section><h2>Coverage</h2><p>'+esc(dict(counts))+'</p><p>Model: '+esc(shadow.get('model','Not available'))+' · Last index update: '+esc(iso(shadow.get('generated')) if isinstance(shadow.get('generated'),(int,float)) else 'Not available')+'</p><p>Reserved, active and deferred clips are excluded from this AI queue; use the original recording history for those clips.</p></section><section><h2>Prioritized review (up to 500 recordings)</h2><table><tr><th>Time</th><th>Human review</th><th>AI category</th><th>Apple peak</th><th>Ensemble score</th><th>Audio</th></tr>')
+    for score,c,sid,n,status,category,pred in rows[:500]:
+        a=c.get('apple_peak'); b.append('<tr><td>'+esc(iso(c['start']))+'</td><td>'+esc(status)+'</td><td>'+esc(category)+'</td><td>'+esc(f'{a:.3f}' if isinstance(a,(int,float)) else '—')+'</td><td>'+esc(f'{score:.3f}' if score>=0 else '—')+'</td><td><a href="/audio/'+quote(sid)+'/'+quote(n)+'">Listen</a></td></tr>')
+    return (''.join(b)+'</table></section><p>For evidence export, use the existing Evidence page in the main dashboard. This ranking is not a legal determination.</p></html>').encode()
+
+class Handler(BaseHTTPRequestHandler):
+    def valid_host(self):
+        host = self.headers.get('Host', '')
+        if host not in self.server.allowed_hosts:
+            self.send_error(403)
+            return False
+        return True
+
+    def do_GET(self):
+        if not self.valid_host():
+            return
+        parsed = urlsplit(self.path)
+        path = parsed.path
+        if management_web.get(self,path,parsed.query): return
+        if path == '/management': return management_web.page(self)
+        if path == '/production':
+            try:return self.send_bytes(production_page(self.server.store),'text/html; charset=utf-8')
+            except Exception:return self.send_error(503,'Production status unavailable')
+        if path == '/ai-review':
+            try: return self.send_bytes(operational_review(), 'text/html; charset=utf-8')
+            except Exception: return self.send_error(503, 'AI review index unavailable')
+        if path == '/':
+            return self.send_bytes(HTML.encode(), 'text/html; charset=utf-8')
+        if path in ('/api/evidence','/api/evidence/report'):
+            try:
+                q=parse_qs(parsed.query);d=evidence_snapshot(self.server.store,q['start'][0],q['end'][0])
+                if path.endswith('/report'):
+                    return self.send_bytes(report_html(d).encode('utf-8'),'text/html; charset=utf-8')
+                return self.send_bytes(json.dumps(d,ensure_ascii=False,allow_nan=False).encode('utf-8'),'application/json')
+            except (ValueError,KeyError,TypeError,OverflowError) as e: self.send_error(400,str(e));return
+            except OSError as e: self.send_error(500,str(e));return
+        if path in ('/api/validation/status','/api/validation/queue','/api/validation/evidence','/api/validation/reviewed') or path.startswith('/validation-audio/'):
+            try:
+                dv=self.server.store.dog_validation
+                if path.startswith('/validation-audio/'):
+                    ticket=path[len('/validation-audio/'):]
+                    if not re.fullmatch(r'[A-Za-z0-9_-]{32}',ticket):raise ValueError('Invalid audio ticket')
+                    raw=dv.audio(ticket);size=len(raw);a=0;b=size-1;code=200
+                    r=self.headers.get('Range')
+                    if r:
+                        m=re.fullmatch(r'bytes=(\d*)-(\d*)',r)
+                        if not m or not any(m.groups()):return self.send_error(416)
+                        if m[1]:a=int(m[1]);b=min(b,int(m[2])) if m[2] else b
+                        else:a=max(0,size-int(m[2]))
+                        if a>b:return self.send_error(416)
+                        code=206
+                    self.send_response(code);self.send_header('Content-Type','audio/wav');self.send_header('Content-Length',str(b-a+1));self.send_header('Accept-Ranges','bytes');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+                    if code==206:self.send_header('Content-Range',f'bytes {a}-{b}/{size}')
+                    self.end_headers();self.wfile.write(raw[a:b+1]);return
+                q=parse_qs(parsed.query)
+                result=dv.status() if path.endswith('/status') else dv.evidence(float(q['start'][0]),float(q['end'][0]),int(q.get('offset',['0'])[0])) if path.endswith('/evidence') else {} if path.endswith('/reviewed') else dv.queue(float(q['start'][0]),float(q['end'][0]),mode=q.get('mode',['balanced'])[0])
+                if path.endswith('/reviewed'):
+                    result=dv.reviewed(float(q['start'][0]),float(q['end'][0]),int(q.get('offset',['0'])[0]))
+                if path.endswith('/status') and ('start' in q or 'end' in q):
+                    result['activity']=dv.range_activity(float(q['start'][0]),float(q['end'][0]))
+                return self.send_bytes(json.dumps(dict(result,token=self.server.token),allow_nan=False).encode(),'application/json')
+            except (ValueError,KeyError,TypeError,OSError,wave.Error,EOFError,OverflowError) as e:
+                return self.send_error(400,str(e))
+        if path == '/api/status':
+            try:
+                return self.send_bytes(json.dumps(dict(self.server.store.snapshot(), token=self.server.token), allow_nan=False).encode(), 'application/json')
+            except Exception as e:
+                self.send_error(500, str(e))
+                return
+        if path == '/api/retention':
+            try:
+                with self.server.store.lock:
+                    r=self.server.store.retention.plan(self.server.store._collect())
+                # Send a digest of all eligible IDs, rather than requiring a huge POST.
+                r['preview_token']=hashlib.sha256(json.dumps(sorted(x['id'] for x in r['eligible'])).encode()).hexdigest()
+                r['eligible_count']=len(r['eligible']); r['eligible_bytes']=sum(x['bytes'] for x in r['eligible']); r['blocked_count']=len(r['blocked'])
+                r['eligible']=r['eligible'][:100]; r['blocked']=r['blocked'][:100]
+                return self.send_bytes(json.dumps(r,allow_nan=False).encode(),'application/json')
+            except Exception as e: self.send_error(500,str(e)); return
+        if path == '/api/stats':
+            try:
+                q = parse_qs(parsed.query)
+                period = q.get('period', ['day'])[0]
+                value = int(q.get('value', ['1'])[0])
+                data = self.server.store.stats(period, value,q.get('year',[None])[0],q.get('month',[None])[0],q.get('view',['screened'])[0])
+                return self.send_bytes(json.dumps(data, allow_nan=False).encode(), 'application/json')
+            except Exception as e:
+                self.send_error(400, str(e))
+                return
+        if path.startswith('/window-audio/'):
+            parts=unquote(path).split('/')
+            try:
+                q=parse_qs(parsed.query)
+                if len(parts)!=4: raise ValueError('Invalid path')
+                return self.send_bytes(single_window_audio(self.server.store,parts[2],parts[3],[float(q['start'][0]),float(q['end'][0])],context=q.get('context',['0'])[0]=='1'),'audio/wav')
+            except (ValueError,KeyError,TypeError,OSError,wave.Error,OverflowError) as e: self.send_error(400,str(e));return
+        if path.startswith('/training-audio/'):
+            parts=unquote(path).split('/')
+            try:
+                if len(parts)!=4: raise ValueError('Invalid recording')
+                q=parse_qs(parsed.query); idx=int(q['index'][0]) if 'index' in q else None
+                return self.send_bytes(training_preview(self.server.store,parts[2],parts[3],idx),'audio/wav')
+            except (ValueError,KeyError,TypeError,OSError,wave.Error,OverflowError) as e:
+                self.send_error(400,str(e));return
+        if path.startswith('/audio/'):
+            parts = unquote(path).split('/')
+            if len(parts) != 4 or not SESSION.fullmatch(parts[2]) or not CLIP.fullmatch(parts[3]):
+                self.send_error(404)
+                return
+            with self.server.store.lock:
+                s = self.server.store.sessions.get(parts[2])
+                closed = s.clips()[0] if s else []
+                if not any(c['name'] == parts[3] for c in closed):
+                    self.send_error(404)
+                    return
+            p = self.server.store.root / parts[2] / parts[3]
+            if not p.is_file() or p.is_symlink() or p.parent.is_symlink():
+                self.send_error(404)
+                return
+            try:
+                with p.open('rb') as f:
+                    size = os.fstat(f.fileno()).st_size
+                    start = 0
+                    end = size - 1
+                    code = 200
+                    r = self.headers.get('Range')
+                    if r:
+                        m = re.fullmatch(r'bytes=(\d*)-(\d*)', r)
+                        if not m or not any(m.groups()):
+                            self.send_error(416)
+                            return
+                        if m[1]:
+                            start = int(m[1])
+                            end = min(end, int(m[2])) if m[2] else end
+                        else:
+                            start = max(0, size - int(m[2]))
+                        if start > end:
+                            self.send_response(416)
+                            self.send_header('Content-Range', f'bytes */{size}')
+                            self.end_headers()
+                            return
+                        code = 206
+                    self.send_response(code)
+                    self.send_header('Content-Type', 'audio/wav')
+                    self.send_header('Accept-Ranges', 'bytes')
+                    self.send_header('Content-Length', str(end - start + 1))
+                    self.send_header('Cache-Control', 'no-store')
+                    if code == 206:
+                        self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+                    self.end_headers()
+                    f.seek(start)
+                    left = end - start + 1
+                    while left > 0:
+                        b = f.read(min(left, 65536))
+                        if not b:
+                            break
+                        self.wfile.write(b)
+                        left -= len(b)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except OSError:
+                pass
+            return
+        self.send_error(404)
+
+    def do_POST(self):
+        if not self.valid_host():
+            return
+        if management_web.post(self,self.path): return
+        if self.path == '/api/evidence/export':
+            return self.export_evidence()
+        host = self.headers.get('Host', '')
+        if self.headers.get('Origin') != 'http://' + host or not secrets.compare_digest(self.headers.get('X-BarkMonitor-Token', '').encode('utf-8'), self.server.token.encode('ascii')):
+            self.send_error(403)
+            return
+        if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
+            self.send_error(415)
+            return
+        try:
+            if self.path in ('/api/validation/save','/api/validation/import'):
+                if self.headers.get('Sec-Fetch-Site') not in (None,'same-origin') or self.headers.get_all('Transfer-Encoding',[]) or len(self.headers.get_all('Content-Length',[]))!=1:
+                    return self.send_error(403)
+            n = int(self.headers.get('Content-Length', '0'))
+            if not 0 < n <= 8192:
+                raise ValueError('Invalid request length')
+            data = json.loads(self.rfile.read(n))
+            root = self.server.store.root
+            if not isinstance(data, dict):
+                raise ValueError('Expected object')
+            if self.path in ('/api/validation/save','/api/validation/import'):
+                dv=self.server.store.dog_validation
+                result=dv.save(data) if self.path.endswith('/save') else dv.import_prior()
+                return self.send_bytes(json.dumps(result,allow_nan=False).encode(),'application/json')
+            with self.server.store.lock:
+                cfg = config(root)
+                if self.path == '/api/experiment':
+                    self.server.store.experiment.start()
+                elif self.path == '/api/forest-fit':
+                    self.server.store.forest.start()
+                elif self.path == '/api/forest-fallback':
+                    with self.server.store.forest.lock:
+                        if self.server.store.forest.busy: raise ValueError('RF18 fit is running')
+                        src=root/RF_FILE
+                        if src.is_file():
+                            hist=root/'adaptive-forest-history'; hist.mkdir(exist_ok=True)
+                            src.replace(hist/('disabled-'+secrets.token_hex(8)+'.json'))
+                elif self.path == '/api/sample-label':
+                    save_sample_label(self.server.store,data)
+                elif self.path == '/api/evidence/note':
+                    add_evidence_note(root,data)
+                elif self.path == '/api/settings':
+                    t = float(data['threshold'])
+                    gap = float(data['gap'])
+                    debug = data['debug']
+                    if not 0.05 <= t <= 0.95 or not 1 <= gap <= 120 or type(debug) is not bool:
+                        raise ValueError('Invalid settings')
+                    cfg.update(threshold=t, gap=gap, debug=debug)
+                    atomic_json(root / 'settings-v02.json', cfg)
+                elif self.path == '/api/calibration':
+                    if type(data['start']) is not bool:
+                        raise ValueError('Invalid calibration request')
+                    if data['start'] and cfg['calibrationUntil'] > time.time():
+                        raise ValueError('Calibration already requested')
+                    cfg['calibrationUntil'] = time.time() + 120 if data['start'] else 0
+                    atomic_json(root / 'settings-v02.json', cfg)
+                elif self.path == '/api/review':
+                    sid, name, status = data['session'], data['name'], data['status']
+                    if not SESSION.fullmatch(sid) or not CLIP.fullmatch(name) or not name.startswith('bark-') or status not in ('confirmed', 'false_positive', 'unreviewed', 'test'):
+                        raise ValueError('Invalid review')
+                    session = self.server.store.sessions.get(sid)
+                    if not session or not any(c['name'] == name and c['available'] for c in session.clips()[0]):
+                        raise ValueError('Recording not finalized or missing')
+                    self.server.store.learner.invalidate()
+                    with (root / 'reviews-v02.jsonl').open('a') as f:
+                        f.write(json.dumps({'utc': iso(time.time()), 'session': sid, 'name': name, 'status': status}) + '\n')
+                        f.flush()
+                        os.fsync(f.fileno())
+                    self.server.store.learner.invalidate()
+                elif self.path == '/api/protect':
+                    sid,name=data['session'],data['name']; flag=data['protected']
+                    if type(flag) is not bool or not SESSION.fullmatch(sid) or not CLIP.fullmatch(name): raise ValueError('Invalid protection request')
+                    self.server.store._collect(); session=self.server.store.sessions.get(sid)
+                    if not session or not any(c['name']==name and c['available'] for c in session.clips()[0]): raise ValueError('Recording unavailable')
+                    pins=protected(root); key=sid+'/'+name
+                    if flag: pins.add(key)
+                    else: pins.discard(key)
+                    atomic_json(root/PROTECT_FILE,sorted(pins)); audit(root,{'id':key,'action':'protected' if flag else 'unprotected'})
+                elif self.path == '/api/retention/settings':
+                    old=retention_config(root); new=data['config']
+                    if type(new.get('enabled')) is not bool or type(new.get('hold')) is not bool or type(new.get('keep_examples')) is not int or not 30<=new['keep_examples']<=1000: raise ValueError('Invalid retention settings')
+                    if set(new['days'])!=set(RET_DEFAULT['days']) or any(type(v) is not int or not 1<=v<=36500 for v in new['days'].values()): raise ValueError('Invalid retention days')
+                    if not isinstance(new['categories'],list) or any(v not in RET_DEFAULT['days'] for v in new['categories']): raise ValueError('Invalid categories')
+                    if data.get('confirm')!='SAVE RETENTION': raise ValueError('Confirmation required')
+                    atomic_json(root/RET_FILE,new); audit(root,{'action':'settings','before':old,'after':new})
+                elif self.path == '/api/retention/cleanup':
+                    if data.get('confirm')!='DELETE AUDIO': raise ValueError('Confirmation required')
+                    with self.server.store.learner.lock:
+                        if self.server.store.learner.busy: raise ValueError('Training in progress; try again later')
+                        d=self.server.store._collect(); r=self.server.store.retention.plan(d); ids=sorted(x['id'] for x in r['eligible'])
+                        if hashlib.sha256(json.dumps(ids).encode()).hexdigest()!=data.get('preview_token'): raise ValueError('Preview changed; refresh and confirm again')
+                        msg=self.server.store.retention.cleanup(d,expected=ids)
+                    return self.send_bytes(json.dumps({'ok':True,'message':msg}).encode(),'application/json')
+                elif self.path == '/api/learning':
+                    action=data.get('action')
+                    learner=self.server.store.learner
+                    if action=='active': raise ValueError('Active suppression is disabled in this shadow-only release')
+                    if action in ('shadow','off'): learner.control(action)
+                    elif action=='reset': learner.reset()
+                    elif action=='rollback': learner.rollback()
+                    elif action=='train':
+                        with learner.lock:
+                            learner.last_signature=None
+                            report=read_json(root/REPORT_FILE,{}); report.pop('signature',None); atomic_json(root/REPORT_FILE,report)
+                        learner.invalidate()
+                    else: raise ValueError('Invalid learning action')
+                else:
+                    self.send_error(404)
+                    return
+            return self.send_bytes(b'{"ok":true}', 'application/json')
+        except (ValueError, KeyError, TypeError, OverflowError) as e:
+            self.send_error(400, str(e))
+        except OSError as e:
+            self.send_error(500, str(e))
+
+    def export_evidence(self):
+        if self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or self.headers.get('Content-Type','').split(';')[0]!='application/x-www-form-urlencoded':
+            self.send_error(403);return
+        try:
+            n=int(self.headers.get('Content-Length','0'))
+            if not 0<n<=8192:raise ValueError('Invalid request length')
+            q=parse_qs(self.rfile.read(n).decode('utf-8'))
+            if not secrets.compare_digest(q.get('token',[''])[0].encode(),self.server.token.encode()):self.send_error(403);return
+            start,end=q['start'][0],q['end'][0];evidence_range(start,end)
+        except (ValueError,KeyError,TypeError,OverflowError) as e:self.send_error(400,str(e));return
+        if not EXPORT_LOCK.acquire(blocking=False):self.send_error(409,'An export is already running');return
+        try:
+            d=evidence_snapshot(self.server.store,start,end)
+            # Temporary archive is removed on completion, cancellation or error.
+            with tempfile.TemporaryFile() as f:
+                evidence_zip(self.server.store,d,f);size=f.tell();f.seek(0)
+                self.send_response(200);self.send_header('Content-Type','application/zip');self.send_header('Content-Disposition',f'attachment; filename="BarkMonitor-Evidence-{start}-to-{end}.zip"');self.send_header('Content-Length',str(size));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers()
+                shutil.copyfileobj(f,self.wfile,1024*1024)
+        except (BrokenPipeError,ConnectionResetError):pass
+        except (OSError,ValueError,KeyError,TypeError,RuntimeError) as e:
+            self.send_error(500,str(e))
+        finally:EXPORT_LOCK.release()
+
+    def send_bytes(self, b, content_type):
+        self.send_response(200)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(b)
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--root', type=Path, default=Path.home() / 'BarkMonitor')
+    p.add_argument('--port', type=int, default=8765)
+    p.add_argument('--lan-ip', default='192.168.1.150', help='Opt in to unauthenticated HTTP on a specific private IPv4 address assigned to this Mac')
+    p.add_argument('--local-only', action='store_true', help='Bind only to localhost instead of the default LAN address')
+    args = p.parse_args()
+    if args.local_only: args.lan_ip = None
+    if not 1 <= args.port <= 65535:
+        p.error('Port must be 1–65535')
+    bind = '127.0.0.1'
+    if args.lan_ip:
+        try:
+            addr = ipaddress.IPv4Address(args.lan_ip)
+            if not any(addr in ipaddress.IPv4Network(net) for net in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')):
+                raise ValueError()
+        except ValueError:
+            p.error('--lan-ip must be an RFC1918 private IPv4 address assigned to this Mac')
+        bind = str(addr)
+        print('LAN access is unauthenticated and uses HTTP. Anyone who can reach this port has full access. Use only a trusted network; never forward this port to the Internet.', flush=True)
+    server = ThreadingHTTPServer((bind, args.port), Handler)
+    hosts = [bind] if args.lan_ip else ['127.0.0.1', 'localhost']
+    server.allowed_hosts = {f'{h}:{args.port}' for h in hosts}
+    if args.port == 80:
+        server.allowed_hosts.update(hosts)
+    root=args.root.expanduser(); root.mkdir(parents=True,exist_ok=True)
+    marker=root/'upgrade-v05.json'
+    if not marker.exists():
+        dest=backup_model(root); atomic_json(marker,{'backup':str(dest),'utc':iso(time.time())})
+    upgrade=root/'upgrade-v081.json'
+    if not upgrade.exists():
+        dest=backup_model(root)
+        ctl=read_json(root/CONTROL_FILE,{})
+        atomic_json(root/CONTROL_FILE,{'mode':'off' if ctl.get('mode')=='off' else 'shadow','version':'none'})
+        atomic_json(upgrade,{'backup':str(dest),'utc':iso(time.time())})
+    migration=root/SAMPLE_MIGRATION
+    if not migration.exists():
+        dest=backup_model(root); old=read_json(root/REPORT_FILE,{})
+        issues=old.get('issues',[])
+        priority=[x for x in issues if x.get('label')=='confirmed' and x.get('offset')]
+        atomic_json(migration,{'backup':str(dest),'utc':iso(time.time()),'exposed':sorted({x['session']+'/'+x['name'] for x in issues}),'priority':priority})
+        ctl=read_json(root/CONTROL_FILE,{})
+        atomic_json(root/CONTROL_FILE,{'mode':'off' if ctl.get('mode')=='off' else 'shadow','version':'none'})
+    upgrade83=root/'upgrade-v083.json'
+    if not upgrade83.exists():
+        dest=backup_model(root); ctl=read_json(root/CONTROL_FILE,{})
+        atomic_json(root/CONTROL_FILE,{'mode':'off' if ctl.get('mode')=='off' else 'shadow','version':'none'})
+        atomic_json(upgrade83,{'backup':str(dest),'utc':iso(time.time())})
+    upgrade85=root/'upgrade-v085.json'
+    if not upgrade85.exists():
+        dest=backup_model(root); ctl=read_json(root/CONTROL_FILE,{})
+        atomic_json(root/CONTROL_FILE,{'mode':'off' if ctl.get('mode')=='off' else 'shadow','version':'none'})
+        atomic_json(upgrade85,{'backup':str(dest),'utc':iso(time.time())})
+    server.store = Store(root)
+    threading.Thread(target=microphone_history_loop,args=(server.store,),daemon=True).start()
+    server.token = secrets.token_urlsafe(32)
+    import sys
+    management_web.configure(server,server.store,sys.modules[__name__],f'http://{bind}:{args.port}/',not args.lan_ip)
+    threading.Thread(target=server.store.learner.run,daemon=True).start()
+    server.store.learner.wake.set()
+    threading.Thread(target=server.store.retention.run,daemon=True).start()
+    print(f'BarkMonitor dashboard: http://{bind}:{args.port}\nReading {args.root}\nPress Control+C to stop the dashboard only.', flush=True)
+    bridge=None
+    local_management=None
+    try:
+        import approval_bridge
+        import sys
+        bridge=approval_bridge.start(server.store,sys.modules[__name__])
+        print("Local management approval bridge ready",flush=True)
+        if args.lan_ip:
+            local_management=management_web.start_local(args.port,server.store,sys.modules[__name__],f"http://{bind}:{args.port}/")
+        print(f"Management approval (on this Mac only): http://127.0.0.1:{args.port}/management",flush=True)
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if local_management is not None: local_management.shutdown(); local_management.server_close()
+        if bridge is not None: approval_bridge.stop(bridge)
+        server.server_close()
+
+
+if __name__ == '__main__':
+    main()
