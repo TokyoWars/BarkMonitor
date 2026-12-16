@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "component": "dashboard_updater.py",
+  "reason": "Use same-origin Referrer-Policy for local form POSTs; keep strict Origin, Host, loopback and CSRF checks.",
+  "before_sha256": "3e62f20b9adea80925238de1566d211cd5af431f802cf8b4d5b65cd0b5c7410e",
+  "after_sha256": "b6a4887c8d7dc73c6213f1d6a227a0aec17818438bd2d06b8679fdbe3ab1979d",
+  "old": "self.send_header('Referrer-Policy','no-referrer')",
+  "new": "self.send_header('Referrer-Policy','same-origin')"
+}
