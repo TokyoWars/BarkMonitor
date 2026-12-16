@@ -24,3 +24,7 @@ Owner-approved direction, 2026-12-16. Apply these rules to future work in this p
 
 ## Current priority
 RC8: browser-based AI Management and adoption/verification of the already-trained offline v0.5-dev1 candidate, without unnecessary retraining. Then independent replay/evaluation and locally approved AI-assisted production. No automatic production activation.
+
+## Collaboration and durable source policy
+- At each completed milestone or blocker, recommend the next concrete step, explain any decision or trade-off requiring the owner, and ask what the owner wants to do next. Do not silently expand scope. Continue work already explicitly approved without redundant confirmation.
+- Commit complete reviewed source and tests for each release to GitHub before publishing the deployment delta; verify the exact source fingerprint against its manifest. Never rely solely on an ephemeral development environment or delta chain.
