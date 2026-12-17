@@ -28,3 +28,6 @@ RC8: browser-based AI Management and adoption/verification of the already-traine
 ## Collaboration and durable source policy
 - At each completed milestone or blocker, recommend the next concrete step, explain any decision or trade-off requiring the owner, and ask what the owner wants to do next. Do not silently expand scope. Continue work already explicitly approved without redundant confirmation.
 - Commit complete reviewed source and tests for each release to GitHub before publishing the deployment delta; verify the exact source fingerprint against its manifest. Never rely solely on an ephemeral development environment or delta chain.
+
+## Owner-approved trusted LAN management (2026-12-16)
+- No username or password for Software updates and AI Management on the directly connected trusted LAN. Keep explicit operator approval and same-origin anti-CSRF checks; no arbitrary remote commands or internet exposure. Anyone on the allowed network has these privileges, not just the owner. RC11 scopes access to the assumed trusted 192.168.1.0/24 segment and the existing 192.168.1.150 dashboard address. Verify actual network isolation; do not allow guest/IoT access or forwarding to these endpoints. Existing evidence settings approval remains local-only. Preserve updater loopback binding, fingerprints, backups and rollback.
