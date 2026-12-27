@@ -1,0 +1,133 @@
+name: RC63 isolated regression validation
+on:
+  push:
+    branches: [rc63-regression-validation]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unpack source-only test fixture
+        run: |
+          cat regression/bundle.part* > /tmp/rc62-regression-source.tar.xz
+          echo 'b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  /tmp/rc62-regression-source.tar.xz' | sha256sum -c -
+          mkdir fixture
+          tar -xJf /tmp/rc62-regression-source.tar.xz -C fixture
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy==1.26.4 scipy==1.13.1 playwright
+          python -m playwright install chromium
+      - name: Verify original RC61 baseline
+        working-directory: fixture
+        run: |
+          echo 'baef09ad126c2e4d8f250abcd1e1b3ec3a007c07b5446856aa5ceddf32fbf2d7  dashboard.py' | sha256sum -c -
+          python -m unittest discover -v
+          node --test test*.js
+          node --test development/work/test_rc61_menu.js
+      - name: Install exact RC62 in isolated fixture only
+        working-directory: fixture
+        run: python ../regression/prepare_candidate.py
+      - name: All recovered RC62 regression tests
+        working-directory: fixture
+        run: |
+          python -m unittest discover -v
+          node --test test*.js
+          node --test development/work/test_rc61_menu.js
+          python -m unittest discover -s rc62 -p 'test_ordinance62*.py' -v
+          (cd rc62 && python -m unittest test_rc62_retained_availability.Availability -v)
+          node --test rc62/test_ordinance62_ui.js rc62/test_rc62_retained_menu.js
+      - name: Real Chromium legacy dashboard fixture on exact RC62
+        working-directory: fixture
+        run: |
+          python development/work/make_browser_fixture61.py
+          python ../regression/browser_test.py
+
+      - name: Build and independently verify exact RC63 target-AI graph candidate
+        working-directory: fixture
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          p=pathlib.Path('rc63');p.mkdir()
+          for name, content in json.loads(pathlib.Path('../regression/rc63-source.json').read_text()).items():
+              assert pathlib.Path(name).name==name
+              (p/name).write_bytes(content.encode())
+          shutil.copyfile('dashboard.py',p/'dashboard-rc62-draft.py')
+          shutil.copyfile('release.json',p/'rc62-unpublished-release.json')
+          shutil.copyfile('dashboard.py','rc62.py')
+          PY
+          python rc63/build_ordinance63_dashboard.py
+          echo 'fbd830262e2ecf67742daf8bccc68a7a4e0e6a00440d67de7dfe2c654b256660  rc63/dashboard-rc63-draft.py' | sha256sum -c -
+          cp rc63/rc63-unpublished-release.json /tmp/expected-rc63.json
+          python rc63/build_ordinance63_delta.py
+          cmp rc63/rc63-unpublished-release.json /tmp/expected-rc63.json
+          cp rc63/dashboard-rc63-draft.py dashboard.py
+          cp rc63/rc63-unpublished-release.json release.json
+          python - <<'PY'
+          import ast,pathlib
+          p=pathlib.Path('dashboard.py')
+          t=ast.parse(p.read_text());w=next(n.value.value for n in t.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='RC33_CODE')
+          pathlib.Path('temporal.py').write_text(w)
+          f=pathlib.Path('test_rc61.py');s=f.read_text().replace('import dashboard as d,rc61 as rc60','import dashboard as d,rc62 as rc60').replace("(P/'rc61.py')","(P/'rc62.py')").replace("'2.2.0-rc62'","'2.2.0-rc63'").replace("self.assertNotIn('2.2.0-rc61',page)","self.assertNotIn('2.2.0-rc62',page)")
+          f.write_text(s)
+          PY
+      - name: All retained regression checks and new RC63 metrics and UI
+        working-directory: fixture
+        run: |
+          python -m unittest discover -v
+          node --test test*.js
+          node --test development/work/test_rc61_menu.js
+          PYTHONPATH=rc62:rc63 python -m unittest discover -s rc63 -p 'test_ordinance63*.py' -v
+          node --test rc63/test_ordinance63_ui.js
+      - name: Real Chromium target-AI graph and legacy diagnostics fixture
+        working-directory: fixture
+        run: |
+          python development/work/make_browser_fixture61.py
+          python ../regression/browser_test.py
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright, expect
+          p=Path('development/work/browser-fixture62.html')
+          html=p.read_text()
+          hook="""<script>
+          const orig63=window.fetch;
+          window.fetch=async (url,opts={})=>{
+            const r=await orig63(url,opts);
+            if(new URL(url,'https://fixture.invalid').pathname!='/api/ordinance62')return r;
+            const d=await r.json(), scale=48000, end=Date.parse('2026-12-27T18:00:00Z')*48;
+            const row={start:end-3600*scale,end,positive:1200*scale,peak_at:end};
+            d.metrics={as_of:end,continuous_24h:{span:600*scale},continuous_max:{span:700*scale},rolling_now:1100*scale,rolling_max:{positive:1200*scale,peak_at:end},hourly:[row],history:[row,row]};
+            return new Response(JSON.stringify(d),{status:200,headers:{'Content-Type':'application/json'}});
+          };
+          </script>"""
+          p.write_text(html.replace('</head>',hook+'</head>',1))
+          with sync_playwright() as pw:
+              b=pw.chromium.launch()
+              page=b.new_page()
+              page.goto(p.resolve().as_uri())
+              expect(page.locator('#ord63Rolling')).to_have_text('00:18:20',timeout=10000)
+              expect(page.locator('#ord63Continuous')).to_have_text('00:10:00')
+              expect(page.locator('#ord63Peak')).to_have_text('00:20:00')
+              expect(page.locator('#viewAccumulated')).to_be_visible()
+              expect(page.locator('#ord63Graph > div > div')).to_have_count(2)
+              page.locator('#ord63Period').select_option('history')
+              expect(page.locator('#ord63Graph > div > div')).to_have_count(3)
+              page.locator('#graphPeriod').select_option('rolling')
+              expect(page.locator('#viewAccumulated')).to_be_hidden()
+              page.locator('#ord63GraphLink').click()
+              expect(page.locator('#viewAccumulated')).to_be_visible()
+              expect(page.locator('#thresholds #currentEpisode')).to_have_count(1)
+              b.close()
+          PY
