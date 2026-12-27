@@ -52,7 +52,7 @@ with sync_playwright() as x:
     page.locator('#ord62Clips audio').evaluate('(audio)=>audio.load()')
     page.wait_for_function("document.querySelector('#ord62Clips audio').readyState>=1")
     assert page.locator('#ord62Clips audio').evaluate('(audio)=>audio.duration')==5
-    page.locator('#ord62Clips').get_by_role('button',name='1.00-2.00 s').click()
+    page.locator('#ord62Clips').get_by_role('button',name='1.00–2.00 s').click()
     page.wait_for_function("document.querySelector('#ord62Clips audio').currentTime>=1")
     page.get_by_role('button',name='All marked intervals: target dog').click()
     expect(page.locator('#ord62Clips')).to_contain_text('Review saved: valid')
