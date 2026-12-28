@@ -1,0 +1,35 @@
+name: Nested acoustic research prototype integrity
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'regression/research67-source.json'
+      - '.github/workflows/research67-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover exact source and synthetic tests
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          src=json.loads(pathlib.Path('regression/research67-source.json').read_text())
+          p=pathlib.Path('research67');p.mkdir()
+          for name,h in {'nested67.py':'ead50a58de7a6c878f5f9bdb99962f8ff8374da88bcd1ab2c580e42ea2a79ce7','test_nested67.py':'8eb05ccaff5f9985c8a57c282f482a0b139c667e1a02a8efc2e882d32488517f'}.items():
+              data=src[name].encode()
+              assert hashlib.sha256(data).hexdigest()==h
+              (p/name).write_bytes(data)
+          PY
+      - run: python -m pip install numpy==2.3.5
+      - name: Synthetic group isolation and threshold tests
+        working-directory: research67
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m unittest -v test_nested67.py
