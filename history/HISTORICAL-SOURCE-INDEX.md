@@ -1,6 +1,6 @@
 # Recovered historical source inventory (RC27–RC60)
 
-This is a machine-derived comparison of exact archived source snapshots. Hashes were checked against recovered release metadata. Changed symbol names are evidence of code differences, not a retroactive claim about runtime deployment or test results. Skipped RC numbers are not invented releases. See the versioned fixture for full builder/test source.
+This dated RC27–RC60 comparison is historical; the [complete exact source index](release-index.json) and [full manifest history](production-manifest-history.json) now cover the expanded recovery. For current state use [DEVELOPMENT.md](../DEVELOPMENT.md). This is a machine-derived comparison of exact archived source snapshots. Hashes were checked against recovered release metadata. Changed symbol names are evidence of code differences, not a retroactive claim about runtime deployment or test results. Skipped RC numbers are not invented releases. See the versioned fixture for full builder/test source.
 
 ## RC27
 - Exact dashboard SHA-256: `9112eb4c5e1bd5b926d77d29d13eb186aa33c0b07df15556f5e75787b2d47575`
