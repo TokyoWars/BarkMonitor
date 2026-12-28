@@ -32,7 +32,7 @@ def load_fixture(repo,bundle=None):
     return tarfile.open(fileobj=io.BytesIO(raw),mode='r:xz')
 
 def reconstruct(repo,version,ledger,bundle=None):
-    version=str(version);entry=ledger['versions'][version]
+    version=str(version);entry=ledger['versions'].get(version) or ledger.get('revisions',{})[version]
     if 'archive_member' in entry:
         with load_fixture(repo,bundle) as t:
             m=t.getmember(entry['archive_member'])
@@ -49,11 +49,11 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--repo',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parent.parent);p.add_argument('--version',default='64');p.add_argument('--output',type=pathlib.Path);p.add_argument('--verify-all',action='store_true');p.add_argument('--bundle',type=pathlib.Path,help='optional exact source-only fixture for local testing');a=p.parse_args()
     ledger=json.loads((a.repo/'history/release-index.json').read_text(encoding='utf-8'))
     if a.verify_all:
-        for v,e in sorted(ledger['versions'].items(),key=lambda pair:int(pair[0])):
+        for v,e in list(sorted(ledger['versions'].items(),key=lambda pair:int(pair[0])))+list(sorted(ledger.get('revisions',{}).items())):
             data=reconstruct(a.repo,v,ledger,a.bundle);print('RC'+v,sha(data),e['status'])
         return
     data=reconstruct(a.repo,a.version,ledger,a.bundle)
     if a.output:
         a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(data)
-    print('RC'+a.version,sha(data),ledger['versions'][a.version]['status'])
+    print('RC'+a.version,sha(data),(ledger['versions'].get(a.version) or ledger.get('revisions',{})[a.version])['status'])
 if __name__=='__main__':main()
