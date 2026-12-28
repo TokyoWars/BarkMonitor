@@ -1,0 +1,11 @@
+# BarkMonitor canonical development history
+
+Start here for every new project chat and scheduled run. This private GitHub branch contains the source-only recovery fixture, versioned release source/test bundles, release history and exact reconstruction tools. No ChatGPT Library ZIP is needed to resume development after RC27.
+
+1. Read [release history](history/RELEASE-HISTORY.md), [release gates](BarkMonitor-Release-Gates.md) and [machine-readable source index](history/release-index.json).
+2. Check production `dashboard-releases` head and the actual Mac runtime/replay independently. A published release is not necessarily installed. Do not infer AI model upgrades from dashboard version numbers.
+3. Reconstruct exact code from this branch, using `python tools/reconstruct_dashboard.py --version 64 --output reconstructed/dashboard-rc64.py`. Use `--verify-all` to verify every recorded SHA-256. Source-only historical fixture and all successor manifests are in `regression/`; no external download or user attachment required. RC65 is an unreleased research candidate, not an active model or software release.
+4. For the complete regression environment use the GitHub Actions workflows and `regression/bundle.part*` source-only fixture. Existing workflows document exact dependency versions, reconstruction, retained tests and browser checks. The archive is checked against its pinned SHA-256. It was already recovered once and is stored here, not supplied by the user again.
+5. Every change records the source/tests/build instructions and [release record](history/RELEASE-RECORD-TEMPLATE.md) **before** production publication. Then append actual runtime/replay verification and open issues. The branch is the canonical development record; `dashboard-releases` remains a minimal update manifest channel. Keep source/test history, never audio/evidence, listening histories, credentials or individual protected predictions.
+
+Source coverage: exact recovered RC27–RC62 snapshots and RC63–RC65 successor deltas; earlier versions and gaps must be recovered from GitHub history if needed. Do not invent unavailable history. Human labels and actual recorded audio stay protected on the Mac; this repository is source, tests and aggregate documentation, not an evidence backup.
