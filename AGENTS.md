@@ -1,0 +1,7 @@
+# BarkMonitor — repository operating instructions
+
+Start with [canonical verified state](https://github.com/TokyoWars/BarkMonitor/blob/development-history/DEVELOPMENT.md) and [mandatory next-production-release gate](https://github.com/TokyoWars/BarkMonitor/blob/development-history/history/NEXT-PRODUCTION-RELEASE-GATE.md). Read the current release index and actual production manifest and independently verify the running Mac model before reporting deployment. Never infer AI promotion from dashboard version. The latest approved release gate supersedes previous routine release permission; do not publish a successor while blocked. Use GitHub source history and exact reconstruction, never ask for ZIPs when recoverable here.
+
+See [branch registry](https://github.com/TokyoWars/BarkMonitor/blob/development-history/history/BRANCH-REGISTER.md) for historical versus active branches. Do not edit immutable historical snapshots to change status. Preserve original evidence, all labels, independent test integrity and recorder continuity. Private audio, listening histories, credentials and individual blind predictions never enter GitHub.
+
+The dated current-state JSON drives the rendered DEVELOPMENT.md status block; update it from verified real observations, render and verify history CI on each milestone. Read all current gate requirements before development or release; no duplicated stale version claims in operating instructions.
