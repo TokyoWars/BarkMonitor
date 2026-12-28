@@ -1,0 +1,380 @@
+{
+  "schema": 1,
+  "state": "metadata_reconciliation_only",
+  "base_sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
+  "worker_sha256": "c5a22ce5b89fed58ea17d22c3bcf2e43f22ca91a48d472205d0a256ccf0c874a",
+  "finished_epoch": 1798480177,
+  "cutoff_epoch": 1798480157,
+  "snapshot_sha256": "d0bbe1e49f25a15e33d6a7de47f458d6587701a809336a7cee330bbe81d7ca8f",
+  "pool_sha256": "953266029fef0afbd8196a3b0b0e6dcf52c5557b4034c97ebcc2a16ceef53709",
+  "ledger_sha256": "86f51a10eece49550918cf4ec9f01381db8cef014dadd564879b024c15677239",
+  "totals": {
+    "catalog_records": 15253,
+    "distinct_exact_marker_observations": 1448,
+    "validation_test_excluded": 0,
+    "components": 3957,
+    "component_held_records": 9546,
+    "direct_held_records": 7229,
+    "ordinary_catalog": 15250,
+    "protected_components": 1753,
+    "extra_long_catalog": 3,
+    "rows": 4631,
+    "unresolved": 0,
+    "extra_bridge_held_records": 2317,
+    "missing_import_batches": 2,
+    "raw_marker_observations": 1449,
+    "exact_duplicate_mark_observations": 1,
+    "unique_catalog_hashes": 15253,
+    "duplicate_catalog_aliases": 0,
+    "candidate_metadata_eligible_records": 5707,
+    "metadata_duplicate_observations": 0,
+    "potential_conflicting_exact_supports": 0
+  },
+  "by_source_class": {
+    "whole_history/N": {
+      "history_current_reference": 226
+    },
+    "whole_history/T": {
+      "history_current_reference": 114,
+      "superseded_or_undone": 7
+    },
+    "whole_history/U": {
+      "history_current_reference": 7
+    },
+    "whole_history/O": {
+      "superseded_or_undone": 1,
+      "history_current_reference": 3
+    },
+    "whole_history/withheld": {
+      "history_current_reference": 160,
+      "superseded_or_undone": 10
+    },
+    "whole/N": {
+      "awaiting_verified_features": 92,
+      "protected_component": 134
+    },
+    "whole/T": {
+      "protected_component": 1,
+      "awaiting_verified_features": 1,
+      "whole_preserved_use_dog_marks": 73,
+      "suggestion_only": 39
+    },
+    "whole/U": {
+      "uncertain": 1,
+      "whole_preserved_use_dog_marks": 1,
+      "suggestion_only": 5
+    },
+    "mark/wind": {
+      "awaiting_verified_features": 3,
+      "protected_component": 2
+    },
+    "mark/leaves": {
+      "awaiting_verified_features": 59,
+      "protected_component": 55
+    },
+    "mark/water": {
+      "awaiting_verified_features": 72,
+      "protected_component": 46
+    },
+    "mark/aircraft": {
+      "awaiting_verified_features": 75,
+      "protected_component": 188
+    },
+    "mark/unsure_dog": {
+      "uncertain": 1
+    },
+    "mark/other": {
+      "protected_component": 41,
+      "awaiting_verified_features": 34
+    },
+    "mark/rooster": {
+      "awaiting_verified_features": 17,
+      "protected_component": 22
+    },
+    "mark/birds": {
+      "awaiting_verified_features": 61,
+      "protected_component": 115
+    },
+    "mark/vehicles": {
+      "awaiting_verified_features": 4,
+      "protected_component": 10
+    },
+    "mark/target": {
+      "awaiting_verified_features": 46,
+      "protected_component": 223
+    },
+    "mark/other_dog": {
+      "protected_component": 24,
+      "awaiting_verified_features": 4
+    },
+    "whole/withheld": {
+      "independent_assessment": 160
+    },
+    "mark/withheld": {
+      "independent_assessment": 347
+    },
+    "whole/O": {
+      "whole_preserved_use_dog_marks": 3
+    },
+    "suggested_reason/vehicles": {
+      "suggestion_only": 2
+    },
+    "suggested_reason/aircraft": {
+      "suggestion_only": 3
+    },
+    "active/N": {
+      "awaiting_verified_features": 163,
+      "protected_component": 17
+    },
+    "active/T": {
+      "awaiting_verified_features": 153,
+      "protected_component": 57
+    },
+    "active/U": {
+      "protected_component": 1,
+      "uncertain": 2
+    },
+    "active/O": {
+      "awaiting_verified_features": 1
+    },
+    "recheck37/withheld": {
+      "historical_blind": 6
+    },
+    "focus37/T": {
+      "awaiting_verified_features": 4,
+      "protected_component": 1
+    },
+    "focus37/N": {
+      "awaiting_verified_features": 3,
+      "protected_component": 2
+    },
+    "other49/N": {
+      "awaiting_verified_features": 1
+    },
+    "weak51/N": {
+      "awaiting_verified_features": 130,
+      "protected_component": 58
+    },
+    "weak51/T": {
+      "protected_component": 3,
+      "awaiting_verified_features": 10
+    },
+    "weak51/O": {
+      "awaiting_verified_features": 2,
+      "protected_component": 5
+    },
+    "weak51/U": {
+      "uncertain": 1
+    },
+    "quick_undo/T": {
+      "undone_audit": 1
+    },
+    "legacy/test": {
+      "superseded_or_undone": 1
+    },
+    "legacy/B": {
+      "awaiting_verified_features": 106,
+      "superseded_or_undone": 1,
+      "protected_component": 84,
+      "catalog_unmatched": 1
+    },
+    "legacy/N": {
+      "awaiting_verified_features": 230,
+      "protected_component": 107,
+      "superseded_or_undone": 3
+    },
+    "windows/N": {
+      "awaiting_verified_features": 143,
+      "protected_component": 150
+    },
+    "windows/B": {
+      "awaiting_verified_features": 257,
+      "protected_component": 409
+    },
+    "windows/U": {
+      "uncertain": 10,
+      "protected_component": 13
+    },
+    "manual_excerpt43/T": {
+      "protected_component": 3
+    }
+  },
+  "distinct_claimed_hashes": {
+    "whole_history/N": 226,
+    "whole_history/T": 114,
+    "whole_history/U": 7,
+    "whole_history/O": 4,
+    "whole_history/withheld": 160,
+    "whole/N": 226,
+    "whole/T": 114,
+    "whole/U": 7,
+    "mark/wind": 5,
+    "mark/leaves": 65,
+    "mark/water": 54,
+    "mark/aircraft": 68,
+    "mark/unsure_dog": 1,
+    "mark/other": 37,
+    "mark/rooster": 20,
+    "mark/birds": 44,
+    "mark/vehicles": 10,
+    "mark/target": 73,
+    "mark/other_dog": 5,
+    "whole/withheld": 160,
+    "mark/withheld": 121,
+    "whole/O": 3,
+    "suggested_reason/vehicles": 2,
+    "suggested_reason/aircraft": 3,
+    "active/N": 180,
+    "active/T": 210,
+    "active/U": 3,
+    "active/O": 1,
+    "recheck37/withheld": 6,
+    "focus37/T": 5,
+    "focus37/N": 5,
+    "other49/N": 1,
+    "weak51/N": 188,
+    "weak51/T": 13,
+    "weak51/O": 7,
+    "weak51/U": 1,
+    "quick_undo/T": 1,
+    "legacy/B": 190,
+    "legacy/N": 337,
+    "windows/N": 178,
+    "windows/B": 172,
+    "windows/U": 20,
+    "manual_excerpt43/T": 3
+  },
+  "grouped_resolved_metadata": {
+    "whole/N": 95,
+    "whole/T": 2,
+    "whole/U": 1,
+    "mark/wind": 5,
+    "mark/leaves": 35,
+    "mark/water": 25,
+    "mark/aircraft": 49,
+    "mark/unsure_dog": 1,
+    "mark/other": 27,
+    "mark/rooster": 16,
+    "mark/birds": 29,
+    "mark/vehicles": 10,
+    "mark/target": 24,
+    "mark/other_dog": 4,
+    "whole/withheld": 124,
+    "mark/withheld": 88,
+    "active/N": 155,
+    "active/T": 114,
+    "active/U": 3,
+    "active/O": 1,
+    "recheck37/withheld": 6,
+    "focus37/T": 4,
+    "focus37/N": 5,
+    "other49/N": 1,
+    "weak51/N": 163,
+    "weak51/T": 13,
+    "weak51/O": 7,
+    "weak51/U": 1,
+    "legacy/B": 109,
+    "legacy/N": 224,
+    "windows/N": 137,
+    "windows/B": 103,
+    "windows/U": 17,
+    "manual_excerpt43/T": 3
+  },
+  "hold_reason_memberships": {
+    "archive_blind": 3001,
+    "independent_or_reserved_alias": 7872,
+    "independent_or_reserved_proximity": 7872,
+    "historical_long_hold": 2,
+    "historical_export_hold": 737,
+    "historical_recheck_hold": 4645,
+    "recent_cutoff_hold": 2
+  },
+  "catalog_by_source": {
+    "original": 1519,
+    "live": 6921,
+    "audit": 4163,
+    "shadow": 2650
+  },
+  "catalog_held_by_source": {
+    "original": 846,
+    "live": 4136,
+    "audit": 2124,
+    "shadow": 2440
+  },
+  "targeted": {
+    "marker_raw": {
+      "development/wind": 5,
+      "development/leaves": 114,
+      "development/water": 118,
+      "development/aircraft": 263,
+      "development/unsure_dog": 1,
+      "development/other": 75,
+      "development/rooster": 39,
+      "development/birds": 176,
+      "development/vehicles": 14,
+      "development/target": 269,
+      "development/other_dog": 28,
+      "independent/withheld": 347
+    },
+    "marker_relative_dedup": {
+      "development/wind": 5,
+      "development/leaves": 114,
+      "development/water": 118,
+      "development/aircraft": 263,
+      "development/unsure_dog": 1,
+      "development/other": 75,
+      "development/rooster": 39,
+      "development/birds": 176,
+      "development/vehicles": 14,
+      "development/target": 269,
+      "development/other_dog": 28,
+      "independent/withheld": 346
+    },
+    "marker_absolute_dedup": {
+      "development/wind": 5,
+      "development/leaves": 114,
+      "development/water": 118,
+      "development/aircraft": 263,
+      "development/unsure_dog": 1,
+      "development/other": 75,
+      "development/rooster": 39,
+      "development/birds": 176,
+      "development/vehicles": 14,
+      "development/target": 269,
+      "development/other_dog": 28,
+      "independent/withheld": 346
+    },
+    "marker_collision_groups": {},
+    "short_raw": 226,
+    "short_reportable": 220,
+    "short_blind_withheld": 6,
+    "other_dog_audio_nonblind_short_scope": 18,
+    "imports": {
+      "batch_1": {
+        "status": "invalid_or_unreadable"
+      },
+      "batch_2": {
+        "status": "invalid_or_unreadable"
+      }
+    },
+    "long_counts": {
+      "long_header_files": 3,
+      "within_64_mib": 3,
+      "verified_long_files": 3
+    },
+    "long_window_counts": {
+      "bark": 58,
+      "other": 2
+    },
+    "source_snapshot_sha256": {
+      "whole": "9f23bd3f728ea69f3856712d15ed8957122091a592e47970ee4adbaf8695dfbb",
+      "active": "95ff1eddc1263b6b713e3641de571fa92bb6fdf607765fc7a26878380c220aae",
+      "short": "1f5cfea0cf136a35f505362a314b1175e0235c2f90792bb26ffc4b7495ee6305",
+      "legacy": "c1cc86b414fdb6a3294561a24a0cf765dfd0ac7ad1f9c559ed26b21d8ed76589",
+      "windows": "f3daff88746437bdbb46cb880bcb1baff5f0e88f91e028c854532592debc2960"
+    }
+  },
+  "training_membership_verified": false,
+  "production_ready": false,
+  "report_sha256": "e133a3485c934fdfbbd6e89fc42809e8c50e6be83b39c7c090fbd50f2d8274fb"
+}

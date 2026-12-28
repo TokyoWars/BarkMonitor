@@ -6,7 +6,7 @@
     "version": 67,
     "manifest_commit": "e63766593830cfab2fda1f1a1dbf192542c37411",
     "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
-    "purpose": "maintenance-only; user reported RC67 running and remote selected package verified, independent process verification still pending",
+    "purpose": "maintenance-only; user reported running, selected package SHA verified and RC67-specific audit/readback executed; independent process-file fingerprint pending",
     "previous_version": 66
   },
   "runtime": {
@@ -21,7 +21,7 @@
     "replay_digest": "e9a940c46cd3f00892fa6b113159676e3f176d1cac96bac54af4fb24a73a2681",
     "replay_partition_verified": false,
     "reported_sealed": 1284,
-    "note": "RC66 replay and running fingerprint are last independently verified; user reported RC67 running and RC67 package selection verified. Independent running process proof pending. Replay counts remain prior RC66 snapshot.",
+    "note": "RC66 historical replay and running file fingerprint last independently verified; RC67-specific maintenance audit and remote connector completed on Mac, selected SHA matches, exact active process file checksum not independently read. Replay numbers are RC66, not a corrected replay.",
     "last_verified_version": 66
   },
   "learning": {
@@ -52,7 +52,7 @@
   },
   "research": {
     "name": "Research prototype 67",
-    "status": "actual RC66 schema/feature adapter implemented, 17 source-bound synthetic checks passed in CI; real private row reconciliation, weak-bag fit bridge and prospective validation pending",
+    "status": "RC67 real-store metadata reconciliation and remote aggregate readback verified; actual verified-feature preparation, training membership, weak-bag fit bridge and prospective validation pending",
     "ci_run": 52220519102,
     "adapter_ci_run": 52331707640,
     "adapter_source": "regression/research67-real-adapter-source.json",
@@ -64,25 +64,27 @@
     "maintenance_exception": "RC67 maintenance-only audit; no new AI/scoring/dashboard functionality beyond fixed approved audit and diagnostic readback"
   },
   "open_issues": [
-    "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; visible ordinance totals and fit54 membership untrusted until corrected private replay/audit (capture intact)",
-    "Complete actual row-level human-label reconciliation; one exact-marker scope discrepancy, quick O recheck scope, two missing import batches and four long-recording traces",
-    "RC67 maintenance code tested/published; user reports RC67 running, remote staged/selected SHA verified. Independent process verification, fixed local audit and aggregate diagnostic result remain unverified; Research 67 feature preparation/model fit remain blocked.",
+    "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
+    "Metadata ledger reconciled 4631 rows (one catalog-unmatched legacy B, two invalid/unreadable historical import batches, one exact duplicate marker, six blind short decisions withheld, three verified long recordings/60 window decisions; historical fourth trace remains unverified); verified feature/membership audit remains open",
+    "RC67 maintenance audit and aggregate readback verified; exact independently retrieved running process fingerprint still pending; no fit or new model activation",
     "Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies",
-    "Audit direct vs connected holds, preserve historical cohorts; real prospective identity/environment/duration and capture safety",
+    "Corrected component-hold closure metadata reconciled; preserve historical cohorts and verify actual audio/features, training membership, prospective identity/environment/duration and capture safety",
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)."
   ],
   "recorder": {
-    "observed_utc": "2026-12-28T15:50:13.849Z",
+    "observed_utc": "2026-12-28T17:56:29.890109+00:00",
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 25156,
+    "scored_blocks": 28947,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
     "sample_discontinuities": 0,
     "hold": true,
-    "apple_parallel_capture_present": true
+    "apple_parallel_capture_present": true,
+    "audit_errors": 0,
+    "capture_run_id": "20261228T015134Z-5897a9e4"
   },
   "maintenance": {
     "version": 67,
@@ -93,12 +95,41 @@
     "published": true,
     "mac_selected_version_at_check": 67,
     "mac_install_verified": false,
-    "audit_completed": false,
-    "aggregate_readback_verified": false,
-    "next": "On existing trusted dashboard, AI development (/ai-management) → Dataset reconciliation audit → Approve & reconcile dataset. Independently verify actual running process, report fingerprint and aggregate diagnostics. Local click remains an explicit autonomy gap.",
+    "audit_completed": true,
+    "aggregate_readback_verified": true,
+    "next": "Investigate invalid/unreadable import batches and unmatched legacy record using bounded private audit; verify audio/features and membership with corrected component closure; preserve all evidence and freezes. No extra manual listening or model fit under current exception.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
-    "autonomy_gap": "Fixed audit requires one local approval under existing interface; no approval bypass. Permanent autonomy and exact visible user workflow requirements recorded in mandatory gate section 6."
+    "autonomy_gap": "Fixed audit requires one local approval under existing interface; no approval bypass. Permanent autonomy and exact visible user workflow requirements recorded in mandatory gate section 6.",
+    "report_sha256": "e133a3485c934fdfbbd6e89fc42809e8c50e6be83b39c7c090fbd50f2d8274fb",
+    "report_finished_utc": "2026-12-28T17:49:37.000Z",
+    "report_path": "history/rc67-reconciliation-2026-12-28.json",
+    "report_sha256_independently_verified": true,
+    "metadata_only": true,
+    "training_membership_verified": false,
+    "production_ready": false,
+    "report_totals": {
+      "catalog_records": 15253,
+      "distinct_exact_marker_observations": 1448,
+      "validation_test_excluded": 0,
+      "components": 3957,
+      "component_held_records": 9546,
+      "direct_held_records": 7229,
+      "ordinary_catalog": 15250,
+      "protected_components": 1753,
+      "extra_long_catalog": 3,
+      "rows": 4631,
+      "unresolved": 0,
+      "extra_bridge_held_records": 2317,
+      "missing_import_batches": 2,
+      "raw_marker_observations": 1449,
+      "exact_duplicate_mark_observations": 1,
+      "unique_catalog_hashes": 15253,
+      "duplicate_catalog_aliases": 0,
+      "candidate_metadata_eligible_records": 5707,
+      "metadata_duplicate_observations": 0,
+      "potential_conflicting_exact_supports": 0
+    }
   }
 }
