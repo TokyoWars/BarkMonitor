@@ -22,6 +22,7 @@ jobs:
           python tools/verify_continuity.py
           python tools/test_continuity.py
           python tools/verify_dataset_reconciliation.py
+          python -B tools/test_reconcile_local_metadata.py
       - name: Verify release ledger completeness
         run: |
           python - <<'PY'

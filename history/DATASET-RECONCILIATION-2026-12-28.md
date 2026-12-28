@@ -82,3 +82,7 @@ Used-by-class sums also equal 1,430. 5,778 training windows, training groups T=1
 ## Acceptance checks
 
 Aggregate checks: recording source/partition totals equal 15,199; scored equals inventory; whole raw history minus superseded equals 510; legacy raw minus superseded equals 528; short reportable plus blind withheld equals 226; fit dispositions and used-by-class totals agree. Mark discrepancy, missing batches, 4-vs-3 long files and row-level coverage remain explicit open gates. A passing aggregate check is **not** a passed release gate.
+
+## Approved local audit preparation
+
+See [read-only local metadata audit](LOCAL-METADATA-AUDIT.md). RC66 sources confirm raw versus relative-key deduplication and quick versus recheck scope as candidate explanations, not actual resolved row counts. The two imports have exact expected filenames/hashes. Standalone first-step tool prepared; execution requires recording Mac user, and Research 67 private row/hold reconciliation remains separate. Existing RC62–66 protection closure defect remains an open gate; current report partition/fit membership is untrusted.
