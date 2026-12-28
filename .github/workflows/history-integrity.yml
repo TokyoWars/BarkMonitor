@@ -27,11 +27,11 @@ jobs:
           import json,pathlib
           p=pathlib.Path('history/release-index.json')
           d=json.loads(p.read_text());versions=d['versions']
-          for v,e in versions.items():
+          for v,e in list(versions.items())+list(d.get('revisions',{}).items()):
               assert len(e['sha256'])==64 and e['status']
               if 'source_bundle' in e: assert pathlib.Path(e['source_bundle']).is_file()
-              if int(v)>=62 and e.get('production_commit'): assert e['ci_run']
-          for f in ['DEVELOPMENT.md','history/RELEASE-HISTORY.md','history/RELEASE-RECORD-TEMPLATE.md','BarkMonitor-Release-Gates.md','history/current-state.json','history/NEXT-PRODUCTION-RELEASE-GATE.md','history/BRANCH-REGISTER.md']:
+              if v.isdigit() and int(v)>=62 and e.get('production_commit'): assert e['ci_run']
+          for f in ['DEVELOPMENT.md','history/RELEASE-HISTORY.md','history/RELEASE-RECORD-TEMPLATE.md','BarkMonitor-Release-Gates.md','history/current-state.json','history/NEXT-PRODUCTION-RELEASE-GATE.md','history/BRANCH-REGISTER.md','history/production-manifest-history.json']:
               assert pathlib.Path(f).is_file()
-          print(len(versions),'exact dashboard source records')
+          print(len(versions)+len(d.get('revisions',{})),'exact dashboard source records (',len(versions),'versions plus',len(d.get('revisions',{})),'revisions)')
           PY
