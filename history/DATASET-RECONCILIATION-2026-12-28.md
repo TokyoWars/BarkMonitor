@@ -86,3 +86,8 @@ Aggregate checks: recording source/partition totals equal 15,199; scored equals 
 ## Approved local audit preparation
 
 See [read-only local metadata audit](LOCAL-METADATA-AUDIT.md). RC66 sources confirm raw versus relative-key deduplication and quick versus recheck scope as candidate explanations, not actual resolved row counts. The two imports have exact expected filenames/hashes. Standalone first-step tool prepared; execution requires recording Mac user, and Research 67 private row/hold reconciliation remains separate. Existing RC62–66 protection closure defect remains an open gate; current report partition/fit membership is untrusted.
+
+
+## Follow-up after RC67
+
+The [actual metadata audit](rc67-reconciliation-2026-12-28.json) and [historical discrepancy follow-up](HISTORICAL-DISCREPANCY-FOLLOWUP-2026-12-28.md) supersede the historical aggregate scope questions above. They do not certify training membership, original batch accessibility or the exact fourth checksum.

@@ -1,0 +1,30 @@
+# Historical discrepancies — reconciliation follow-up, December 28, 2026
+
+Scope: preserve all raw recordings/classifications; no fit, deletion, production change, new listening or deployment. Live RC67 report hash e133a3485c934fdfbbd6e89fc42809e8c50e6be83b39c7c090fbd50f2d8274fb is [verified aggregate evidence](rc67-reconciliation-2026-12-28.json). Earlier evidence is from the user's archived December 25 report **BarkMonitor-Reconciliation-2026-12-25.md** (RC54/RC55) and **BarkMonitor-RC58-Reconciliation.md**, **BarkMonitor-RC59-Reconciliation.md**, **BarkMonitor-RC60-Reconciliation.md**, read again from the private DogBarker Library, and the exact RC66/RC67 source. Use their historical dates, not as new Mac observations.
+
+## Historical export accounting: reconciled; current accessibility remains open
+
+| Export | Historical T | Historical O | Historical N | Total |
+|---|---:|---:|---:|---:|
+| Batch 1 | 6 | 6 | 8 | 20 |
+| Batch 2 | 3 | 0 | 9 | 12 |
+| Total | 9 | 6 | 17 | 32 |
+
+The December 25 RC55 historical report explicitly records both files matching pinned SHA-256, 32 distinct audio hashes and all 32 matching recording identities/bounds. No matching whole-review history **at that date**, not proof that current whole reviews cannot overlap. The 32 earlier decisions were not supplied to that offline fit; historical independence unproven. RC58/59 reports document matched catalog and subsequent hold of original aliases and proximity; exact source V_COMPARE55 retains 32 entries, and export_guard56 protects matching hashes and proximity. RC67 report shows 737 historical-export hold reason memberships (overlapping, not 737 unique original batch records). Preserve all existing protections; never add 32 to current whole totals or count six historical O labels as independent new training data.
+
+The current RC67 audit returned invalid_or_unreadable for both expected files and no recovered import rows. Exact source separates missing_at_expected_path and hash_mismatch, but groups unsafe/oversized, permission/I/O and schema failures in invalid_or_unreadable. Thus it is not possible to identify the reason or claim current byte recovery from the existing aggregate alone. Exact title searches in the private Library found neither original batch; earlier saved listening-note exports are different files. No substitute or reconstructed batch has been used. Exact pinned archive path and file hashes remain in source. A current safe read and checksum are still required before any provenance import/restoration. Do not loosen TCC, filesystem protection, or local approval.
+
+## Long-original and unmatched legacy scope: accounting reconciled
+
+The December 25 RC58 and RC59 reports record four closed confirmed-legacy bark originals outside the ordinary 600-second catalog, durations 606.6–1129.6 seconds; one exceeded 64 MiB. Three of those had all 60 sample-window decisions (58 bark, two other); the fourth had no exact sample labels and remained unmatched for fitting, with its whole decision preserved. RC66 historical58 enumerates additional long originals from unmatched **windows** rows only. RC67 metadata audit verified three long-original file hashes and 60 window bounds, with one legacy B catalog-unmatched. These reports and code agree on why the catalog contains three additional long items rather than four. Current precise fourth identity/closed-log linkage and actual fourth audio checksum were not newly retrieved, and we must not equate the current unmatched row to the exact fourth identity solely from matching aggregate counts. The fourth is an explicit legacy whole-only exclusion unless verified; no fabricated window/identity labels and no loss implied. The remaining 60 windows are preserved and their hashes/bounds verified; no feature or fit proof.
+
+## Mark and short-review discrepancies
+
+RC67 established exactly 1,449 raw marks minus one duplicate = 1,448 distinct; relative and absolute dedup agree, zero collision groups. The 226 raw short-review decisions split into 220 reportable and six protected blind decisions. Historical dogs42 includes recheck37, inventory53 excludes blind recheck from reportable class totals; apparent 9-vs-7 aggregate O scopes cannot be added or compared as identical cohorts. Blind individual/class membership not newly disclosed or inferred. 18 distinct reported nonblind-scope other-dog identities remain separate from original historic exports and live reference banks.
+
+## Source-only supplemental diagnosis (not deployed)
+
+[historical_gap_probe.py](../tools/historical_gap_probe.py) is a small fixed-input, read-only follow-up helper for an authorized local maintenance runner, with [synthetic tests](../tools/test_historical_gap_probe.py). It separates missing, access denied, unsafe/oversized, unsafe path, hash mismatch, schema mismatch and other I/O errors for only the two exact imports using existing constrained read capability. It classifies unmatched effective legacy metadata against verified closed-log rows, without opening audio, retrieving IDs remotely, or inferring closure from a filename. Four local tests passed. No CLI/new remote endpoint/automatic execution/general commands. Source only; actual result on Mac remains unavailable. The current connector's aggregate-only RC67 readback cannot access these new observations; the fixed locally approved workflow cannot be bypassed or misrepresented as a routine generic execution channel. Do not publish another version solely to force user intervention. If needed, integrate through an explicitly approved and tested narrow maintenance path, explain any unavoidable local action before publishing.
+
+## Status
+Historical export counts and disposition, long-recording scope, duplicate marker accounting and short review scope reconciled. The actual two batch files' present accessibility, SHA and current overlap; exact remaining unmatched legacy row identity and checksum; verified features and all model membership; corrected production ordinance replay remain open. No user re-listening requested. No Mac changes or model fit. No production gate lifted.

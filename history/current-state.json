@@ -65,7 +65,7 @@
   },
   "open_issues": [
     "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
-    "Metadata ledger reconciled 4631 rows (one catalog-unmatched legacy B, two invalid/unreadable historical import batches, one exact duplicate marker, six blind short decisions withheld, three verified long recordings/60 window decisions; historical fourth trace remains unverified); verified feature/membership audit remains open",
+    "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
     "RC67 maintenance audit and aggregate readback verified; exact independently retrieved running process fingerprint still pending; no fit or new model activation",
     "Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies",
     "Corrected component-hold closure metadata reconciled; preserve historical cohorts and verify actual audio/features, training membership, prospective identity/environment/duration and capture safety",
@@ -97,7 +97,7 @@
     "mac_install_verified": false,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "Investigate invalid/unreadable import batches and unmatched legacy record using bounded private audit; verify audio/features and membership with corrected component closure; preserve all evidence and freezes. No extra manual listening or model fit under current exception.",
+    "next": "Use the verified historical scope/exclusions; keep two current import accessibility and exact unmatched legacy checksum checks open. Fixed source-only supplemental diagnostic tested but not integrated or deployed; no local approval bypass. Verify features/membership and corrected replay separately.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -130,6 +130,27 @@
       "candidate_metadata_eligible_records": 5707,
       "metadata_duplicate_observations": 0,
       "potential_conflicting_exact_supports": 0
+    },
+    "historical_followup": {
+      "status": "historical_scope_reconciled_current_file_checks_pending",
+      "document": "history/HISTORICAL-DISCREPANCY-FOLLOWUP-2026-12-28.md",
+      "historical_batch_counts": [
+        20,
+        12
+      ],
+      "historical_batch_total": 32,
+      "current_import_status": "both invalid_or_unreadable; reason not verifiable through current connector",
+      "historical_long_originals": 4,
+      "current_verified_sample_labelled_long_originals": 3,
+      "verified_windows": 60,
+      "whole_only_long_legacy_exclusion": 1,
+      "exact_current_unmatched_identity_verified": false,
+      "duplicate_marker_count": 1,
+      "short_reportable": 220,
+      "short_blind_withheld": 6,
+      "source_only_diagnostic": "tools/historical_gap_probe.py",
+      "local_synthetic_tests": 4,
+      "diagnostic_deployed": false
     }
   }
 }
