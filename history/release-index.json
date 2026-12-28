@@ -1,0 +1,197 @@
+{
+  "fixture_sha256": "b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440",
+  "schema": 1,
+  "versions": {
+    "27": {
+      "archive_member": "rc27.py",
+      "sha256": "9112eb4c5e1bd5b926d77d29d13eb186aa33c0b07df15556f5e75787b2d47575",
+      "status": "historical source verified"
+    },
+    "28": {
+      "archive_member": "rc28.py",
+      "sha256": "6296acb3c6e1c48a2ee5a497d989df40ea51670070c6b420f9a9a82ff9ff5afa",
+      "status": "historical source verified"
+    },
+    "29": {
+      "archive_member": "rc29.py",
+      "sha256": "4fe5d4e816fc861a3588749d5cf3ce0396289604a3a6f260a231229d3e46f1ba",
+      "status": "historical source verified"
+    },
+    "30": {
+      "archive_member": "rc30.py",
+      "sha256": "e07afd2c8cf69c1c854d5749fe1f66725c0c3a564af45b46cf2251b17066d3a2",
+      "status": "historical source verified"
+    },
+    "31": {
+      "archive_member": "rc31.py",
+      "sha256": "9cea71fc63d1bba2fc564b1a81784aa0fffe441daa876aa32e14c61ddd61f6ac",
+      "status": "historical source verified"
+    },
+    "32": {
+      "archive_member": "rc32.py",
+      "sha256": "d45c0169e68038cf2ba6ba8f2368ffee999ed562b9a247a6a94215cccaa1a78b",
+      "status": "historical source verified"
+    },
+    "33": {
+      "archive_member": "rc33.py",
+      "sha256": "b4c152cb557770b2210d22101385516cec996e4b37f454e48ac43c840798d4f6",
+      "status": "historical source verified"
+    },
+    "34": {
+      "archive_member": "rc34.py",
+      "sha256": "0e33fe8ef17d1a096906a1c3900e7c7fe4df1c89b772c55bf9439eacd5e45d0e",
+      "status": "historical source verified"
+    },
+    "35": {
+      "archive_member": "rc35.py",
+      "sha256": "cfd66154d6b56d8551441ef86d4ed4c38916ad0dbb46dd749193c3815cc846ef",
+      "status": "historical source verified"
+    },
+    "36": {
+      "archive_member": "rc36.py",
+      "sha256": "5246c20ef62a9c97d59ead41e11489b761eeb12ab53d48daeb60cd2679b421bb",
+      "status": "historical source verified"
+    },
+    "37": {
+      "archive_member": "rc37.py",
+      "sha256": "9ec11ae2678608478ed3c1197466c498e59e4546002266bf7460e73d992a91d3",
+      "status": "historical source verified"
+    },
+    "38": {
+      "archive_member": "rc38.py",
+      "sha256": "3f605f537ad088f1c46f889ca24cec7b3b5145bbb1c5652e94c5ba26a124df23",
+      "status": "historical source verified"
+    },
+    "39": {
+      "archive_member": "rc39.py",
+      "sha256": "7f69267f092adba263c934c58a6e9437c5314e83397dfc723b6b82c05f4d9f13",
+      "status": "historical source verified"
+    },
+    "41": {
+      "archive_member": "rc41.py",
+      "sha256": "718f366a5a9ec26396c4e8b00636085679130b50ee338c29ba4e3afb785845e8",
+      "status": "historical source verified"
+    },
+    "42": {
+      "archive_member": "rc42.py",
+      "sha256": "281acc97a600bb870c405bfa45126fbdfe7d477dff04ef52b83fcc484c22718c",
+      "status": "historical source verified"
+    },
+    "43": {
+      "archive_member": "rc43.py",
+      "sha256": "f565807860e55ed8bdce335b6ea836418b78cf00430a34cca60b168018c6a8d4",
+      "status": "historical source verified"
+    },
+    "47": {
+      "archive_member": "rc47.py",
+      "sha256": "391ad8468c9bb7e51a45db08fc313730f5b96fd136d249a7482966eeb4d2f251",
+      "status": "historical source verified"
+    },
+    "48": {
+      "archive_member": "rc48.py",
+      "sha256": "59fc30d9660c4375415cc4e374da572b01905300e4c92702069fcea11259a71e",
+      "status": "historical source verified"
+    },
+    "49": {
+      "archive_member": "rc49.py",
+      "sha256": "c78be152d1683c6ef44001d49cc571af8725aae392ac42f96f2b647723f65612",
+      "status": "historical source verified"
+    },
+    "50": {
+      "archive_member": "rc50.py",
+      "sha256": "1aca745d3746d15b7e555a6e73d051aa8142fab71fb7ccdebdcaa0d0bd0b9293",
+      "status": "historical source verified"
+    },
+    "51": {
+      "archive_member": "rc51.py",
+      "sha256": "dc8da6fb122d5556339b1c05ad3a78aa0ebc4f4c1ecccbbf1fb5207292f50353",
+      "status": "historical source verified"
+    },
+    "52": {
+      "archive_member": "rc52.py",
+      "sha256": "76d2828588195264234491976cc9a5b4cd9e35efa0ec849c6a37de2400342890",
+      "status": "historical source verified"
+    },
+    "53": {
+      "archive_member": "rc53.py",
+      "sha256": "295f276df10c13816b3b707a06aa4e0b037383135bb6eeb8a5aa4046a582468e",
+      "status": "historical source verified"
+    },
+    "54": {
+      "archive_member": "rc54.py",
+      "sha256": "3ee20ba2bd26ba71cc3747c7c34f2c05f4830407ca58813210d733f77a3d7d54",
+      "status": "historical source verified"
+    },
+    "55": {
+      "archive_member": "rc55.py",
+      "sha256": "1ea5c70e58f48fb0a4c040f86f58639db7959f0ee2e146aab0c682edfd74aa03",
+      "status": "historical source verified"
+    },
+    "56": {
+      "archive_member": "rc56.py",
+      "sha256": "e4ac733ef2a3538813fb5e4a74cdb533b946fa2090e0f75810de2b9f10baa3ac",
+      "status": "historical source verified"
+    },
+    "57": {
+      "archive_member": "rc57.py",
+      "sha256": "9a4561fcce74c3066c406e0e19cb2574dd74780982ef03a2a12e9d9dae1f78ea",
+      "status": "historical source verified"
+    },
+    "58": {
+      "archive_member": "rc58.py",
+      "sha256": "a5a7d2f7292bece247fb7b3c10349924e569a722d0f1c1d228a75fd7f4bce0e9",
+      "status": "historical source verified"
+    },
+    "59": {
+      "archive_member": "rc59.py",
+      "sha256": "5ddc7b003dda537a3437c7ad7e19cfb43c311ec8fdde50575d938c8d98b7b936",
+      "status": "historical source verified"
+    },
+    "60": {
+      "archive_member": "rc60.py",
+      "sha256": "75d7aa9c4993eeca0702f1a0ce0021f652b9c1368d17358ed9f497534798c13d",
+      "status": "historical source verified"
+    },
+    "61": {
+      "archive_member": "dashboard.py",
+      "ci_run": null,
+      "production_commit": "68885cea5e1982f5b2c92ff926baef4e1e2cc304",
+      "sha256": "baef09ad126c2e4d8f250abcd1e1b3ec3a007c07b5446856aa5ceddf32fbf2d7",
+      "status": "published; historical runtime verified"
+    },
+    "62": {
+      "archive_member": "rc62/dashboard-rc62-draft.py",
+      "ci_run": 52157777035,
+      "production_commit": "8b3335c1597d086c6daffa3cadc0a1a19c14f67d",
+      "sha256": "48dcbd2f9a29bfbce74e5e89c77b9ec6c3d8ce68d905f7bdc1a63a9ed553d291",
+      "status": "published; historical runtime verified"
+    },
+    "63": {
+      "base_version": "62",
+      "ci_run": 52185055147,
+      "manifest_key": "rc63-unpublished-release.json",
+      "production_commit": "2424f37f82f49126fb6678420293c735611357b8",
+      "sha256": "fbd830262e2ecf67742daf8bccc68a7a4e0e6a00440d67de7dfe2c654b256660",
+      "source_bundle": "regression/rc63-source.json",
+      "status": "published; runtime verified"
+    },
+    "64": {
+      "base_version": "63",
+      "ci_run": 52200619133,
+      "manifest_key": "rc64-unpublished-release.json",
+      "production_commit": "be4e379e5e9421fed1cfe0a46f0ea78d7005739b",
+      "sha256": "34cbc54fec73876b58a7b90d2ac557e19f8af9288ab8797bc6b216e260af74f9",
+      "source_bundle": "regression/rc64-source.json",
+      "status": "published; Mac activation/replay pending last check"
+    },
+    "65": {
+      "base_version": "64",
+      "ci_run": 52201448037,
+      "manifest_key": "rc65-research-unpublished-release.json",
+      "production_commit": null,
+      "sha256": "1a1dba7a23fc22040086dc7d159389b0ee093561f26c24767b4527bc20d7f92b",
+      "source_bundle": "regression/rc65-source.json",
+      "status": "research-only candidate; CI passed; NOT published or promoted"
+    }
+  }
+}
