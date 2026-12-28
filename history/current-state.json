@@ -155,7 +155,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "source_only_partition_prototype",
+    "status": "read_only_preflight_partial_source_only_guard",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -163,6 +163,18 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Read-only preflight, verify actual evidence and labels, then isolated shadow epoch; mandatory release and production AI gates remain open."
+    "next": "Build and validate fixed private fenced catalog collector; resolve capture clock mapping, raw hash/label provenance, training membership and corrected replay; no cutover.",
+    "default_view": "generation_2",
+    "default_view_approved": true,
+    "other_views": [
+      "generation_1",
+      "all_history"
+    ],
+    "preflight_document": "history/GENERATION-2-PREFLIGHT-2026-12-28.md",
+    "preflight_aggregate": "history/gen2-preflight-2026-12-28.json",
+    "preflight_source": "tools/gen2_preflight.py",
+    "preflight_synthetic_tests": 8,
+    "synthetic_tests_total": 16,
+    "preflight_snapshot_verified": false
   }
 }

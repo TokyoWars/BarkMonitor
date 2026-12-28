@@ -28,7 +28,7 @@ RC67 is maintenance-only; the replay and learning numbers above are the last ver
 
 ## Generation 2
 
-[Golan-approved Generation 2 architecture and staged implementation](history/GENERATION-2-ARCHITECTURE.md): logical historical archive with retained human learning, future operational epoch, cross-generation protection and interval conservation. Source-only partition prototype and synthetic regression tests; no cutoff, deletion, training, or production changes. Read this before any dataset reset or Gen2 work.
+[Golan-approved Generation 2 architecture and staged implementation](history/GENERATION-2-ARCHITECTURE.md): logical historical archive with retained human learning, future operational epoch, cross-generation protection and interval conservation. Source-only partition prototype and synthetic regression tests; no cutoff, deletion, training, or production changes. Golan approved Gen2 as default view with Gen1 and all history preserved. [Read-only preflight and blockers](history/GENERATION-2-PREFLIGHT-2026-12-28.md): all 28 log sessions structurally balanced, latest session 18/18 verified hashes, reported clock discontinuity and full private snapshot still unresolved. Read this before any dataset reset or Gen2 work.
 
 ## Permanent engineering principles — never forget
 

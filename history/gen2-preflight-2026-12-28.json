@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "observation_utc": "2026-12-28T18:24:48.992Z",
+  "scope": "read-only connector observations, not a frozen complete inventory or training-membership proof",
+  "recorder": {
+    "sessions": 28,
+    "evidence_hold": true,
+    "retention_enabled": false,
+    "microphone": "signal_present",
+    "model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
+    "reference_sha256": "a5e4c29be35beee08247ec051439f18cb03f9c0330a5f9a0d1fa893cd4c1dfdc",
+    "capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
+    "script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
+    "scored_blocks": 29796,
+    "dropped_blocks": 0,
+    "processing_errors": 0,
+    "audit_errors": 0,
+    "clock_discontinuities": 1,
+    "sample_discontinuities": 0,
+    "invalid_sample_timestamps": 0,
+    "discarded_frames": 3360,
+    "free_bytes": 285097906176,
+    "reserve_bytes": 21474836480
+  },
+  "selected_dashboard": {
+    "version": "2.2.0-rc67",
+    "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
+    "staged_verified": true,
+    "running_process_fingerprint_verified": false
+  },
+  "saved_labels": {
+    "whole": 510,
+    "whole_by_class": {
+      "T": 182,
+      "O": 7,
+      "N": 313,
+      "U": 8
+    },
+    "whole_history": 528,
+    "whole_snapshot_sha256": "9f23bd3f728ea69f3856712d15ed8957122091a592e47970ee4adbaf8695dfbb",
+    "invalid_whole_rows": 0,
+    "windows": 982,
+    "windows_by_class": {
+      "other": 293,
+      "bark": 666,
+      "unsure": 23
+    }
+  },
+  "legacy_training_reports": {
+    "nearest_neighbor_ready": false,
+    "random_forest_gate_met": false,
+    "stored_snapshots_only": true
+  },
+  "logs": {
+    "requested": 28,
+    "returned": 28,
+    "failed": 0,
+    "raw": {
+      "present": 28,
+      "rows": 24944,
+      "invalid": 0,
+      "headerless": 8
+    },
+    "adaptive": {
+      "present": 28,
+      "rows": 24944,
+      "invalid": 0,
+      "headerless": 8
+    },
+    "unequal_row_counts": 0,
+    "missing_raw_or_adaptive": 0
+  },
+  "latest_session_closed_hash_integrity": {
+    "eligible": 18,
+    "checked": 18,
+    "matched": 18,
+    "scope": "latest original session only; clips with recorded hashes"
+  },
+  "preflight": {
+    "actual_fenced_catalog_verified": false,
+    "all_raw_hashes_verified": false,
+    "full_label_history_fit_membership_verified": false,
+    "clock_mapping_verified": false,
+    "backup_destination_verified": false,
+    "cutoff_utc": null,
+    "production_activated": false,
+    "source_only_tests": 16,
+    "local_approval_bypassed": false
+  },
+  "user_decision": {
+    "default_view": "generation_2",
+    "other_views": [
+      "generation_1",
+      "all_history"
+    ],
+    "approved_date": "2026-12-28",
+    "activation_after_release_gates": true
+  }
+}
