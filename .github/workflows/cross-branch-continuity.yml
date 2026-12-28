@@ -1,0 +1,21 @@
+name: Cross-branch project continuity
+on:
+  push:
+    branches: [main, dashboard-releases]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development-history
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check canonical state against actual release branch and entry points
+        run: |
+          python tools/verify_continuity.py
+          python tools/test_continuity.py
