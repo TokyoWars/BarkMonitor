@@ -1,0 +1,48 @@
+name: RC66-bound Research 67 adapter (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'regression/research67-real-adapter-source.json'
+      - '.github/workflows/research67-real-adapter.yml'
+permissions:
+  contents: read
+jobs:
+  source-adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover exact RC66 and original Research 67
+        run: |
+          mkdir -p recovered adapter67
+          python tools/reconstruct_dashboard.py --version 66 --output recovered/dashboard66.py
+          cat regression/bundle.part* > recovered/fixture.tar.xz
+          echo "b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  recovered/fixture.tar.xz" | sha256sum -c -
+          tar -xJf recovered/fixture.tar.xz -C recovered management_web.py management.py approval_bridge.py checkpoint_verify.py
+          python - <<'PY'
+          import ast,hashlib,json,pathlib
+          c=pathlib.Path('recovered/dashboard66.py')
+          t=ast.parse(c.read_text())
+          a=next(n for n in t.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='RC33_CODE')
+          w=ast.literal_eval(a.value).encode()
+          assert hashlib.sha256(w).hexdigest()=='c5a22ce5b89fed58ea17d22c3bcf2e43f22ca91a48d472205d0a256ccf0c874a'
+          pathlib.Path('recovered/worker66.py').write_bytes(w)
+          for path,files in [
+              ('regression/research67-source.json',{'nested67.py':'ead50a58de7a6c878f5f9bdb99962f8ff8374da88bcd1ab2c580e42ea2a79ce7','test_nested67.py':'8eb05ccaff5f9985c8a57c282f482a0b139c667e1a02a8efc2e882d32488517f'}),
+              ('regression/research67-real-adapter-source.json',{'adapter67.py':'cf9e523a1488cbd7656396e4f16ffde42f3f287a0a5a606ea01c093ae444c9fb','test_adapter67.py':'cc79c62788207554ec2416cf18448c2a2fe77216e78cd70bce0dcf2911faecf2'})]:
+              b=json.loads(pathlib.Path(path).read_text())
+              for name,h in files.items():
+                  raw=b[name].encode()
+                  assert hashlib.sha256(raw).hexdigest()==h
+                  pathlib.Path('adapter67',name).write_bytes(raw)
+          PY
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - name: Source-bound synthetic schema, acoustic extractor and isolation tests
+        working-directory: adapter67
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m unittest -v test_adapter67.py test_nested67.py
