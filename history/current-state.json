@@ -10,7 +10,7 @@
     "previous_version": 66
   },
   "runtime": {
-    "verified": true,
+    "verified": false,
     "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
     "replay_finished_utc": "2026-12-28T14:55:35.634679+00:00",
     "inventory": 15199,
@@ -21,7 +21,8 @@
     "replay_digest": "e9a940c46cd3f00892fa6b113159676e3f176d1cac96bac54af4fb24a73a2681",
     "replay_partition_verified": false,
     "reported_sealed": 1284,
-    "note": "RC66 last independently verified process fingerprint; Golan reported RC67 running Dec 28 and remote selected/staged fingerprint independently matched tested RC67. Do not infer current process version solely from selection."
+    "note": "RC66 replay and running fingerprint are last independently verified; user reported RC67 running and RC67 package selection verified. Independent running process proof pending. Replay counts remain prior RC66 snapshot.",
+    "last_verified_version": 66
   },
   "learning": {
     "eligible": 10100,

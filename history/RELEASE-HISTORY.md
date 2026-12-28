@@ -112,3 +112,9 @@ Golan requires full reconciliation of every human label and verified standalone 
 ## Dec 28 — explicit maintenance-only exception
 
 Golan approved the fixed aggregate read-only remote audit through the existing tested release update channel, no manual Mac actions. [Scope, verified findings and acceptance](REMOTE-AUDIT-MAINTENANCE.md). Production AI/capture/ordinance and full release freeze unchanged; direct browser origin access not authorized; no bypass of local approval controls. No maintenance release published yet.
+
+## Dec 28 — RC67 maintenance release and continuity repair
+
+RC67 maintenance-only was published at `e63766593830cfab2fda1f1a1dbf192542c37411` with tested SHA `afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64` and successful full CI [52346976179](https://github.com/TokyoWars/BarkMonitor/actions/runs/52346976179). Tested source commit `fd38179fa87ccd0ce52f12e87c9a8ba283327666` is copied exactly into the canonical source index. RC66 rollback remains available. Golan reported RC67 running; remote selected package fingerprint matches; independent current process fingerprint and aggregate reconciliation result remain pending. No AI/scoring/ordinance change. Existing capture and evidence hold stay intact.
+
+Canonical history and cross-branch checks failed because the publication advanced ahead of the release index, manifest-history catalog and rendered state; one earlier notification was a stale rendered handoff. This commit reconciles all affected canonical files together without removing any integrity check, and makes the negative runtime test explicitly exercise a claimed verified runtime even while the real RC67 process verification is pending. Future releases must include a coordinated, verified continuity record update; do not conceal failures via notification settings. See [mandatory autonomy and release gate](NEXT-PRODUCTION-RELEASE-GATE.md).

@@ -17,6 +17,7 @@ class ContinuityTests(unittest.TestCase):
         self.m["manifest"]["version"]="2.2.0-rc65"
         with self.assertRaisesRegex(ValueError,"manifest version mismatch"):self.check()
     def test_stale_runtime(self):
+        self.s["runtime"]["verified"]=True
         self.s["runtime"]["sha256"]="0"*64
         with self.assertRaisesRegex(ValueError,"runtime mismatches"):self.check()
     def test_wrong_release_trailer(self):

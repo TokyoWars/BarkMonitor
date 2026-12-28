@@ -437,6 +437,17 @@
       "source_bundle": "regression/rc66-overhaul-source.json",
       "status": "published; actual Mac runtime verified; fresh completed RC66 replay Dec 28 02:39:27 Central 15111/15111, zero scoring failures/warnings; 10044/10044 eligible unique learned, 4843 independent/proximity held, 224 historical held; active RC47 unchanged; live graph conservation pending",
       "historical_modern_tested_trailer": true
+    },
+    "67": {
+      "base_version": "66",
+      "ci_run": 52346976179,
+      "ci_commit": "fd38179fa87ccd0ce52f12e87c9a8ba283327666",
+      "manifest_key": "rc67-maintenance-unpublished-release.json",
+      "production_commit": "e63766593830cfab2fda1f1a1dbf192542c37411",
+      "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
+      "source_bundle": "regression/rc67-maintenance-source.json",
+      "status": "published maintenance-only; user reports running RC67; remote selected SHA verified; independent running process and reconciliation readback pending; model/capture/ordinance unchanged",
+      "historical_modern_tested_trailer": true
     }
   },
   "revisions": {
