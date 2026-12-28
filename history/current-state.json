@@ -14,14 +14,21 @@
     "inventory": 15199,
     "scored": 15199,
     "failed": 0,
-    "warnings": 0
+    "warnings": 0,
+    "checked_utc": "2026-12-28T15:50:13.849Z",
+    "replay_digest": "e9a940c46cd3f00892fa6b113159676e3f176d1cac96bac54af4fb24a73a2681",
+    "replay_partition_verified": false,
+    "reported_sealed": 1284
   },
   "learning": {
     "eligible": 10100,
     "represented": 10100,
     "independent_proximity": 4875,
     "historical": 224,
-    "kind": "unsupervised acoustic feature model; not activated"
+    "kind": "unsupervised acoustic feature model; not activated",
+    "feature_windows": 721878,
+    "artifact_sha256": "6f49898c58238098f4848f006ca76abdfa1424f132ba0e4c98d7619417b9b365",
+    "feature_model_sha256": "1de5bb8b23137ab5b6ee54f1bdd7a64cfdda968afc9429dd1ecaf06717c04708"
   },
   "scorer": {
     "recipe": "RC47 / decide07",
@@ -41,19 +48,34 @@
   },
   "research": {
     "name": "Research prototype 67",
-    "status": "source-only synthetic tests passed; real-data adapter/fit and prospective validation pending",
-    "ci_run": 52220519102
+    "status": "actual RC66 schema/feature adapter implemented, 17 source-bound synthetic checks passed in CI; real private row reconciliation, weak-bag fit bridge and prospective validation pending",
+    "ci_run": 52220519102,
+    "adapter_ci_run": 52331707640,
+    "adapter_source": "regression/research67-real-adapter-source.json",
+    "model_activated": false
   },
   "release_freeze": {
     "active": true,
     "gate": "history/NEXT-PRODUCTION-RELEASE-GATE.md"
   },
   "open_issues": [
-    "Complete row-level human-label reconciliation (aggregate audit: one marker discrepancy, two missing import batches, four long-recording traces)",
-    "Standalone AI without Apple/YAMNet normal production dependencies",
-    "Investigate excessive held recordings",
-    "Real-data temporal barking duration and identity validation",
-    "Verify live graph conservation",
-    "Review latest aggregate reconciliation ledger: history/DATASET-RECONCILIATION-2026-12-28.md"
-  ]
+    "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; visible ordinance totals and fit54 membership untrusted until corrected private replay/audit (capture intact)",
+    "Complete actual row-level human-label reconciliation; one exact-marker scope discrepancy, quick O recheck scope, two missing import batches and four long-recording traces",
+    "Source-bound Research 67 audit/feature adapter not run on Mac; connector lacks authorized complete private audit/fit pathway",
+    "Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies",
+    "Audit direct vs connected holds, preserve historical cohorts; real prospective identity/environment/duration and capture safety",
+    "Verify corrected live graph and incident contributor conservation"
+  ],
+  "recorder": {
+    "observed_utc": "2026-12-28T15:50:13.849Z",
+    "running": true,
+    "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
+    "scored_blocks": 25156,
+    "dropped_blocks": 0,
+    "errors": 0,
+    "missing_candidate_or_audit": 0,
+    "sample_discontinuities": 0,
+    "hold": true,
+    "apple_parallel_capture_present": true
+  }
 }
