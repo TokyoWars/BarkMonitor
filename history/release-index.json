@@ -202,7 +202,7 @@
       "production_commit": null,
       "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
       "source_bundle": "regression/rc66-overhaul-source.json",
-      "status": "overhaul draft; local exact delta and isolation passed; full CI in progress; NOT published"
+      "status": "full inherited tests, exact delta, isolation and real Chromium desktop/mobile passed; NOT published; awaiting verified RC65 Mac runtime and fresh completed learning replay"
     }
   },
   "revisions": {
