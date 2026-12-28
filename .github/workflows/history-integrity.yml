@@ -1,0 +1,31 @@
+name: Canonical source history integrity
+on:
+  push:
+    branches: [development-history]
+permissions:
+  contents: read
+jobs:
+  verify-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct and verify every indexed source without outside attachments
+        run: python tools/reconstruct_dashboard.py --verify-all
+      - name: Verify release ledger completeness
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('history/release-index.json')
+          d=json.loads(p.read_text());versions=d['versions']
+          for v,e in versions.items():
+              assert len(e['sha256'])==64 and e['status']
+              if 'source_bundle' in e: assert pathlib.Path(e['source_bundle']).is_file()
+              if int(v)>=62 and e.get('production_commit'): assert e['ci_run']
+          for f in ['DEVELOPMENT.md','history/RELEASE-HISTORY.md','history/RELEASE-RECORD-TEMPLATE.md','BarkMonitor-Release-Gates.md']:
+              assert pathlib.Path(f).is_file()
+          print(len(versions),'exact dashboard source records')
+          PY
