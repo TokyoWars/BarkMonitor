@@ -1,10 +1,10 @@
 # BarkMonitor / BarkPrint project operating rules
 
-Owner-approved direction, 2026-12-16. Apply these rules to future work in this project, including new chats and releases.
+Historical operating policy originally approved 2026-12-16. **Current and overriding instructions:** [canonical development workflow](https://github.com/TokyoWars/BarkMonitor/blob/development-history/DEVELOPMENT.md) and [mandatory next-production-release gate](https://github.com/TokyoWars/BarkMonitor/blob/development-history/history/NEXT-PRODUCTION-RELEASE-GATE.md). Read these first; old priorities below do not waive the release freeze.
 
 ## Delivery priorities
 - Accelerate AI-assisted production (Option B). Focus on recognition, independent evaluation, useful incident timelines and evidence collection. Do not delay development for arbitrary sample quotas; collect additional data in parallel.
-- Defer cosmetic changes, unnecessary infrastructure, and full repository consolidation that is not required for safe go-live. Preserve the backlog. The slow navigation from Management to Software updates is deferred; the updater itself responds quickly once loaded. Root cause is unconfirmed.
+- Defer cosmetic changes and unnecessary infrastructure; the owner's Dec 28 full reconciliation and repository consistency requirements are mandatory before the next release. Preserve the backlog. The slow navigation from Management to Software updates is deferred; the updater itself responds quickly once loaded. Root cause is unconfirmed.
 - Prioritize high-information reviews (likely target bark, other dogs, detector disagreement, unfamiliar noise), with a separate random audit and independent holdout. Avoid asking the operator to repeatedly label redundant environmental noise.
 - Reuse existing verified models, annotations, recordings and historical reviews where appropriate. Do not repeat successful work unnecessarily. Keep development data separate from independent evaluation.
 
@@ -19,11 +19,11 @@ Owner-approved direction, 2026-12-16. Apply these rules to future work in this p
 - Keep original recordings, timestamps, hashes and review history intact. Preserve evidence hold; no automatic deletion, retention cleanup, suppression or discarded audio.
 - Develop and replay offline before locally approved activation. AI-assisted production may classify, prioritize and organize evidence, but must not control whether original audio is preserved. Clearly distinguish unverified AI predictions from human-confirmed evidence.
 - Never report training success as independent accuracy. Group overlapping or related audio to avoid leakage; annotations are approximate human observations, not exact event boundaries. Explicitly report insufficient other-dog data, missing holdout, uncertainty, and any gaps.
-- Verify recorder health, microphone signal, evidence hold, zero suppression, storage and continuity around changes. Maintain existing hourly evidence protection watch rather than creating duplicate monitoring.
+- Verify recorder health, microphone signal, evidence hold, zero suppression, storage and continuity around changes. Preserve existing evidence monitoring; verify the actual task cadence before changing schedules, and avoid duplicate monitoring.
 - Use actual environment diagnostics, test results and repository evidence. Distinguish verified facts, assumptions, limitations and pending work. If blocked, investigate simpler alternatives before proposing extra dependencies.
 
 ## Current priority
-RC8: browser-based AI Management and adoption/verification of the already-trained offline v0.5-dev1 candidate, without unnecessary retraining. Then independent replay/evaluation and locally approved AI-assisted production. No automatic production activation.
+Follow the canonical current-state snapshot and mandatory next-release gate. No successor publication before full label reconciliation, independently validated standalone AI and evidence safety. This branch's historical source files do not identify the current Mac model.
 
 ## Collaboration and durable source policy
 - At each completed milestone or blocker, recommend the next concrete step, explain any decision or trade-off requiring the owner, and ask what the owner wants to do next. Do not silently expand scope. Continue work already explicitly approved without redundant confirmation.
