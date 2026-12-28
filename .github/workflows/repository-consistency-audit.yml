@@ -1,0 +1,45 @@
+name: Repository-wide continuity audit
+on:
+  push:
+    branches: [repository-consistency-audit]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Audit every branch tree and identify current-state documentation
+        shell: bash
+        run: |
+          python - <<'PY'
+          import subprocess,json,re
+          def git(*args):return subprocess.check_output(['git',*args]).decode('utf-8',errors='replace')
+          refs=[r for r in git('for-each-ref','--format=%(refname:short)','refs/remotes/origin').splitlines() if r!='origin/HEAD']
+          docs={}; trees={}; refs_data={}
+          for ref in refs:
+              allrows=git('ls-tree','-r',ref).splitlines()
+              bytype={}
+              for row in allrows:
+                  left,path=row.split('\t',1)
+                  _,typ,sha=left.split(' ')
+                  if typ!='blob':continue
+                  ext=path.rsplit('.',1)[-1].lower() if '.' in path.rsplit('/',1)[-1] else '(no extension)'
+                  bytype[ext]=bytype.get(ext,0)+1
+                  if not (re.search(r'\.(md|rst|txt|adoc|yml|yaml)$',path,re.I) or re.search(r'(^|/)(README|AGENTS|CHANGELOG|LICENSE|RELEASE[^/]*)$',path,re.I) or re.search(r'(^|/)([^/]*status[^/]*|[^/]*index[^/]*|[^/]*manifest[^/]*|[^/]*checkpoint[^/]*)\.json$',path,re.I)):continue
+                  docs.setdefault((path,sha),[]).append(ref)
+              refs_data[ref]=(git('rev-parse',ref).strip(),len(allrows),bytype)
+          print('AUDIT_REFS '+json.dumps(refs_data,sort_keys=True))
+          for (path,sha),refs in sorted(docs.items()):
+              # Inventory every documentation/configuration blob; only report
+              # line numbers and matched status tokens, not sensitive file content.
+              raw=git('cat-file','-p',sha)
+              matches=[]
+              for n,line in enumerate(raw.splitlines(),1):
+                  tokens=re.findall(r'(?i)\b(?:RC\s*\d+|research\s+67|2\.2\.0-rc\d+|unreleased|pending|current|latest|published|runtime verified|production|release freeze)\b',line)
+                  if tokens and len(matches)<24:matches.append([n,tokens[:7]])
+              print('AUDIT_DOC '+json.dumps(dict(path=path,sha=sha,refs=refs,lines=len(raw.splitlines()),matches=matches),ensure_ascii=True))
+          print('AUDIT_SUMMARY '+json.dumps(dict(refs=len(refs_data),distinct_document_blobs=len(docs))))
+          PY
