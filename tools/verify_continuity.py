@@ -57,9 +57,13 @@ def verify_manifest_history(ledger):
         actual.append(dict(commit=c,version=m["version"],sha256=m["sha256"],base=package["base_sha256"],tested=git("show","-s","--format=%B",c).endswith("BarkMonitor-Tested: "+m["sha256"])))
     require(actual==registered,"Historical production manifest catalog is stale or inconsistent")
     index={(x["commit"],x["sha256"]) for x in actual}
-    for v,e in ledger["versions"].items():
-        if e.get("production_commit"):require((e["production_commit"],e["sha256"]) in index,"Indexed production commit/hash not in actual manifest history: RC"+v)
-    print(f"Reconciled {len(actual)} historical manifest-changing commits")
+    recovered=set()
+    for v,e in list(ledger['versions'].items())+list(ledger.get('revisions',{}).items()):
+        if e.get('production_commit'):
+            pair=(e['production_commit'],e['sha256']);require(pair in index,'Indexed production commit/hash not in actual manifest history: RC'+v);recovered.add(pair)
+    missing={(e['commit'],e['sha256']) for e in ledger.get('unreconstructed_manifests',[])}
+    require(not recovered&missing and recovered|missing==index,'Every historical manifest must be reconstructed or explicitly marked unrecovered')
+    print(f'Reconciled {len(actual)} historical manifest-changing commits: {len(recovered)} reconstructed, {len(missing)} unrecovered')
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--write",action="store_true");args=parser.parse_args()
     s=read_json("history/current-state.json");ledger=read_json("history/release-index.json")
