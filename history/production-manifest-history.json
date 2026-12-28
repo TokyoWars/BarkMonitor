@@ -1,0 +1,441 @@
+{
+  "schema": 1,
+  "audit_run": 52303978754,
+  "note": "All historical manifest-changing commits reachable from dashboard-releases on Dec 28. tested means modern exact trailer present; absence on historical commit is not proof tests did not run. Publication does not prove activation. Source index tracks independently reconstructed source.",
+  "commits": [
+    {
+      "commit": "97b73a20fbabcd193eb3dc1d722bcf4e0c32cd32",
+      "version": "2.2.0-rc66",
+      "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
+      "base": "40ed24b0465c68eae927422f406f64ff7ef148ac0c15cecc6c6edc36045511c6",
+      "tested": true
+    },
+    {
+      "commit": "e4eeb7fdb797b011ad5c3f3b1497497a00d3c268",
+      "version": "2.2.0-rc65",
+      "sha256": "40ed24b0465c68eae927422f406f64ff7ef148ac0c15cecc6c6edc36045511c6",
+      "base": "34cbc54fec73876b58a7b90d2ac557e19f8af9288ab8797bc6b216e260af74f9",
+      "tested": true
+    },
+    {
+      "commit": "be4e379e5e9421fed1cfe0a46f0ea78d7005739b",
+      "version": "2.2.0-rc64",
+      "sha256": "34cbc54fec73876b58a7b90d2ac557e19f8af9288ab8797bc6b216e260af74f9",
+      "base": "fbd830262e2ecf67742daf8bccc68a7a4e0e6a00440d67de7dfe2c654b256660",
+      "tested": true
+    },
+    {
+      "commit": "2424f37f82f49126fb6678420293c735611357b8",
+      "version": "2.2.0-rc63",
+      "sha256": "fbd830262e2ecf67742daf8bccc68a7a4e0e6a00440d67de7dfe2c654b256660",
+      "base": "48dcbd2f9a29bfbce74e5e89c77b9ec6c3d8ce68d905f7bdc1a63a9ed553d291",
+      "tested": true
+    },
+    {
+      "commit": "8b3335c1597d086c6daffa3cadc0a1a19c14f67d",
+      "version": "2.2.0-rc62",
+      "sha256": "48dcbd2f9a29bfbce74e5e89c77b9ec6c3d8ce68d905f7bdc1a63a9ed553d291",
+      "base": "baef09ad126c2e4d8f250abcd1e1b3ec3a007c07b5446856aa5ceddf32fbf2d7",
+      "tested": true
+    },
+    {
+      "commit": "68885cea5e1982f5b2c92ff926baef4e1e2cc304",
+      "version": "2.2.0-rc61",
+      "sha256": "baef09ad126c2e4d8f250abcd1e1b3ec3a007c07b5446856aa5ceddf32fbf2d7",
+      "base": "75d7aa9c4993eeca0702f1a0ce0021f652b9c1368d17358ed9f497534798c13d",
+      "tested": true
+    },
+    {
+      "commit": "884e3d7a790bb4669bccf71aa750da79128d4886",
+      "version": "2.2.0-rc60",
+      "sha256": "75d7aa9c4993eeca0702f1a0ce0021f652b9c1368d17358ed9f497534798c13d",
+      "base": "5ddc7b003dda537a3437c7ad7e19cfb43c311ec8fdde50575d938c8d98b7b936",
+      "tested": true
+    },
+    {
+      "commit": "b58800d05fbd2c4041c85e7f2fbf209a3acbead7",
+      "version": "2.2.0-rc59",
+      "sha256": "5ddc7b003dda537a3437c7ad7e19cfb43c311ec8fdde50575d938c8d98b7b936",
+      "base": "a5a7d2f7292bece247fb7b3c10349924e569a722d0f1c1d228a75fd7f4bce0e9",
+      "tested": true
+    },
+    {
+      "commit": "cd9d88fcfe50e5dd276e401aabdc62eeca5804da",
+      "version": "2.2.0-rc58",
+      "sha256": "a5a7d2f7292bece247fb7b3c10349924e569a722d0f1c1d228a75fd7f4bce0e9",
+      "base": "9a4561fcce74c3066c406e0e19cb2574dd74780982ef03a2a12e9d9dae1f78ea",
+      "tested": true
+    },
+    {
+      "commit": "dfb6ed255feab13c5d6255cc3016979dff4e559c",
+      "version": "2.2.0-rc57",
+      "sha256": "9a4561fcce74c3066c406e0e19cb2574dd74780982ef03a2a12e9d9dae1f78ea",
+      "base": "e4ac733ef2a3538813fb5e4a74cdb533b946fa2090e0f75810de2b9f10baa3ac",
+      "tested": true
+    },
+    {
+      "commit": "e922289cad309d800b213db0cd8293a2b12c2a33",
+      "version": "2.2.0-rc56",
+      "sha256": "e4ac733ef2a3538813fb5e4a74cdb533b946fa2090e0f75810de2b9f10baa3ac",
+      "base": "1ea5c70e58f48fb0a4c040f86f58639db7959f0ee2e146aab0c682edfd74aa03",
+      "tested": true
+    },
+    {
+      "commit": "07ba90fd3983d7199a7404ba6cd7afeff9c95431",
+      "version": "2.2.0-rc55",
+      "sha256": "1ea5c70e58f48fb0a4c040f86f58639db7959f0ee2e146aab0c682edfd74aa03",
+      "base": "3ee20ba2bd26ba71cc3747c7c34f2c05f4830407ca58813210d733f77a3d7d54",
+      "tested": true
+    },
+    {
+      "commit": "47058f4887217e85a28f08fde093af94e20f13d6",
+      "version": "2.2.0-rc54",
+      "sha256": "3ee20ba2bd26ba71cc3747c7c34f2c05f4830407ca58813210d733f77a3d7d54",
+      "base": "295f276df10c13816b3b707a06aa4e0b037383135bb6eeb8a5aa4046a582468e",
+      "tested": true
+    },
+    {
+      "commit": "bf4c7835c3d40e4be73ec17e565e6035ee878dd5",
+      "version": "2.2.0-rc53",
+      "sha256": "295f276df10c13816b3b707a06aa4e0b037383135bb6eeb8a5aa4046a582468e",
+      "base": "76d2828588195264234491976cc9a5b4cd9e35efa0ec849c6a37de2400342890",
+      "tested": true
+    },
+    {
+      "commit": "18da46f2c124384658ebdd1c4e35c97cfe255084",
+      "version": "2.2.0-rc52",
+      "sha256": "76d2828588195264234491976cc9a5b4cd9e35efa0ec849c6a37de2400342890",
+      "base": "dc8da6fb122d5556339b1c05ad3a78aa0ebc4f4c1ecccbbf1fb5207292f50353",
+      "tested": true
+    },
+    {
+      "commit": "ce088db1b6691921693de55a381b545b35faeea2",
+      "version": "2.2.0-rc51",
+      "sha256": "dc8da6fb122d5556339b1c05ad3a78aa0ebc4f4c1ecccbbf1fb5207292f50353",
+      "base": "1aca745d3746d15b7e555a6e73d051aa8142fab71fb7ccdebdcaa0d0bd0b9293",
+      "tested": true
+    },
+    {
+      "commit": "fe3b8303ec50002a9547b52b559df64f9f09ad8f",
+      "version": "2.2.0-rc50",
+      "sha256": "1aca745d3746d15b7e555a6e73d051aa8142fab71fb7ccdebdcaa0d0bd0b9293",
+      "base": "c78be152d1683c6ef44001d49cc571af8725aae392ac42f96f2b647723f65612",
+      "tested": true
+    },
+    {
+      "commit": "1646abeda194357729bdcc932b7e4262509a3bab",
+      "version": "2.2.0-rc49",
+      "sha256": "c78be152d1683c6ef44001d49cc571af8725aae392ac42f96f2b647723f65612",
+      "base": "59fc30d9660c4375415cc4e374da572b01905300e4c92702069fcea11259a71e",
+      "tested": true
+    },
+    {
+      "commit": "1728f917b2ea3ac86add0e0350c3b9be61388e65",
+      "version": "2.2.0-rc48",
+      "sha256": "59fc30d9660c4375415cc4e374da572b01905300e4c92702069fcea11259a71e",
+      "base": "391ad8468c9bb7e51a45db08fc313730f5b96fd136d249a7482966eeb4d2f251",
+      "tested": true
+    },
+    {
+      "commit": "3c83290d18e168c6dd57af873e18153efd6c5fc7",
+      "version": "2.2.0-rc47",
+      "sha256": "391ad8468c9bb7e51a45db08fc313730f5b96fd136d249a7482966eeb4d2f251",
+      "base": "f565807860e55ed8bdce335b6ea836418b78cf00430a34cca60b168018c6a8d4",
+      "tested": true
+    },
+    {
+      "commit": "28ca718b9410d1c2ba66b420c3b24a8b10ba9b05",
+      "version": "2.2.0-rc43",
+      "sha256": "f565807860e55ed8bdce335b6ea836418b78cf00430a34cca60b168018c6a8d4",
+      "base": "281acc97a600bb870c405bfa45126fbdfe7d477dff04ef52b83fcc484c22718c",
+      "tested": true
+    },
+    {
+      "commit": "b29b8d32ba97908057eb6844d3a5343cddc53e9e",
+      "version": "2.2.0-rc42",
+      "sha256": "281acc97a600bb870c405bfa45126fbdfe7d477dff04ef52b83fcc484c22718c",
+      "base": "718f366a5a9ec26396c4e8b00636085679130b50ee338c29ba4e3afb785845e8",
+      "tested": true
+    },
+    {
+      "commit": "9bc500af794fa0846f333d0fdfcd9178e5bfaab3",
+      "version": "2.2.0-rc41",
+      "sha256": "718f366a5a9ec26396c4e8b00636085679130b50ee338c29ba4e3afb785845e8",
+      "base": "7f69267f092adba263c934c58a6e9437c5314e83397dfc723b6b82c05f4d9f13",
+      "tested": true
+    },
+    {
+      "commit": "3b55eb7e4634108304cc943bbc2abab84e8a8a20",
+      "version": "2.2.0-rc40",
+      "sha256": "91b9d39ab2eec1ee746afc204f5494e10333d1f74f574d367699d1310a31eae1",
+      "base": "7f69267f092adba263c934c58a6e9437c5314e83397dfc723b6b82c05f4d9f13",
+      "tested": false
+    },
+    {
+      "commit": "a758019651043a0d573b859df269f59bc584e7aa",
+      "version": "2.2.0-rc39",
+      "sha256": "7f69267f092adba263c934c58a6e9437c5314e83397dfc723b6b82c05f4d9f13",
+      "base": "3f605f537ad088f1c46f889ca24cec7b3b5145bbb1c5652e94c5ba26a124df23",
+      "tested": false
+    },
+    {
+      "commit": "ec29926ca44fc4f270daa78bb566e170cdad44b5",
+      "version": "2.2.0-rc39",
+      "sha256": "10d70f62f1d1e6f763ce0a12a395dd388ef3bbae6e71fcca6f7984acb8af3f33",
+      "base": "3f605f537ad088f1c46f889ca24cec7b3b5145bbb1c5652e94c5ba26a124df23",
+      "tested": false
+    },
+    {
+      "commit": "e8d709b94bb23a38674c49584231392fa42ec585",
+      "version": "2.2.0-rc38",
+      "sha256": "3f605f537ad088f1c46f889ca24cec7b3b5145bbb1c5652e94c5ba26a124df23",
+      "base": "9ec11ae2678608478ed3c1197466c498e59e4546002266bf7460e73d992a91d3",
+      "tested": false
+    },
+    {
+      "commit": "1bb5aeadb14870bd693cefcd20fed9db699072fa",
+      "version": "2.2.0-rc37",
+      "sha256": "9ec11ae2678608478ed3c1197466c498e59e4546002266bf7460e73d992a91d3",
+      "base": "5246c20ef62a9c97d59ead41e11489b761eeb12ab53d48daeb60cd2679b421bb",
+      "tested": false
+    },
+    {
+      "commit": "902c94d59d70b0ecc5763a947aa376538bd41fed",
+      "version": "2.2.0-rc36",
+      "sha256": "5246c20ef62a9c97d59ead41e11489b761eeb12ab53d48daeb60cd2679b421bb",
+      "base": "0e33fe8ef17d1a096906a1c3900e7c7fe4df1c89b772c55bf9439eacd5e45d0e",
+      "tested": false
+    },
+    {
+      "commit": "ae461a29544c667234ce0069919f97f02ef6f7f1",
+      "version": "2.2.0-rc35",
+      "sha256": "cfd66154d6b56d8551441ef86d4ed4c38916ad0dbb46dd749193c3815cc846ef",
+      "base": "0e33fe8ef17d1a096906a1c3900e7c7fe4df1c89b772c55bf9439eacd5e45d0e",
+      "tested": false
+    },
+    {
+      "commit": "8c024072406866cbc75e3bf3b05dc6b73f2ba787",
+      "version": "2.2.0-rc34",
+      "sha256": "0e33fe8ef17d1a096906a1c3900e7c7fe4df1c89b772c55bf9439eacd5e45d0e",
+      "base": "b4c152cb557770b2210d22101385516cec996e4b37f454e48ac43c840798d4f6",
+      "tested": false
+    },
+    {
+      "commit": "576a17d5062c1f3424e8a7a6b2db7e70845040ad",
+      "version": "2.2.0-rc33",
+      "sha256": "b4c152cb557770b2210d22101385516cec996e4b37f454e48ac43c840798d4f6",
+      "base": "d45c0169e68038cf2ba6ba8f2368ffee999ed562b9a247a6a94215cccaa1a78b",
+      "tested": false
+    },
+    {
+      "commit": "9c2dfda1de57364d806b39428eebe58b33d904b4",
+      "version": "2.2.0-rc32",
+      "sha256": "d45c0169e68038cf2ba6ba8f2368ffee999ed562b9a247a6a94215cccaa1a78b",
+      "base": "9cea71fc63d1bba2fc564b1a81784aa0fffe441daa876aa32e14c61ddd61f6ac",
+      "tested": false
+    },
+    {
+      "commit": "908b3972b2ddb164054af6446de7021b00e1208b",
+      "version": "2.2.0-rc31",
+      "sha256": "9cea71fc63d1bba2fc564b1a81784aa0fffe441daa876aa32e14c61ddd61f6ac",
+      "base": "e07afd2c8cf69c1c854d5749fe1f66725c0c3a564af45b46cf2251b17066d3a2",
+      "tested": false
+    },
+    {
+      "commit": "39521459c67b1d60377a6b1286c56d119ce15804",
+      "version": "2.2.0-rc30",
+      "sha256": "e07afd2c8cf69c1c854d5749fe1f66725c0c3a564af45b46cf2251b17066d3a2",
+      "base": "4fe5d4e816fc861a3588749d5cf3ce0396289604a3a6f260a231229d3e46f1ba",
+      "tested": false
+    },
+    {
+      "commit": "10485a3e6b4a26c145646fcfb0d02f5def23e3c5",
+      "version": "2.2.0-rc29",
+      "sha256": "4fe5d4e816fc861a3588749d5cf3ce0396289604a3a6f260a231229d3e46f1ba",
+      "base": "6296acb3c6e1c48a2ee5a497d989df40ea51670070c6b420f9a9a82ff9ff5afa",
+      "tested": false
+    },
+    {
+      "commit": "3142cc39a3f1c986b0bfe85e9dc983ed8d3a51ca",
+      "version": "2.2.0-rc28",
+      "sha256": "6296acb3c6e1c48a2ee5a497d989df40ea51670070c6b420f9a9a82ff9ff5afa",
+      "base": "9112eb4c5e1bd5b926d77d29d13eb186aa33c0b07df15556f5e75787b2d47575",
+      "tested": false
+    },
+    {
+      "commit": "5b67e99dac981e2da3ce54d8bccd925abb0b15f2",
+      "version": "2.2.0-rc27",
+      "sha256": "9112eb4c5e1bd5b926d77d29d13eb186aa33c0b07df15556f5e75787b2d47575",
+      "base": "ae7055201e2449807cab89498fade2870b5b616ef0c3076590dbdad03fb82204",
+      "tested": false
+    },
+    {
+      "commit": "7e61b243a622211aba36a786fd270ca22afb0dcb",
+      "version": "2.2.0-rc26",
+      "sha256": "ae7055201e2449807cab89498fade2870b5b616ef0c3076590dbdad03fb82204",
+      "base": "2596563c6b4c826e57447e8601075d505e292397957e30b8921287c965de3e3a",
+      "tested": false
+    },
+    {
+      "commit": "e80c453ca3a1d3d621b19f79b192b36c71e80c06",
+      "version": "2.2.0-rc25",
+      "sha256": "2596563c6b4c826e57447e8601075d505e292397957e30b8921287c965de3e3a",
+      "base": "103c0d2b0aa90af23751a31bae34b25935490ba664e40dc40405354f01ce560f",
+      "tested": false
+    },
+    {
+      "commit": "4d85fda461fe952af534da33030a3266ff7d95bc",
+      "version": "2.2.0-rc24",
+      "sha256": "103c0d2b0aa90af23751a31bae34b25935490ba664e40dc40405354f01ce560f",
+      "base": "4b5ac922ab54025b8da5c8535a0dff2aadcfb8921c982d6906fda93b6140add6",
+      "tested": false
+    },
+    {
+      "commit": "4877c317a947bb7977bc1935687635a9db6fc79a",
+      "version": "2.2.0-rc23",
+      "sha256": "4b5ac922ab54025b8da5c8535a0dff2aadcfb8921c982d6906fda93b6140add6",
+      "base": "ff174f77e6cd31bb41532f94428d87bccf22f9af9960943d9956a9f24feda432",
+      "tested": false
+    },
+    {
+      "commit": "f7be5b561d4d0bd5e02d5e280b710195bc5ac159",
+      "version": "2.2.0-rc22",
+      "sha256": "ff174f77e6cd31bb41532f94428d87bccf22f9af9960943d9956a9f24feda432",
+      "base": "f290f4c12e3c0ebfb6463afd07ed6844f9329ca619f4515f8390f3046df3c6c0",
+      "tested": false
+    },
+    {
+      "commit": "86de0ae4b25a0b3727816e8b7ea8f864c860eceb",
+      "version": "2.2.0-rc21",
+      "sha256": "f290f4c12e3c0ebfb6463afd07ed6844f9329ca619f4515f8390f3046df3c6c0",
+      "base": "e3449f027b95d72f4bfedaa12317db374bfdaeb604fe0be13f91e62aeb9a5c9e",
+      "tested": false
+    },
+    {
+      "commit": "9bc17005c9d6a806673669eca0b793a79c5ff862",
+      "version": "2.2.0-rc20",
+      "sha256": "e3449f027b95d72f4bfedaa12317db374bfdaeb604fe0be13f91e62aeb9a5c9e",
+      "base": "bd5786215aade87b4c8c90af389be47dc77b71b660f38d04490970151689e81b",
+      "tested": false
+    },
+    {
+      "commit": "b0aeac2b1dc223340417d58575ee000416557a35",
+      "version": "2.2.0-rc19",
+      "sha256": "bd5786215aade87b4c8c90af389be47dc77b71b660f38d04490970151689e81b",
+      "base": "6f8e86a7c45b0fde40b541a91b433e2007cecdb5970a0ea79165aa14d0d63cfb",
+      "tested": false
+    },
+    {
+      "commit": "164f8fc1e15f3b9cae7c1229d4dc1d5facfa1e2b",
+      "version": "2.2.0-rc18",
+      "sha256": "6f8e86a7c45b0fde40b541a91b433e2007cecdb5970a0ea79165aa14d0d63cfb",
+      "base": "b05b4e736a07da040f931eb21e4d6ce495e08c4a0763d182ccc925dd0570593d",
+      "tested": false
+    },
+    {
+      "commit": "666063e5fdbaeff8c18b54ab6e49740c8c671c85",
+      "version": "2.2.0-rc17",
+      "sha256": "b05b4e736a07da040f931eb21e4d6ce495e08c4a0763d182ccc925dd0570593d",
+      "base": "312c0de5d2f9fe989e20b7961f1a80a05d4b12f956804c814fdf6a0de52568fd",
+      "tested": false
+    },
+    {
+      "commit": "efcee8e4cf4c8311dbdba0c4a7631afdcabb5833",
+      "version": "2.2.0-rc16",
+      "sha256": "312c0de5d2f9fe989e20b7961f1a80a05d4b12f956804c814fdf6a0de52568fd",
+      "base": "020adf5e50517f285f74784a53600d344637fc6a934efdf081e8a3b683a9fcbb",
+      "tested": false
+    },
+    {
+      "commit": "ddc614ca11c6b325493c7546bb843a78dd9b98f2",
+      "version": "2.2.0-rc15",
+      "sha256": "020adf5e50517f285f74784a53600d344637fc6a934efdf081e8a3b683a9fcbb",
+      "base": "09a1f483363195037d86f06032d831c2bed0679d065bcf5e06409e4d9585580d",
+      "tested": false
+    },
+    {
+      "commit": "d41a3f933a401e7e26d04c1460c43e97b91df1b4",
+      "version": "2.2.0-rc14",
+      "sha256": "09a1f483363195037d86f06032d831c2bed0679d065bcf5e06409e4d9585580d",
+      "base": "3652b079b8339e58eb9441d1c725bba2043686370146a25d8ace601e008fdcdd",
+      "tested": false
+    },
+    {
+      "commit": "f2d1ada86f64e6c4b441e07d98cbdcd01097fa73",
+      "version": "2.2.0-rc13",
+      "sha256": "3652b079b8339e58eb9441d1c725bba2043686370146a25d8ace601e008fdcdd",
+      "base": "ff86bd84ec1d036a2003a0d0327ba992d83b36bec2852f82465c0a7ff4b1fb2d",
+      "tested": false
+    },
+    {
+      "commit": "5e8f9c84aff9896256bf601bd5bdc6997720d1ad",
+      "version": "2.2.0-rc12",
+      "sha256": "ff86bd84ec1d036a2003a0d0327ba992d83b36bec2852f82465c0a7ff4b1fb2d",
+      "base": "78879232c1c7294b7f91af2992c454e271670096cd695b114d8f70ccf5c4596f",
+      "tested": false
+    },
+    {
+      "commit": "63fac21715427cbe9797fe51f7c5f9739dcfe246",
+      "version": "2.2.0-rc11",
+      "sha256": "78879232c1c7294b7f91af2992c454e271670096cd695b114d8f70ccf5c4596f",
+      "base": "2e5dbac50963ba97afe1b27f0d6e3176ef39a6d4641e04ab4a89f3bc7a2e6d90",
+      "tested": false
+    },
+    {
+      "commit": "58055533958380a2c60cecdadc022657a5310e6f",
+      "version": "2.2.0-rc10",
+      "sha256": "cec12ac99e3aed254f005ce753e916ee428c1deacba977c35e00f3ec6f71afd4",
+      "base": "2e5dbac50963ba97afe1b27f0d6e3176ef39a6d4641e04ab4a89f3bc7a2e6d90",
+      "tested": false
+    },
+    {
+      "commit": "f67549438004b586c9a9ac6d3b6ca7714f819bae",
+      "version": "2.2.0-rc9",
+      "sha256": "2e5dbac50963ba97afe1b27f0d6e3176ef39a6d4641e04ab4a89f3bc7a2e6d90",
+      "base": "b78c463e6932c70c69fafbfa8116d3067a1dbaa5ad0508f3e1079fd64f8f0908",
+      "tested": false
+    },
+    {
+      "commit": "963ffb46d95f8c64c6afe856346b1d3b073e736b",
+      "version": "2.2.0-rc8",
+      "sha256": "b78c463e6932c70c69fafbfa8116d3067a1dbaa5ad0508f3e1079fd64f8f0908",
+      "base": "3b393093bfdfc4d7012b82e045fdff61716b82cbcb0fc6c89af2bc56ba320aff",
+      "tested": false
+    },
+    {
+      "commit": "b94b05b5d64a29041ec1d44e18c3740c7faf7428",
+      "version": "2.2.0-rc7",
+      "sha256": "3b393093bfdfc4d7012b82e045fdff61716b82cbcb0fc6c89af2bc56ba320aff",
+      "base": "18982304b42fbc3d85327eb239a7f82e289c724554def904c450f1f3bde50d88",
+      "tested": false
+    },
+    {
+      "commit": "bf4d7921b84ead39e9fde568ba02da67bde7302d",
+      "version": "2.2.0-rc6",
+      "sha256": "18982304b42fbc3d85327eb239a7f82e289c724554def904c450f1f3bde50d88",
+      "base": "62108c5d1a1c1ba27d5352afbd32d6f1f32ed55c32342705455483f6ded984d5",
+      "tested": false
+    },
+    {
+      "commit": "6f3530bdae9537088323dc1a4c25227b44b55ddf",
+      "version": "2.2.0-rc5",
+      "sha256": "62108c5d1a1c1ba27d5352afbd32d6f1f32ed55c32342705455483f6ded984d5",
+      "base": "731c49beda0220712e19552772bd4481668d8b04182df951a6af0c1c95c4e90a",
+      "tested": false
+    },
+    {
+      "commit": "e5a89bc875bb796fd2cc3ca89f5897f5872cc62b",
+      "version": "2.2.0-rc4",
+      "sha256": "731c49beda0220712e19552772bd4481668d8b04182df951a6af0c1c95c4e90a",
+      "base": "dd2a807c1888d646c6a2a1b35645ba57f0f0d0087297cd43b7d0761955ab5441",
+      "tested": false
+    },
+    {
+      "commit": "6a6401e1ca5c24002c855d69bff1dc15efbfaf9b",
+      "version": "2.2.0-rc3",
+      "sha256": "dd2a807c1888d646c6a2a1b35645ba57f0f0d0087297cd43b7d0761955ab5441",
+      "base": "e6889388a163256bcf8632cac9e106e7de1d8c487d11afbbab9acd2cb02ff188",
+      "tested": false
+    }
+  ]
+}
