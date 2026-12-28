@@ -5,17 +5,21 @@
 <!-- CURRENT-STATE:BEGIN -->
 ## Current status — verified snapshot, 2026-12-28 (Central)
 
-- **Dashboard:** RC66, published manifest commit `97b73a20fbabcd193eb3dc1d722bcf4e0c32cd32`. Mac runtime verified; replay finished 2026-12-28 02:39:27 Central.
-- **Replay:** 15,111/15,111 scored; 0 failures, 0 warnings.
+- **Dashboard:** RC66, published manifest commit `97b73a20fbabcd193eb3dc1d722bcf4e0c32cd32`. Mac runtime verified; replay finished 2026-12-28 08:55:35 Central.
+- **Replay:** 15,199/15,199 scored; 0 failures, 0 warnings.
 - **Active ordinance scorer:** RC47 / decide07, provisional; 28 target and 2 other-dog reference groups.
-- **Acoustic learning:** 10,044/10,044 eligible unique recordings; 4,843 independent/proximity holds and 224 historical holds. unsupervised acoustic feature model; not activated.
+- **Acoustic learning:** 10,100/10,100 eligible unique recordings; 4,875 independent/proximity holds and 224 historical holds. unsupervised acoustic feature model; not activated.
 - **Research:** Research prototype 67 — source-only synthetic tests passed; real-data adapter/fit and prospective validation pending.
 - **Production release:** FROZEN — [mandatory gate](history/NEXT-PRODUCTION-RELEASE-GATE.md) takes precedence.
 
-Open issues: Complete class-by-class human-label reconciliation; Standalone AI without Apple/YAMNet normal production dependencies; Investigate excessive held recordings; Real-data temporal barking duration and identity validation; Verify live graph conservation.
+Open issues: Complete row-level human-label reconciliation (aggregate audit: one marker discrepancy, two missing import batches, four long-recording traces); Standalone AI without Apple/YAMNet normal production dependencies; Investigate excessive held recordings; Real-data temporal barking duration and identity validation; Verify live graph conservation; Review latest aggregate reconciliation ledger: history/DATASET-RECONCILIATION-2026-12-28.md.
 
 Snapshot source: [current-state.json](history/current-state.json). Verify live before reporting newer facts.
 <!-- CURRENT-STATE:END -->
+
+## Dataset reconciliation
+
+[December 28 aggregate audit and outstanding row-level gates](history/DATASET-RECONCILIATION-2026-12-28.md). The recording totals balance, but human-label reconciliation remains incomplete; no new model or production release authorized.
 
 ## Start here for every task
 

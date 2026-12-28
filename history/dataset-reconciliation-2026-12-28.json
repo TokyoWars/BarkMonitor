@@ -1,0 +1,420 @@
+{
+  "schema": 1,
+  "observed_job_finished_utc": "2026-12-28T14:55:35.634679+00:00",
+  "phase": "aggregate-first; incomplete row-level reconciliation",
+  "dashboard_sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
+  "inventory": {
+    "total": 15199,
+    "scored": 15199,
+    "failed": 0,
+    "warnings": 0,
+    "dispositions": {
+      "learned_unique_audio": 10100,
+      "independent_or_proximity_hold": 4875,
+      "historical_validation_hold": 224
+    },
+    "by_source": {
+      "original": {
+        "learned_unique_audio": 882,
+        "independent_or_proximity_hold": 605,
+        "historical_validation_hold": 16
+      },
+      "live": {
+        "learned_unique_audio": 5630,
+        "independent_or_proximity_hold": 1108,
+        "historical_validation_hold": 183
+      },
+      "audit": {
+        "independent_or_proximity_hold": 984,
+        "learned_unique_audio": 3116,
+        "historical_validation_hold": 25
+      },
+      "shadow": {
+        "independent_or_proximity_hold": 2178,
+        "learned_unique_audio": 472
+      }
+    },
+    "eligible": 10100,
+    "represented": 10100,
+    "feature_windows": 721878,
+    "artifact_sha256": "6f49898c58238098f4848f006ca76abdfa1424f132ba0e4c98d7619417b9b365",
+    "production_ready": false
+  },
+  "label_stores": {
+    "whole_current": 510,
+    "whole_history": 528,
+    "whole_superseded": 18,
+    "active": 394,
+    "short_raw": 226,
+    "short_known": 220,
+    "short_blind": 6,
+    "legacy_raw": 533,
+    "legacy_effective": 528,
+    "window": 982,
+    "marks": 1449,
+    "marker_source59": 1448
+  },
+  "whole_counts": {
+    "T": 182,
+    "O": 7,
+    "N": 313,
+    "U": 8
+  },
+  "marks_by_cohort": {
+    "development/wind": [
+      5,
+      5
+    ],
+    "development/leaves": [
+      114,
+      106
+    ],
+    "development/water": [
+      118,
+      112
+    ],
+    "development/aircraft": [
+      263,
+      251
+    ],
+    "development/unsure_dog": [
+      1,
+      1
+    ],
+    "development/other": [
+      75,
+      68
+    ],
+    "development/rooster": [
+      39,
+      38
+    ],
+    "development/birds": [
+      176,
+      142
+    ],
+    "development/vehicles": [
+      14,
+      14
+    ],
+    "development/target": [
+      269,
+      207
+    ],
+    "development/other_dog": [
+      28,
+      27
+    ],
+    "independent/leaves": [
+      43,
+      29
+    ],
+    "independent/rooster": [
+      21,
+      21
+    ],
+    "independent/birds": [
+      22,
+      19
+    ],
+    "independent/other": [
+      24,
+      22
+    ],
+    "independent/aircraft": [
+      74,
+      69
+    ],
+    "independent/water": [
+      1,
+      1
+    ],
+    "independent/target": [
+      120,
+      93
+    ],
+    "independent/machinery": [
+      17,
+      15
+    ],
+    "independent/other_dog": [
+      24,
+      20
+    ]
+  },
+  "marks_units": [
+    "saved marks",
+    "interval groups within class/cohort; do not sum as distinct audio"
+  ],
+  "short_counts": {
+    "focus37/T": [
+      5,
+      5,
+      5,
+      5,
+      0
+    ],
+    "focus37/N": [
+      5,
+      5,
+      5,
+      5,
+      0
+    ],
+    "other49/N": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "weak51/N": [
+      188,
+      188,
+      188,
+      188,
+      0
+    ],
+    "weak51/T": [
+      13,
+      13,
+      13,
+      13,
+      0
+    ],
+    "weak51/O": [
+      7,
+      7,
+      7,
+      7,
+      0
+    ],
+    "weak51/U": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ]
+  },
+  "active_counts": {
+    "active/N": [
+      180,
+      180,
+      180,
+      180,
+      0
+    ],
+    "active/T": [
+      210,
+      210,
+      210,
+      210,
+      0
+    ],
+    "active/U": [
+      3,
+      3,
+      3,
+      3,
+      0
+    ],
+    "active/O": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ]
+  },
+  "legacy_counts": {
+    "confirmed": [
+      191,
+      191,
+      0,
+      0,
+      191
+    ],
+    "false_positive": [
+      337,
+      337,
+      0,
+      0,
+      337
+    ]
+  },
+  "window_counts": {
+    "other": [
+      293,
+      178,
+      293,
+      256,
+      0
+    ],
+    "bark": [
+      666,
+      172,
+      666,
+      617,
+      0
+    ],
+    "unsure": [
+      23,
+      20,
+      23,
+      23,
+      0
+    ]
+  },
+  "count_units": [
+    "actions",
+    "recordings",
+    "excerpts",
+    "interval_groups",
+    "untimed"
+  ],
+  "other_dog": {
+    "files": 18,
+    "whole": 7,
+    "independent": 4,
+    "marks": 52,
+    "clips": 10,
+    "outside": 3,
+    "noise": 1,
+    "invalid": 0,
+    "reasons": 0,
+    "active": 1,
+    "quick": 9
+  },
+  "fit": {
+    "state": "compared",
+    "production_ready": false,
+    "total": 2771,
+    "dispositions": {
+      "whole": {
+        "unsure": 1,
+        "use_marks": 30,
+        "recheck_hold": 115,
+        "suggestion": 29,
+        "recent_hold": 3,
+        "used": 172
+      },
+      "dog_marks": {
+        "recheck_hold": 162,
+        "used": 126,
+        "shared_window": 4,
+        "no_window": 5
+      },
+      "active": {
+        "unsure": 3,
+        "export_hold": 25,
+        "recheck_hold": 11,
+        "used": 354,
+        "conflict": 1
+      },
+      "weak51": {
+        "recheck_hold": 16,
+        "export_hold": 10,
+        "unsure": 1,
+        "used": 181,
+        "conflict": 1
+      },
+      "windows": {
+        "unsure": 18,
+        "protected": 416,
+        "used": 515,
+        "shared_window": 26,
+        "conflict": 7
+      },
+      "legacy": {
+        "more_specific": 364,
+        "protected": 92,
+        "unmatched": 1,
+        "used": 71
+      },
+      "other49": {
+        "used": 1
+      },
+      "focus37": {
+        "used": 10
+      }
+    },
+    "used_by_class": {
+      "active/T": 174,
+      "windows/B": 360,
+      "active/N": 179,
+      "weak51/N": 164,
+      "windows/N": 155,
+      "other49/N": 1,
+      "legacy/N": 62,
+      "legacy/B": 9,
+      "active/O": 1,
+      "focus37/N": 5,
+      "dog_marks/T": 109,
+      "weak51/T": 13,
+      "weak51/O": 4,
+      "focus37/T": 5,
+      "whole/N": 170,
+      "whole/T": 2,
+      "dog_marks/O": 17
+    },
+    "windows": 5778,
+    "groups": {
+      "T": 183,
+      "N": 495
+    },
+    "missing_batches": 2,
+    "historical_validation_files": 32,
+    "long_recordings": {
+      "files": 3,
+      "protected_files": 2,
+      "verified": 1,
+      "disposition": {
+        "used": 11,
+        "protected": 49
+      },
+      "included": {
+        "B": 11
+      }
+    },
+    "latest40": {
+      "export_hold": 2,
+      "recheck_hold": 4,
+      "used": 33,
+      "conflict": 1
+    }
+  },
+  "source_audit": {
+    "sessions": {
+      "sessions": 28,
+      "read": 28,
+      "bad_rows": 0,
+      "recovered_headers": 0
+    },
+    "revisions": {
+      "classification": 2,
+      "notes": 16,
+      "latest_mismatch": 0,
+      "history_only": 0
+    },
+    "excerpts": {
+      "raw": 614,
+      "files": 614,
+      "unique": 614,
+      "conflicting": 0,
+      "cross_store_files": 0,
+      "groups": 614,
+      "legacy_unique": 982,
+      "legacy_exact": 0
+    }
+  },
+  "limitations": [
+    "Aggregate diagnostics only; no private row-level provenance or independent predictions exported",
+    "Original files and saved decision manifests have not been independently enumerated by this chat",
+    "Historical archive coverage not proven; two missing batches unresolved",
+    "One target marker difference between inventory53 and source59",
+    "Fit54 dispositions are historical research input units, not a global nonoverlapping recording count or production membership",
+    "Do not infer target identity from legacy bark, general positive acoustic windows, or mixed audio",
+    "No new production activation or evidence changes"
+  ]
+}

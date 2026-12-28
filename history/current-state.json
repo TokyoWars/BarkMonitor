@@ -10,16 +10,16 @@
   "runtime": {
     "verified": true,
     "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
-    "replay_finished_utc": "2026-12-28T08:39:27.446456+00:00",
-    "inventory": 15111,
-    "scored": 15111,
+    "replay_finished_utc": "2026-12-28T14:55:35.634679+00:00",
+    "inventory": 15199,
+    "scored": 15199,
     "failed": 0,
     "warnings": 0
   },
   "learning": {
-    "eligible": 10044,
-    "represented": 10044,
-    "independent_proximity": 4843,
+    "eligible": 10100,
+    "represented": 10100,
+    "independent_proximity": 4875,
     "historical": 224,
     "kind": "unsupervised acoustic feature model; not activated"
   },
@@ -49,10 +49,11 @@
     "gate": "history/NEXT-PRODUCTION-RELEASE-GATE.md"
   },
   "open_issues": [
-    "Complete class-by-class human-label reconciliation",
+    "Complete row-level human-label reconciliation (aggregate audit: one marker discrepancy, two missing import batches, four long-recording traces)",
     "Standalone AI without Apple/YAMNet normal production dependencies",
     "Investigate excessive held recordings",
     "Real-data temporal barking duration and identity validation",
-    "Verify live graph conservation"
+    "Verify live graph conservation",
+    "Review latest aggregate reconciliation ledger: history/DATASET-RECONCILIATION-2026-12-28.md"
   ]
 }
