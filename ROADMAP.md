@@ -1,4 +1,4 @@
-# BarkMonitor v1
+# BarkMonitor roadmap — historical v1 acceptance criteria
 
 ## Release acceptance criteria
 - One unified dashboard and continuous local recording review.
@@ -13,5 +13,6 @@
 - Keep AI estimates separate from human-confirmed observations; candidate episode spans are not verified barking duration.
 - Preserve the existing recorder during management and dashboard updates wherever possible.
 
-## Current status
-The current production installation remains unchanged. Automatic review and printable daily summaries have development implementations but have not been deployed. Repository-backed updates, persistent tunnel startup, unified dashboard integration, and full evidence export require implementation and acceptance testing. This document is not a release or deployment authorization.
+## Current status and roadmap
+
+The original v1 acceptance criteria above are historical requirements, not a statement of current deployment. For the authoritative dated operational snapshot, verified release, active model, open issues and next-production-release freeze, consult [DEVELOPMENT.md on development-history](https://github.com/TokyoWars/BarkMonitor/blob/development-history/DEVELOPMENT.md) and the [mandatory next-release gate](https://github.com/TokyoWars/BarkMonitor/blob/development-history/history/NEXT-PRODUCTION-RELEASE-GATE.md). Do not infer current functionality from old source snapshots or historical plans.
