@@ -91,3 +91,41 @@ jobs:
                   rows.append(dict(commit=c,unrecognized=True))
           print('AUDIT_MANIFEST_HISTORY '+json.dumps(rows))
           PY
+
+      - name: Recover exact older dashboard source wherever Git history provides its verified base
+        run: |
+          python - <<'PY'
+          import hashlib, json, subprocess, pathlib, sys
+          sys.path.insert(0,'tools')
+          from reconstruct_dashboard import reconstruct,delta_apply
+          root=pathlib.Path.cwd()
+          ledger=json.loads((root/'history/release-index.json').read_text())
+          def git(*args):return subprocess.check_output(['git',*args])
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          path='releases/dashboard-release.json';ref='refs/remotes/origin/dashboard-releases'
+          commits=git('log','--format=%H','--reverse',ref,'--',path).decode().splitlines()
+          releases={c:json.loads(git('show',c+':'+path)) for c in commits}
+          targets={p['manifest']['sha256'] for p in releases.values()}|{p['base_sha256'] for p in releases.values()}
+          known={};origin={}
+          for v,e in ledger['versions'].items():
+              raw=reconstruct(root,v,ledger);h=sha(raw);known[h]=raw;origin[h]='canonical indexed RC'+v
+          # Look at all reachable blob objects, not just current branch paths.
+          # Read blobs only, never execute historical source. Limit each read.
+          objects=git('rev-list','--objects','--all').decode().splitlines()
+          candidates=[row.split(' ',1)[0] for row in objects]
+          result=subprocess.run(['git','cat-file','--batch-check=%(objectname) %(objecttype) %(objectsize)'],input='\n'.join(candidates)+'\n',text=True,capture_output=True,check=True).stdout.splitlines()
+          paths={row.split(' ',1)[0]:row.split(' ',1)[1] if ' ' in row else '' for row in objects}
+          for row in result:
+              oid,typ,size=row.split()
+              if typ!='blob' or int(size)>32*1024*1024:continue
+              raw=git('cat-file','blob',oid);h=sha(raw)
+              if h in targets and h not in known:known[h]=raw;origin[h]='git blob '+oid+' '+paths.get(oid,'')
+          out=[]
+          for c,p in releases.items():
+              m=p['manifest'];h=m['sha256'];base=p['base_sha256']
+              if h not in known and base in known:
+                  try:known[h]=delta_apply(known[base],p);origin[h]='exact Git manifest delta'
+                  except Exception as e:origin[h]='delta verification failed: '+type(e).__name__
+              out.append(dict(version=m['version'],sha256=h,commit=c,verified=h in known,source=origin.get(h),missing_base=None if h in known else base))
+          print('AUDIT_RECOVERY '+json.dumps(out))
+          PY
