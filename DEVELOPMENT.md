@@ -9,10 +9,10 @@
 - **Replay:** 15,199/15,199 scored; 0 failures, 0 warnings.
 - **Active ordinance scorer:** RC47 / decide07, provisional; 28 target and 2 other-dog reference groups.
 - **Acoustic learning:** 10,100/10,100 eligible unique recordings; 4,875 independent/proximity holds and 224 historical holds. unsupervised acoustic feature model; not activated.
-- **Research:** Research prototype 67 — source-only synthetic tests passed; real-data adapter/fit and prospective validation pending.
+- **Research:** Research prototype 67 — actual RC66 schema/feature adapter implemented, 17 source-bound synthetic checks passed in CI; real private row reconciliation, weak-bag fit bridge and prospective validation pending.
 - **Production release:** FROZEN — [mandatory gate](history/NEXT-PRODUCTION-RELEASE-GATE.md) takes precedence.
 
-Open issues: Complete row-level human-label reconciliation (aggregate audit: one marker discrepancy, two missing import batches, four long-recording traces); Standalone AI without Apple/YAMNet normal production dependencies; Investigate excessive held recordings; Real-data temporal barking duration and identity validation; Verify live graph conservation; Review latest aggregate reconciliation ledger: history/DATASET-RECONCILIATION-2026-12-28.md.
+Open issues: CRITICAL: confirmed RC62–RC66 mutable protection-span closure; visible ordinance totals and fit54 membership untrusted until corrected private replay/audit (capture intact); Complete actual row-level human-label reconciliation; one exact-marker scope discrepancy, quick O recheck scope, two missing import batches and four long-recording traces; Source-bound Research 67 audit/feature adapter not run on Mac; connector lacks authorized complete private audit/fit pathway; Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies; Audit direct vs connected holds, preserve historical cohorts; real prospective identity/environment/duration and capture safety; Verify corrected live graph and incident contributor conservation.
 
 Snapshot source: [current-state.json](history/current-state.json). Verify live before reporting newer facts.
 <!-- CURRENT-STATE:END -->
