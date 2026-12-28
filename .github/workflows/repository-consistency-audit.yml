@@ -43,3 +43,35 @@ jobs:
               print('AUDIT_DOC '+json.dumps(dict(path=path,sha=sha,refs=refs,lines=len(raw.splitlines()),matches=matches),ensure_ascii=True))
           print('AUDIT_SUMMARY '+json.dumps(dict(refs=len(refs_data),distinct_document_blobs=len(docs))))
           PY
+
+      - name: Read all tracked source blobs and verify Git object integrity
+        shell: bash
+        run: |
+          git fsck --full --no-dangling
+          python - <<'PY'
+          import ast, json, subprocess, pathlib, tempfile, collections
+          def git(*args):return subprocess.check_output(['git',*args])
+          refs=[r for r in git('for-each-ref','--format=%(refname:short)','refs/remotes/origin').decode().splitlines() if r!='origin/HEAD']
+          blobs={};entries=0
+          for ref in refs:
+              for row in git('ls-tree','-r',ref).decode().splitlines():
+                  left,path=row.split('\t',1);_,typ,sha=left.split(' ')
+                  if typ!='blob':continue
+                  entries+=1;blobs.setdefault(sha,[]).append((ref,path))
+          counts=collections.Counter();failures=[]
+          with tempfile.TemporaryDirectory() as tmp:
+              for sha,locations in blobs.items():
+                  raw=git('cat-file','blob',sha)
+                  path=locations[0][1];ext=pathlib.PurePosixPath(path).suffix.lower()
+                  counts[ext or '(none)']+=1
+                  try:
+                      if ext=='.py':ast.parse(raw,filename=path)
+                      elif ext=='.json':json.loads(raw)
+                      elif ext=='.js':
+                          f=pathlib.Path(tmp)/'check.js';f.write_bytes(raw)
+                          p=subprocess.run(['node','--check',str(f)],capture_output=True)
+                          if p.returncode:raise ValueError('node syntax check failed')
+                  except (SyntaxError,ValueError,UnicodeError) as e:
+                      failures.append({'sha':sha,'path':path,'ref':locations[0][0],'kind':type(e).__name__})
+          print('AUDIT_SOURCE '+json.dumps(dict(branches=len(refs),tracked_entries=entries,unique_blobs=len(blobs),by_suffix=counts,syntax_findings=failures),ensure_ascii=True))
+          PY
