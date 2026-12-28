@@ -191,7 +191,7 @@
       "production_commit": "e4eeb7fdb797b011ad5c3f3b1497497a00d3c268",
       "sha256": "40ed24b0465c68eae927422f406f64ff7ef148ac0c15cecc6c6edc36045511c6",
       "source_bundle": "regression/rc65-corpus-source.json",
-      "status": "published; research-only, awaiting Mac runtime fingerprint and completed learning replay",
+      "status": "published; actual Mac runtime verified and 15026/15026 completed replay Dec 27 20:22:48 Central; 9985/9985 eligible unique recordings learned, 717244 feature windows, 4817 independent/proximity and 224 historical validation holds; research-only, no promotion",
       "ci_commit": "8d5b07068a80316fcc51eb291fa4d23bb0e58906"
     },
     "66": {
@@ -202,7 +202,7 @@
       "production_commit": null,
       "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
       "source_bundle": "regression/rc66-overhaul-source.json",
-      "status": "full inherited tests, exact delta, isolation and real Chromium desktop/mobile passed; NOT published; awaiting verified RC65 Mac runtime and fresh completed learning replay"
+      "status": "CI-passed tested exact UI-only successor; RC65 live replay and corpus-fit prerequisite verified; eligible for production manifest publication, actual RC66 runtime/replay pending"
     }
   },
   "revisions": {
