@@ -1,0 +1,177 @@
+name: RC65 all-eligible corpus research validation
+on:
+  push:
+    branches: [rc65-corpus-learning]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unpack source-only test fixture
+        run: |
+          cat regression/bundle.part* > /tmp/rc62-regression-source.tar.xz
+          echo 'b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  /tmp/rc62-regression-source.tar.xz' | sha256sum -c -
+          mkdir fixture
+          tar -xJf /tmp/rc62-regression-source.tar.xz -C fixture
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy==1.26.4 scipy==1.13.1 playwright
+          python -m playwright install chromium
+      - name: Install exact RC62 in isolated fixture only
+        working-directory: fixture
+        run: python ../regression/prepare_candidate.py
+      - name: Build and independently verify exact RC63 target-AI graph candidate
+        working-directory: fixture
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          p=pathlib.Path('rc63');p.mkdir()
+          for name, content in json.loads(pathlib.Path('../regression/rc63-source.json').read_text()).items():
+              assert pathlib.Path(name).name==name
+              (p/name).write_bytes(content.encode())
+          shutil.copyfile('dashboard.py',p/'dashboard-rc62-draft.py')
+          shutil.copyfile('release.json',p/'rc62-unpublished-release.json')
+          shutil.copyfile('dashboard.py','rc62.py')
+          PY
+          python rc63/build_ordinance63_dashboard.py
+          echo 'fbd830262e2ecf67742daf8bccc68a7a4e0e6a00440d67de7dfe2c654b256660  rc63/dashboard-rc63-draft.py' | sha256sum -c -
+          cp rc63/rc63-unpublished-release.json /tmp/expected-rc63.json
+          python rc63/build_ordinance63_delta.py
+          cmp rc63/rc63-unpublished-release.json /tmp/expected-rc63.json
+          cp rc63/dashboard-rc63-draft.py dashboard.py
+          cp rc63/rc63-unpublished-release.json release.json
+          python - <<'PY'
+          import ast,pathlib
+          p=pathlib.Path('dashboard.py')
+          t=ast.parse(p.read_text());w=next(n.value.value for n in t.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='RC33_CODE')
+          pathlib.Path('temporal.py').write_text(w)
+          f=pathlib.Path('test_rc61.py');s=f.read_text().replace('import dashboard as d,rc61 as rc60','import dashboard as d,rc62 as rc60').replace("(P/'rc61.py')","(P/'rc62.py')").replace("'2.2.0-rc62'","'2.2.0-rc63'").replace("self.assertNotIn('2.2.0-rc61',page)","self.assertNotIn('2.2.0-rc62',page)")
+          f.write_text(s)
+          PY
+
+      - name: Build exact RC64 and enforce model provenance and graph reconciliation
+        working-directory: fixture
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          p=pathlib.Path('rc64');p.mkdir()
+          for name, content in json.loads(pathlib.Path('../regression/rc64-source.json').read_text()).items():
+              assert pathlib.Path(name).name==name
+              (p/name).write_bytes(content.encode())
+          shutil.copyfile('dashboard.py',p/'dashboard-rc63-draft.py')
+          shutil.copyfile('release.json',p/'rc63-unpublished-release.json')
+          shutil.copyfile('dashboard.py','rc63.py')
+          PY
+          python rc64/build_ordinance64_dashboard.py
+          echo '34cbc54fec73876b58a7b90d2ac557e19f8af9288ab8797bc6b216e260af74f9  rc64/dashboard-rc64-draft.py' | sha256sum -c -
+          cp rc64/rc64-unpublished-release.json /tmp/expected-rc64.json
+          python rc64/build_ordinance64_delta.py
+          cmp rc64/rc64-unpublished-release.json /tmp/expected-rc64.json
+          cp rc64/dashboard-rc64-draft.py dashboard.py
+          cp rc64/rc64-unpublished-release.json release.json
+          python - <<'PY'
+          import ast,pathlib
+          t=ast.parse(pathlib.Path('dashboard.py').read_text())
+          w=next(n.value.value for n in t.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='RC33_CODE')
+          pathlib.Path('temporal.py').write_text(w)
+          f=pathlib.Path('test_rc61.py');s=f.read_text().replace('import dashboard as d,rc62 as rc60','import dashboard as d,rc63 as rc60').replace("(P/'rc62.py')","(P/'rc63.py')").replace("'2.2.0-rc63'","'2.2.0-rc64'").replace("self.assertNotIn('2.2.0-rc62',page)","self.assertNotIn('2.2.0-rc63',page)")
+          f.write_text(s)
+          PY
+
+      - name: Build exact research-only successor and verify active scoring isolation
+        working-directory: fixture
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          p=pathlib.Path('rc65');p.mkdir()
+          for name, content in json.loads(pathlib.Path('../regression/rc65-corpus-source.json').read_text()).items():
+              assert pathlib.Path(name).name==name
+              (p/name).write_bytes(content.encode())
+          shutil.copyfile('dashboard.py',p/'dashboard-rc64-draft.py')
+          shutil.copyfile('release.json',p/'rc64-unpublished-release.json')
+          shutil.copyfile('dashboard.py','rc64.py')
+          shutil.copyfile('rc64/ordinance64_metrics.py',p/'ordinance64_metrics.py')
+          PY
+          python rc65/build_target65_research.py
+          echo '40ed24b0465c68eae927422f406f64ff7ef148ac0c15cecc6c6edc36045511c6  rc65/dashboard-rc65-research-draft.py' | sha256sum -c -
+          cp rc65/rc65-research-unpublished-release.json /tmp/expected-rc65.json
+          python rc65/build_target65_delta.py
+          cmp rc65/rc65-research-unpublished-release.json /tmp/expected-rc65.json
+          cp rc65/dashboard-rc65-research-draft.py dashboard.py
+          cp rc65/rc65-research-unpublished-release.json release.json
+          python - <<'PY'
+          import ast,pathlib
+          t=ast.parse(pathlib.Path('dashboard.py').read_text())
+          w=next(n.value.value for n in t.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='RC33_CODE')
+          pathlib.Path('temporal.py').write_text(w)
+          f=pathlib.Path('test_rc61.py');s=f.read_text().replace('import dashboard as d,rc63 as rc60','import dashboard as d,rc64 as rc60').replace("(P/'rc63.py')","(P/'rc64.py')").replace("'2.2.0-rc64'","'2.2.0-rc65'").replace("self.assertNotIn('2.2.0-rc63',page)","self.assertNotIn('2.2.0-rc64',page)")
+          f.write_text(s)
+          PY
+      - name: Full retained regressions, reference fit safety and promotion gate
+        working-directory: fixture
+        run: |
+          python -m unittest discover -v
+          node --test test*.js
+          node --test development/work/test_rc61_menu.js
+          python -m unittest discover -s rc65 -p 'test_target65*.py' -v
+          python -m unittest discover -s rc65 -p 'test_release_promotion_gate.py' -v
+          python -m unittest discover -s rc65 -p 'test_corpus65*.py' -v
+      - name: Real Chromium retained hourly data, provenance and research-only report
+        working-directory: fixture
+        run: |
+          python development/work/make_browser_fixture61.py
+          python ../regression/browser_test.py
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright, expect
+          p=Path('development/work/browser-fixture62.html')
+          html=p.read_text()
+          hook="""<script>
+          const orig64=window.fetch;
+          window.fetch=async (url,opts={})=>{
+            const r=await orig64(url,opts);
+            if(new URL(url,'https://fixture.invalid').pathname!='/api/ordinance62')return r;
+            const d=await r.json(), scale=48000, end=Date.parse('2026-12-27T18:00:00Z')*48, hour=3600*scale;
+            const rows=Array.from({length:24},(_,i)=>({start:end-(24-i)*hour,end:end-(23-i)*hour,positive:30*scale}));
+            const row={start:end-hour,end,positive:720*scale,peak_at:end};
+            d.metrics={as_of:end,continuous_24h:{span:600*scale},continuous_max:{span:700*scale},rolling_now:720*scale,rolling_max:{positive:720*scale,peak_at:end},hourly_positive:rows,hourly:[row],history:[row,row]};
+            d.model_provenance={scoring_method:'RC47 / decide07',reference_cutoff_utc:'2026-12-22T15:00:00Z',reference_groups:{T:5,O:2},reference_sha256:'a'.repeat(64)};
+            d.research_candidate={state:'retrospective_candidate_fitted',production_ready:false,reference_groups:{T:6,O:3}};d.learning_coverage={represented_recordings:3,eligible_verified_recordings:3,unique_audio_learned:2,inventory:4};\n            return new Response(JSON.stringify(d),{status:200,headers:{'Content-Type':'application/json'}});
+          };
+          </script>"""
+          p.write_text(html.replace('</head>',hook+'</head>',1))
+          with sync_playwright() as pw:
+              b=pw.chromium.launch()
+              page=b.new_page()
+              page.goto(p.resolve().as_uri())
+              expect(page.locator('#ord63Rolling')).to_have_text('00:12:00',timeout=10000)
+              expect(page.locator('#ord64Model')).to_contain_text('RC47 / decide07')
+              expect(page.locator('#target65Research')).to_contain_text('retrospective_candidate_fitted')
+              expect(page.locator('#corpus65Coverage')).to_contain_text('3 / 3 eligible recordings represented')
+              expect(page.locator('#ord64Model')).to_contain_text('5 target, 2 other dog')
+              expect(page.locator('#ord63Graph')).to_contain_text('Total 00:12:00')
+              expect(page.locator('#ord63Graph > div > div')).to_have_count(24)
+              page.locator('#ord63Period').select_option('history')
+              expect(page.locator('#ord63Graph > div > div')).to_have_count(3)
+              page.locator('#ord63Period').select_option('positive')
+              expect(page.locator('#ord63Graph > div > div')).to_have_count(24)
+              page.locator('#graphPeriod').select_option('rolling')
+              expect(page.locator('#viewAccumulated')).to_be_hidden()
+              expect(page.locator('#viewRolling')).to_contain_text('Legacy Apple/YAMNet')
+              page.locator('#ord63GraphLink').click()
+              expect(page.locator('#viewAccumulated')).to_be_visible()
+              b.close()
+          PY
