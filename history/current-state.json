@@ -3,9 +3,11 @@
   "snapshot_date": "2026-12-28",
   "timezone": "America/Chicago",
   "production": {
-    "version": 66,
-    "manifest_commit": "97b73a20fbabcd193eb3dc1d722bcf4e0c32cd32",
-    "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9"
+    "version": 67,
+    "manifest_commit": "e63766593830cfab2fda1f1a1dbf192542c37411",
+    "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
+    "purpose": "maintenance-only; actual Mac install not yet verified",
+    "previous_version": 66
   },
   "runtime": {
     "verified": true,
@@ -18,7 +20,8 @@
     "checked_utc": "2026-12-28T15:50:13.849Z",
     "replay_digest": "e9a940c46cd3f00892fa6b113159676e3f176d1cac96bac54af4fb24a73a2681",
     "replay_partition_verified": false,
-    "reported_sealed": 1284
+    "reported_sealed": 1284,
+    "note": "RC66 last independently verified; RC67 manifest published, remote selection still RC66 at first check. Do not infer runtime version from staged status."
   },
   "learning": {
     "eligible": 10100,
@@ -56,12 +59,13 @@
   },
   "release_freeze": {
     "active": true,
-    "gate": "history/NEXT-PRODUCTION-RELEASE-GATE.md"
+    "gate": "history/NEXT-PRODUCTION-RELEASE-GATE.md",
+    "maintenance_exception": "RC67 maintenance-only audit; no new AI/scoring/dashboard functionality beyond fixed approved audit and diagnostic readback"
   },
   "open_issues": [
     "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; visible ordinance totals and fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Complete actual row-level human-label reconciliation; one exact-marker scope discrepancy, quick O recheck scope, two missing import batches and four long-recording traces",
-    "Source-bound Research 67 audit/feature adapter not run on Mac; connector lacks authorized complete private audit/fit pathway",
+    "RC67 maintenance code tested/published; actual Mac installation, fixed local audit and aggregate diagnostic result still unverified; Research 67 feature preparation/model fit remain blocked.",
     "Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies",
     "Audit direct vs connected holds, preserve historical cohorts; real prospective identity/environment/duration and capture safety",
     "Verify corrected live graph and incident contributor conservation"
@@ -77,5 +81,19 @@
     "sample_discontinuities": 0,
     "hold": true,
     "apple_parallel_capture_present": true
+  },
+  "maintenance": {
+    "version": 67,
+    "source_commit": "fd38179fa87ccd0ce52f12e87c9a8ba283327666",
+    "ci_run": 52346976179,
+    "ci": "success",
+    "local_tests": 10,
+    "published": true,
+    "mac_selected_version_at_check": 66,
+    "mac_install_verified": false,
+    "audit_completed": false,
+    "aggregate_readback_verified": false,
+    "next": "Wait for existing updater, verify RC67 runtime, use trusted local AI Management approval for fixed dataset audit and connector reload, then verify aggregate readback independently",
+    "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md"
   }
 }
