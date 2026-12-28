@@ -46,12 +46,16 @@ def reconstruct(repo,version,ledger,bundle=None):
     return result
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--repo',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parent.parent);p.add_argument('--version',default='64');p.add_argument('--output',type=pathlib.Path);p.add_argument('--verify-all',action='store_true');p.add_argument('--bundle',type=pathlib.Path,help='optional exact source-only fixture for local testing');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--repo',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parent.parent);p.add_argument('--version',help='exact version or revision; defaults to latest indexed published release');p.add_argument('--output',type=pathlib.Path);p.add_argument('--verify-all',action='store_true');p.add_argument('--bundle',type=pathlib.Path,help='optional exact source-only fixture for local testing');a=p.parse_args()
     ledger=json.loads((a.repo/'history/release-index.json').read_text(encoding='utf-8'))
     if a.verify_all:
         for v,e in list(sorted(ledger['versions'].items(),key=lambda pair:int(pair[0])))+list(sorted(ledger.get('revisions',{}).items())):
             data=reconstruct(a.repo,v,ledger,a.bundle);print('RC'+v,sha(data),e['status'])
         return
+    if a.version is None:
+        published=[v for v,e in ledger['versions'].items() if e.get('production_commit')]
+        if not published:raise ValueError('No indexed published release; specify --version explicitly')
+        a.version=max(published,key=int)
     data=reconstruct(a.repo,a.version,ledger,a.bundle)
     if a.output:
         a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(data)
