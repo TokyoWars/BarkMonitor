@@ -10,11 +10,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Reconstruct and verify every indexed source without outside attachments
         run: python tools/reconstruct_dashboard.py --verify-all
+      - name: Check current state, release manifest, documentation and tested HEAD
+        run: python tools/verify_continuity.py
       - name: Verify release ledger completeness
         run: |
           python - <<'PY'
@@ -25,7 +29,7 @@ jobs:
               assert len(e['sha256'])==64 and e['status']
               if 'source_bundle' in e: assert pathlib.Path(e['source_bundle']).is_file()
               if int(v)>=62 and e.get('production_commit'): assert e['ci_run']
-          for f in ['DEVELOPMENT.md','history/RELEASE-HISTORY.md','history/RELEASE-RECORD-TEMPLATE.md','BarkMonitor-Release-Gates.md']:
+          for f in ['DEVELOPMENT.md','history/RELEASE-HISTORY.md','history/RELEASE-RECORD-TEMPLATE.md','BarkMonitor-Release-Gates.md','history/current-state.json','history/NEXT-PRODUCTION-RELEASE-GATE.md','history/BRANCH-REGISTER.md']:
               assert pathlib.Path(f).is_file()
           print(len(versions),'exact dashboard source records')
           PY
