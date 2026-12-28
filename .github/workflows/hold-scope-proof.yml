@@ -1,0 +1,26 @@
+name: Protected span closure regression proof (no release)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'regression/hold-scope/**'
+      - '.github/workflows/hold-scope-proof.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruct exact RC61 RC62 RC66
+        run: |
+          for v in 61 62 66; do python tools/reconstruct_dashboard.py --version "$v" --output "recovered/dashboard$v.py"; done
+      - name: Reproduce protection scope bug and check offline correction
+        run: |
+          mkdir hold-audit
+          cp regression/hold-scope/check_hold_scope.py hold-audit/
+          python hold-audit/check_hold_scope.py
