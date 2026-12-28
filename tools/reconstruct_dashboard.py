@@ -3,7 +3,7 @@
 This writes source to a requested output path; it never installs, deploys or
 touches the live recorder. Research candidates remain explicitly non-production.
 """
-import argparse,base64,hashlib,io,json,pathlib,struct,tarfile,zlib
+import argparse,base64,hashlib,io,json,pathlib,struct,tarfile,zlib,subprocess
 
 FIXTURE_SHA='b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440'
 def sha(x):return hashlib.sha256(x).hexdigest()
@@ -33,7 +33,13 @@ def load_fixture(repo,bundle=None):
 
 def reconstruct(repo,version,ledger,bundle=None):
     version=str(version);entry=ledger['versions'].get(version) or ledger.get('revisions',{})[version]
-    if 'archive_member' in entry:
+    if 'git_blob' in entry:
+        result=subprocess.check_output(['git','-C',str(repo),'cat-file','blob',entry['git_blob']])
+    elif 'git_manifest_commit' in entry:
+        base=reconstruct(repo,entry['base_version'],ledger,bundle)
+        package=json.loads(subprocess.check_output(['git','-C',str(repo),'show',entry['git_manifest_commit']+':releases/dashboard-release.json']))
+        result=delta_apply(base,package)
+    elif 'archive_member' in entry:
         with load_fixture(repo,bundle) as t:
             m=t.getmember(entry['archive_member'])
             if not m.isfile():raise ValueError('Invalid archive member')
