@@ -186,6 +186,18 @@
     },
     "65": {
       "base_version": "64",
+      "ci_run": null,
+      "manifest_key": "rc65-research-unpublished-release.json",
+      "production_commit": null,
+      "sha256": "40ed24b0465c68eae927422f406f64ff7ef148ac0c15cecc6c6edc36045511c6",
+      "source_bundle": "regression/rc65-corpus-source.json",
+      "status": "revised research-only candidate; CI pending; NOT published or promoted",
+      "ci_commit": "8d5b07068a80316fcc51eb291fa4d23bb0e58906"
+    }
+  },
+  "revisions": {
+    "65-initial": {
+      "base_version": "64",
       "ci_run": 52201448037,
       "manifest_key": "rc65-research-unpublished-release.json",
       "production_commit": null,
