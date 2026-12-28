@@ -2,6 +2,166 @@
   "fixture_sha256": "b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440",
   "schema": 1,
   "versions": {
+    "7": {
+      "sha256": "3b393093bfdfc4d7012b82e045fdff61716b82cbcb0fc6c89af2bc56ba320aff",
+      "production_commit": "b94b05b5d64a29041ec1d44e18c3740c7faf7428",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "c75cbe90e096d193aed3f7724811a046aa440506",
+      "git_source_path": "source/dashboard/2.2.0-rc7/dashboard.py"
+    },
+    "8": {
+      "sha256": "b78c463e6932c70c69fafbfa8116d3067a1dbaa5ad0508f3e1079fd64f8f0908",
+      "production_commit": "963ffb46d95f8c64c6afe856346b1d3b073e736b",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "c578fe153a60d1d258f90cb1d9f40c38bdf23d77",
+      "git_source_path": "source/dashboard/2.2.0-rc8/dashboard.py"
+    },
+    "9": {
+      "sha256": "2e5dbac50963ba97afe1b27f0d6e3176ef39a6d4641e04ab4a89f3bc7a2e6d90",
+      "production_commit": "f67549438004b586c9a9ac6d3b6ca7714f819bae",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "c98c8f197ac1e5e56f2a9d53ab69b30eb286c19a",
+      "git_source_path": "source/dashboard/2.2.0-rc9/dashboard.py"
+    },
+    "10": {
+      "sha256": "cec12ac99e3aed254f005ce753e916ee428c1deacba977c35e00f3ec6f71afd4",
+      "production_commit": "58055533958380a2c60cecdadc022657a5310e6f",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "0f23521343da19b963ea8f82f3adbfc2f1b4764d",
+      "git_source_path": "source/dashboard/2.2.0-rc10/dashboard.py"
+    },
+    "11": {
+      "sha256": "78879232c1c7294b7f91af2992c454e271670096cd695b114d8f70ccf5c4596f",
+      "production_commit": "63fac21715427cbe9797fe51f7c5f9739dcfe246",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "7bf7a876e65586c06c782d49af5219b5520cd08f",
+      "git_source_path": "source/dashboard/2.2.0-rc11/dashboard.py"
+    },
+    "12": {
+      "sha256": "ff86bd84ec1d036a2003a0d0327ba992d83b36bec2852f82465c0a7ff4b1fb2d",
+      "production_commit": "5e8f9c84aff9896256bf601bd5bdc6997720d1ad",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "7433551bbc701bd20006a76b14932a54df7578d7",
+      "git_source_path": "source/dashboard/2.2.0-rc12/dashboard.py"
+    },
+    "13": {
+      "sha256": "3652b079b8339e58eb9441d1c725bba2043686370146a25d8ace601e008fdcdd",
+      "production_commit": "f2d1ada86f64e6c4b441e07d98cbdcd01097fa73",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "69dad0130190843fd18adb1103caf8330ec3ce3f",
+      "git_source_path": "source/dashboard/2.2.0-rc13/dashboard.py"
+    },
+    "14": {
+      "sha256": "09a1f483363195037d86f06032d831c2bed0679d065bcf5e06409e4d9585580d",
+      "production_commit": "d41a3f933a401e7e26d04c1460c43e97b91df1b4",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "2d57cb8042f008097befc49e2f27845e844bd7da",
+      "git_source_path": "source/dashboard/2.2.0-rc14/dashboard.py"
+    },
+    "15": {
+      "sha256": "020adf5e50517f285f74784a53600d344637fc6a934efdf081e8a3b683a9fcbb",
+      "production_commit": "ddc614ca11c6b325493c7546bb843a78dd9b98f2",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "77bfa8970049e4d3eb54d5cb890d8f246c3adac0",
+      "git_source_path": "source/dashboard/2.2.0-rc15/dashboard.py"
+    },
+    "16": {
+      "sha256": "312c0de5d2f9fe989e20b7961f1a80a05d4b12f956804c814fdf6a0de52568fd",
+      "production_commit": "efcee8e4cf4c8311dbdba0c4a7631afdcabb5833",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "3a42979bad9009d5bf439178d333683adad2ba54",
+      "git_source_path": "source/dashboard/2.2.0-rc16/dashboard.py"
+    },
+    "17": {
+      "sha256": "b05b4e736a07da040f931eb21e4d6ce495e08c4a0763d182ccc925dd0570593d",
+      "production_commit": "666063e5fdbaeff8c18b54ab6e49740c8c671c85",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "096d851ca383d17355422a32a00c52cde6fb025e",
+      "git_source_path": "source/dashboard/2.2.0-rc17/dashboard.py"
+    },
+    "18": {
+      "sha256": "6f8e86a7c45b0fde40b541a91b433e2007cecdb5970a0ea79165aa14d0d63cfb",
+      "production_commit": "164f8fc1e15f3b9cae7c1229d4dc1d5facfa1e2b",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_blob": "4c3c2cd411b0edd0a7df13ae5ee9532d91bd13a9",
+      "git_source_path": "source/dashboard/2.2.0-rc18/dashboard.py"
+    },
+    "19": {
+      "sha256": "bd5786215aade87b4c8c90af389be47dc77b71b660f38d04490970151689e81b",
+      "production_commit": "b0aeac2b1dc223340417d58575ee000416557a35",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "b0aeac2b1dc223340417d58575ee000416557a35",
+      "base_version": "18"
+    },
+    "20": {
+      "sha256": "e3449f027b95d72f4bfedaa12317db374bfdaeb604fe0be13f91e62aeb9a5c9e",
+      "production_commit": "9bc17005c9d6a806673669eca0b793a79c5ff862",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "9bc17005c9d6a806673669eca0b793a79c5ff862",
+      "base_version": "19"
+    },
+    "21": {
+      "sha256": "f290f4c12e3c0ebfb6463afd07ed6844f9329ca619f4515f8390f3046df3c6c0",
+      "production_commit": "86de0ae4b25a0b3727816e8b7ea8f864c860eceb",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "86de0ae4b25a0b3727816e8b7ea8f864c860eceb",
+      "base_version": "20"
+    },
+    "22": {
+      "sha256": "ff174f77e6cd31bb41532f94428d87bccf22f9af9960943d9956a9f24feda432",
+      "production_commit": "f7be5b561d4d0bd5e02d5e280b710195bc5ac159",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "f7be5b561d4d0bd5e02d5e280b710195bc5ac159",
+      "base_version": "21"
+    },
+    "23": {
+      "sha256": "4b5ac922ab54025b8da5c8535a0dff2aadcfb8921c982d6906fda93b6140add6",
+      "production_commit": "4877c317a947bb7977bc1935687635a9db6fc79a",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "4877c317a947bb7977bc1935687635a9db6fc79a",
+      "base_version": "22"
+    },
+    "24": {
+      "sha256": "103c0d2b0aa90af23751a31bae34b25935490ba664e40dc40405354f01ce560f",
+      "production_commit": "4d85fda461fe952af534da33030a3266ff7d95bc",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "4d85fda461fe952af534da33030a3266ff7d95bc",
+      "base_version": "23"
+    },
+    "25": {
+      "sha256": "2596563c6b4c826e57447e8601075d505e292397957e30b8921287c965de3e3a",
+      "production_commit": "e80c453ca3a1d3d621b19f79b192b36c71e80c06",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "e80c453ca3a1d3d621b19f79b192b36c71e80c06",
+      "base_version": "24"
+    },
+    "26": {
+      "sha256": "ae7055201e2449807cab89498fade2870b5b616ef0c3076590dbdad03fb82204",
+      "production_commit": "7e61b243a622211aba36a786fd270ca22afb0dcb",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "7e61b243a622211aba36a786fd270ca22afb0dcb",
+      "base_version": "25"
+    },
     "27": {
       "archive_member": "rc27.py",
       "sha256": "9112eb4c5e1bd5b926d77d29d13eb186aa33c0b07df15556f5e75787b2d47575",
@@ -92,6 +252,14 @@
       "status": "historical source verified; historical published manifest verified (runtime not reverified)",
       "production_commit": "a758019651043a0d573b859df269f59bc584e7aa",
       "historical_modern_tested_trailer": false
+    },
+    "40": {
+      "sha256": "91b9d39ab2eec1ee746afc204f5494e10333d1f74f574d367699d1310a31eae1",
+      "production_commit": "3b55eb7e4634108304cc943bbc2abab84e8a8a20",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "3b55eb7e4634108304cc943bbc2abab84e8a8a20",
+      "base_version": "39"
     },
     "41": {
       "archive_member": "rc41.py",
@@ -280,7 +448,45 @@
       "sha256": "1a1dba7a23fc22040086dc7d159389b0ee093561f26c24767b4527bc20d7f92b",
       "source_bundle": "regression/rc65-source.json",
       "status": "research-only candidate; CI passed; NOT published or promoted"
+    },
+    "39-original": {
+      "sha256": "10d70f62f1d1e6f763ce0a12a395dd388ef3bbae6e71fcca6f7984acb8af3f33",
+      "production_commit": "ec29926ca44fc4f270daa78bb566e170cdad44b5",
+      "status": "historical publication and exact source recovered from Git history; runtime not reverified",
+      "historical_modern_tested_trailer": false,
+      "git_manifest_commit": "ec29926ca44fc4f270daa78bb566e170cdad44b5",
+      "base_version": "38"
     }
   },
-  "production_manifest_history": "history/production-manifest-history.json"
+  "production_manifest_history": "history/production-manifest-history.json",
+  "unreconstructed_manifests": [
+    {
+      "version": "2.2.0-rc3",
+      "commit": "6a6401e1ca5c24002c855d69bff1dc15efbfaf9b",
+      "sha256": "dd2a807c1888d646c6a2a1b35645ba57f0f0d0087297cd43b7d0761955ab5441",
+      "missing_base": "e6889388a163256bcf8632cac9e106e7de1d8c487d11afbbab9acd2cb02ff188",
+      "reason": "exact base source not recovered from reachable Git objects; manifest retained, no reconstructed source claimed"
+    },
+    {
+      "version": "2.2.0-rc4",
+      "commit": "e5a89bc875bb796fd2cc3ca89f5897f5872cc62b",
+      "sha256": "731c49beda0220712e19552772bd4481668d8b04182df951a6af0c1c95c4e90a",
+      "missing_base": "dd2a807c1888d646c6a2a1b35645ba57f0f0d0087297cd43b7d0761955ab5441",
+      "reason": "exact base source not recovered from reachable Git objects; manifest retained, no reconstructed source claimed"
+    },
+    {
+      "version": "2.2.0-rc5",
+      "commit": "6f3530bdae9537088323dc1a4c25227b44b55ddf",
+      "sha256": "62108c5d1a1c1ba27d5352afbd32d6f1f32ed55c32342705455483f6ded984d5",
+      "missing_base": "731c49beda0220712e19552772bd4481668d8b04182df951a6af0c1c95c4e90a",
+      "reason": "exact base source not recovered from reachable Git objects; manifest retained, no reconstructed source claimed"
+    },
+    {
+      "version": "2.2.0-rc6",
+      "commit": "bf4d7921b84ead39e9fde568ba02da67bde7302d",
+      "sha256": "18982304b42fbc3d85327eb239a7f82e289c724554def904c450f1f3bde50d88",
+      "missing_base": "62108c5d1a1c1ba27d5352afbd32d6f1f32ed55c32342705455483f6ded984d5",
+      "reason": "exact base source not recovered from reachable Git objects; manifest retained, no reconstructed source claimed"
+    }
+  ]
 }
