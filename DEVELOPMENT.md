@@ -26,6 +26,10 @@ RC67 is maintenance-only; the replay and learning numbers above are the last ver
 [December 28 aggregate audit and outstanding row-level gates](history/DATASET-RECONCILIATION-2026-12-28.md). The recording totals balance, but human-label reconciliation remains incomplete. [Approved maintenance-only exception and source findings](history/REMOTE-AUDIT-MAINTENANCE.md): fixed read-only aggregate audit only; no AI or functional release permitted.
 
 
+## Generation 2
+
+[Golan-approved Generation 2 architecture and staged implementation](history/GENERATION-2-ARCHITECTURE.md): logical historical archive with retained human learning, future operational epoch, cross-generation protection and interval conservation. Source-only partition prototype and synthetic regression tests; no cutoff, deletion, training, or production changes. Read this before any dataset reset or Gen2 work.
+
 ## Permanent engineering principles — never forget
 
 Golan requires autonomous routine operations with minimal manual intervention. Prefer the existing tested GitHub-to-Mac delivery and supported fixed remote maintenance/readback; exhaust practical alternatives before asking for local GUI action, Terminal, uploads, or downloads. Never bypass applicable security/approval boundaries. Explicitly disclose and test any unavoidable local step, with the exact visible UI labels, before publication; track autonomy gaps until resolved. See [mandatory autonomy and user-workflow gate](history/NEXT-PRODUCTION-RELEASE-GATE.md#6-permanent-engineering-requirement--autonomy-and-minimal-user-intervention-golan-december-28-2026). This is a standing requirement for every future task, not only RC67.

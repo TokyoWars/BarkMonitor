@@ -152,5 +152,17 @@
       "local_synthetic_tests": 4,
       "diagnostic_deployed": false
     }
+  },
+  "generation_2": {
+    "design_approved": true,
+    "status": "source_only_partition_prototype",
+    "document": "history/GENERATION-2-ARCHITECTURE.md",
+    "source": "tools/gen2_partition.py",
+    "synthetic_tests": 8,
+    "cutoff_utc": null,
+    "production_activated": false,
+    "evidence_deleted": false,
+    "real_membership_verified": false,
+    "next": "Read-only preflight, verify actual evidence and labels, then isolated shadow epoch; mandatory release and production AI gates remain open."
   }
 }

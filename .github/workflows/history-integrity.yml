@@ -24,6 +24,7 @@ jobs:
           python tools/verify_dataset_reconciliation.py
           python -B tools/test_reconcile_local_metadata.py
           python -B tools/test_historical_gap_probe.py
+          python -B tools/test_gen2_partition.py
       - name: Verify release ledger completeness
         run: |
           python - <<'PY'
