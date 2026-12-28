@@ -182,17 +182,27 @@
       "production_commit": "be4e379e5e9421fed1cfe0a46f0ea78d7005739b",
       "sha256": "34cbc54fec73876b58a7b90d2ac557e19f8af9288ab8797bc6b216e260af74f9",
       "source_bundle": "regression/rc64-source.json",
-      "status": "published; Mac activation/replay pending last check"
+      "status": "published; Mac runtime fingerprint verified, completed 15019/15019 replay Dec 27 19:48 Central, zero failures/warnings"
     },
     "65": {
       "base_version": "64",
       "ci_run": 52203784400,
       "manifest_key": "rc65-research-unpublished-release.json",
-      "production_commit": null,
+      "production_commit": "e4eeb7fdb797b011ad5c3f3b1497497a00d3c268",
       "sha256": "40ed24b0465c68eae927422f406f64ff7ef148ac0c15cecc6c6edc36045511c6",
       "source_bundle": "regression/rc65-corpus-source.json",
-      "status": "revised research-only candidate; full CI passed; NOT published or promoted; awaiting fresh RC64 replay",
+      "status": "published; research-only, awaiting Mac runtime fingerprint and completed learning replay",
       "ci_commit": "8d5b07068a80316fcc51eb291fa4d23bb0e58906"
+    },
+    "66": {
+      "base_version": "65",
+      "ci_run": 52205613298,
+      "ci_commit": "9bbafec162a33911215449360d4a12f2c73c4c46",
+      "manifest_key": "rc66-overhaul-unpublished-release.json",
+      "production_commit": null,
+      "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
+      "source_bundle": "regression/rc66-overhaul-source.json",
+      "status": "overhaul draft; local exact delta and isolation passed; full CI in progress; NOT published"
     }
   },
   "revisions": {
