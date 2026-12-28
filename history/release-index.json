@@ -202,7 +202,7 @@
       "production_commit": "97b73a20fbabcd193eb3dc1d722bcf4e0c32cd32",
       "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
       "source_bundle": "regression/rc66-overhaul-source.json",
-      "status": "published exact tested manifest; Mac staged/selected RC66; latest actual completed job still RC65, fresh RC66 runtime and replay pending"
+      "status": "published; actual Mac runtime SHA verified Dec 27 21:56:53 Central; fresh RC66 completed replay and live graph reconciliation pending"
     }
   },
   "revisions": {
