@@ -75,3 +75,19 @@ jobs:
                       failures.append({'sha':sha,'path':path,'ref':locations[0][0],'kind':type(e).__name__})
           print('AUDIT_SOURCE '+json.dumps(dict(branches=len(refs),tracked_entries=entries,unique_blobs=len(blobs),by_suffix=counts,syntax_findings=failures),ensure_ascii=True))
           PY
+
+      - name: Reconcile every historical production-manifest-changing commit
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+          ref='refs/remotes/origin/dashboard-releases';path='releases/dashboard-release.json'
+          rows=[]
+          for c in git('log','--format=%H',ref,'--',path).splitlines():
+              try:
+                  p=json.loads(git('show',c+':'+path));m=p['manifest']
+                  rows.append(dict(commit=c,version=m.get('version'),sha256=m.get('sha256'),base=p.get('base_sha256'),tested=git('show','-s','--format=%B',c).endswith('BarkMonitor-Tested: '+str(m.get('sha256')))))
+              except (KeyError,ValueError,subprocess.CalledProcessError):
+                  rows.append(dict(commit=c,unrecognized=True))
+          print('AUDIT_MANIFEST_HISTORY '+json.dumps(rows))
+          PY
