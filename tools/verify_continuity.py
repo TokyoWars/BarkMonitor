@@ -49,6 +49,17 @@ def check(s,ledger,manifest,manifest_commit,head_message,document):
     require(document.count(BEGIN)==document.count(END)==1,"Duplicate/missing state markers")
     require(render_state(s)==document[document.index(BEGIN):document.index(END)+len(END)],"Stale handoff: render DEVELOPMENT.md from current-state.json")
     require((ROOT/s["release_freeze"]["gate"]).is_file(),"Mandatory gate missing")
+def verify_manifest_history(ledger):
+    registered=read_json("history/production-manifest-history.json")["commits"]
+    actual=[]
+    for c in git("log","--format=%H",REF,"--",MANIFEST).splitlines():
+        package=json.loads(git("show",c+":"+MANIFEST));m=package["manifest"]
+        actual.append(dict(commit=c,version=m["version"],sha256=m["sha256"],base=package["base_sha256"],tested=git("show","-s","--format=%B",c).endswith("BarkMonitor-Tested: "+m["sha256"])))
+    require(actual==registered,"Historical production manifest catalog is stale or inconsistent")
+    index={(x["commit"],x["sha256"]) for x in actual}
+    for v,e in ledger["versions"].items():
+        if e.get("production_commit"):require((e["production_commit"],e["sha256"]) in index,"Indexed production commit/hash not in actual manifest history: RC"+v)
+    print(f"Reconciled {len(actual)} historical manifest-changing commits")
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--write",action="store_true");args=parser.parse_args()
     s=read_json("history/current-state.json");ledger=read_json("history/release-index.json")
@@ -59,6 +70,7 @@ def main():
         path.write_text(doc,encoding="utf8")
     manifest=json.loads(git("show",REF+":"+MANIFEST));commit=git("log","-1","--format=%H",REF,"--",MANIFEST);message=git("show","-s","--format=%B",REF)
     check(s,ledger,manifest,commit,message,doc)
+    verify_manifest_history(ledger)
     # Entry points must route to canonical state and gate, without reintroducing
     # historical status as today's status.
     for ref in ("refs/remotes/origin/main",REF):
@@ -66,5 +78,7 @@ def main():
             text=git("show",ref+":"+path)
             require(BASE+"DEVELOPMENT.md" in text,f"{ref}:{path} lacks canonical status link")
             require(BASE+"history/NEXT-PRODUCTION-RELEASE-GATE.md" in text,f"{ref}:{path} lacks freeze gate link")
+        text=git("show",ref+":AGENTS.md")
+        require(BASE+"DEVELOPMENT.md" in text and BASE+"history/NEXT-PRODUCTION-RELEASE-GATE.md" in text,f"{ref}:AGENTS.md lacks canonical current instructions")
     print(f"Continuity verified: RC{s['production']['version']}, production manifest/ledger/live snapshot/rendered status agree")
 if __name__=="__main__":main()
