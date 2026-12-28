@@ -18,7 +18,9 @@ jobs:
       - name: Reconstruct and verify every indexed source without outside attachments
         run: python tools/reconstruct_dashboard.py --verify-all
       - name: Check current state, release manifest, documentation and tested HEAD
-        run: python tools/verify_continuity.py
+        run: |
+          python tools/verify_continuity.py
+          python tools/test_continuity.py
       - name: Verify release ledger completeness
         run: |
           python - <<'PY'
