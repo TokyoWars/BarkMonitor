@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "snapshot_date": "2026-12-28",
+  "timezone": "America/Chicago",
+  "production": {
+    "version": 66,
+    "manifest_commit": "97b73a20fbabcd193eb3dc1d722bcf4e0c32cd32",
+    "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9"
+  },
+  "runtime": {
+    "verified": true,
+    "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
+    "replay_finished_utc": "2026-12-28T08:39:27.446456+00:00",
+    "inventory": 15111,
+    "scored": 15111,
+    "failed": 0,
+    "warnings": 0
+  },
+  "learning": {
+    "eligible": 10044,
+    "represented": 10044,
+    "independent_proximity": 4843,
+    "historical": 224,
+    "kind": "unsupervised acoustic feature model; not activated"
+  },
+  "scorer": {
+    "recipe": "RC47 / decide07",
+    "provisional": true,
+    "reference_groups": {
+      "target": 28,
+      "other_dog": 2
+    },
+    "independent": {
+      "target_detected": 64,
+      "target_total": 68,
+      "other_false": 0,
+      "other_total": 4,
+      "noise_false": 1,
+      "noise_total": 87
+    }
+  },
+  "research": {
+    "name": "Research prototype 67",
+    "status": "source-only synthetic tests passed; real-data adapter/fit and prospective validation pending",
+    "ci_run": 52220519102
+  },
+  "release_freeze": {
+    "active": true,
+    "gate": "history/NEXT-PRODUCTION-RELEASE-GATE.md"
+  },
+  "open_issues": [
+    "Complete class-by-class human-label reconciliation",
+    "Standalone AI without Apple/YAMNet normal production dependencies",
+    "Investigate excessive held recordings",
+    "Real-data temporal barking duration and identity validation",
+    "Verify live graph conservation"
+  ]
+}
