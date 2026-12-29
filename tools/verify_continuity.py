@@ -19,33 +19,26 @@ def git(*args):
 def read_json(path):
     return json.loads((ROOT/path).read_text(encoding="utf8"))
 def read_current_state():
-    # Keep actual recorder observations in the existing snapshot. Publication
-    # metadata is separate and never asserts a new live observation.
-    s=read_json("history/current-state.json")
-    pointer=ROOT/"history/publication-state.json"
-    if pointer.exists():
-        p=read_json("history/publication-state.json")
-        require(p["schema"]==1 and p["runtime_verified"] is False and p["production_activated"] is False,"Invalid publication-only state")
-        previous=s["production"]["version"]
-        require(p["production"]["previous_version"]==previous and p["production"]["version"]==previous+1,"Publication must be direct successor of observed snapshot")
-        s["production"]=p["production"]
-        s["runtime"]["verified"]=False
-        s["research"]["status"]="RC68 maintenance candidate published; local audit, Gen2 certification and standalone model evaluation pending."
-    return s
+    # One dated snapshot holds publication and independently observed runtime.
+    # A historical publication pointer is not a second source of current truth.
+    require(not (ROOT/"history/publication-state.json").exists(),"Retired publication pointer must not coexist with current state")
+    return read_json("history/current-state.json")
 def render_state(s):
     p,r,l,a,q,f=(s[k] for k in ("production","runtime","learning","scorer","research","release_freeze"))
     when=datetime.fromisoformat(r["replay_finished_utc"]).astimezone(ZoneInfo(s["timezone"])).strftime("%Y-%m-%d")
     fmt=lambda n:f"{n:,}"
-    runtime="Mac runtime verified" if r["verified"] else "Mac runtime verification pending"
+    runtime="Mac startup source fingerprint verified" if r["verified"] else "Mac runtime verification pending"
+    replay_version=r["replay_dashboard_version"]
+    replay_status="fresh current-release replay verified" if r["fresh_replay_verified"] else "fresh current-release replay not verified"
     lines=[BEGIN,f"## Current status — verified snapshot, {s['snapshot_date']} (Central)","",
-      f"- **Dashboard:** RC{p['version']}, published manifest commit `{p['manifest_commit']}`. {runtime}; last recorded replay date {when} Central.",
-      f"- **Replay:** {fmt(r['scored'])}/{fmt(r['inventory'])} scored; {r['failed']} failures, {r['warnings']} warnings.",
+      f"- **Dashboard:** RC{p['version']}, published manifest commit `{p['manifest_commit']}`. {runtime}; {replay_status}.",
+      f"- **Last completed replay:** RC{replay_version}, {when} Central; {fmt(r['scored'])}/{fmt(r['inventory'])} scored, {r['failed']} failures, {r['warnings']} warnings. {'Protection partition verified.' if r['replay_partition_verified'] else 'Protection partition not certified.'}",
       f"- **Active ordinance scorer:** {a['recipe']}, {'provisional' if a['provisional'] else 'validated'}; {a['reference_groups']['target']} target and {a['reference_groups']['other_dog']} other-dog reference groups.",
-      f"- **Acoustic learning:** {fmt(l['represented'])}/{fmt(l['eligible'])} eligible unique recordings; {fmt(l['independent_proximity'])} independent/proximity holds and {fmt(l['historical'])} historical holds. {l['kind']}.",
+      f"- **Acoustic learning:** {fmt(l['represented'])}/{fmt(l['eligible'])} reported provisional eligible unique recordings; {fmt(l['independent_proximity'])} independent/proximity holds and {fmt(l['historical'])} historical holds. {l['kind']}.",
       f"- **Research:** {q['name']} — {q['status']}.",
       f"- **Production release:** {'FROZEN' if f['active'] else 'not frozen'} — [mandatory gate]({f['gate']}) takes precedence.",
       "", "Open issues: "+"; ".join(s["open_issues"])+".","",
-      "Snapshot source: [current-state.json](history/current-state.json); release pointer: [publication-state.json](history/publication-state.json). Verify live before reporting newer facts.",END]
+      "Snapshot source: [current-state.json](history/current-state.json). Verify live before reporting newer facts.",END]
     return "\n".join(lines)
 def check(s,ledger,manifest,manifest_commit,head_message,document):
     p=s["production"];r=s["runtime"];l=s["learning"];release=manifest["manifest"]
@@ -57,6 +50,9 @@ def check(s,ledger,manifest,manifest_commit,head_message,document):
     require(e["production_commit"]==p["manifest_commit"]==manifest_commit,"Manifest-changing commit mismatch")
     require(head_message.splitlines()[-1]=="BarkMonitor-Tested: "+p["sha256"],"Production HEAD check trailer missing/mismatched")
     require(not r["verified"] or r["sha256"]==p["sha256"],"Verified runtime mismatches production release")
+    replay_version=r["replay_dashboard_version"]
+    require(str(replay_version) in ledger["versions"] and ledger["versions"][str(replay_version)]["sha256"]==r["replay_dashboard_sha256"],"Replay source mismatch")
+    require(not r["fresh_replay_verified"] or (r["verified"] and replay_version==p["version"] and r["replay_dashboard_sha256"]==p["sha256"]),"Fresh replay mismatches current runtime")
     require(0<=r["scored"]<=r["inventory"],"Replay coverage invalid")
     require(0<=l["represented"]<=l["eligible"]<=r["inventory"],"Learning coverage invalid")
     require(l["eligible"]+l["independent_proximity"]+l["historical"]<=r["inventory"],"Learning partitions exceed inventory")
