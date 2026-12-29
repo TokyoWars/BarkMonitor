@@ -17,7 +17,7 @@ Account for all recordings, audit independent/proximity/historical protections b
 Verify next candidate's target and any-bark interval series from new model only. Replay all archived recordings, protect evidence/raw hashes, report excluded/unrecorded portions as unknown, not zero. Compare historical gaps/rolling 24h actual positive union and 30m continuous configured spans; verify graph sums exactly equal corresponding summary cards and incident contribution queues. Keep all legacy read-only history clearly historical, never present as current model. Show dashboard version, standalone recorder model, ordinance scoring model fingerprint, real evaluation and coverage separately. Verify actual live Mac artifact/heartbeat/replay after deployment; no claimed release completion before verification. If any gate fails, stop release and report blocker clearly.
 
 ## 5. Release evidence
-GitHub canonical: exact source, immutable training/frozen validation aggregate fingerprints, per-class reconciliation and exclusion reason counts, tests, real-data metrics, production release/rollback plan, and actual Mac runtime verification. No ZIP requests, no dashboard-only version churn. Record all unpassed gates explicitly. Preserve current recording, evidence hold and user labels throughout. Existing 12-hour development schedule remains, but future tasks must follow this release gate above all previous handoffs.
+GitHub canonical: exact source, immutable training/frozen validation aggregate fingerprints, per-class reconciliation and exclusion reason counts, tests, real-data metrics, production release/rollback plan, and actual Mac runtime verification. No ZIP requests, no dashboard-only version churn. Record all unpassed gates explicitly. Preserve current recording, evidence hold and user labels throughout. Existing development schedule is now every five hours (approved December 28), but future tasks must follow this release gate above all previous handoffs.
 
 ## 6. Permanent engineering requirement — autonomy and minimal user intervention (Golan, December 28, 2026)
 
@@ -28,3 +28,4 @@ Before publishing any successor, explicitly test and document the complete real 
 ## 7. Generation 2 is a logical epoch, not a destructive reset
 
 Follow [Generation 2 architecture](GENERATION-2-ARCHITECTURE.md). Golan approved the design direction on 2026-12-28. Keep all evidence and label history; do not select a production cutoff, activate a new model or view, or delete/move evidence on the basis of source-only tests. Preserve the whole unsplit ordinance timeline and transitive cross-generation holdout protections. All existing mandatory gates and the RC67 maintenance-only exception remain in force.
+

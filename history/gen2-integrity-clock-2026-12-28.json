@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "original_hash_sweep": {
+    "sessions": 28,
+    "successful_sessions": 28,
+    "unavailable_sessions": 0,
+    "closed_hash_recorded": 1558,
+    "checked": 1408,
+    "matches": 1408,
+    "fully_checked_sessions": 24,
+    "partial_sessions": 4
+  },
+  "capture_history_first_page": {
+    "total": 15,
+    "returned": 10,
+    "next": 10,
+    "error": 0,
+    "clockAffected": 5,
+    "clockEvents": 5,
+    "unknownClock": 0,
+    "sampleAffected": 0,
+    "invalidAffected": 0,
+    "missingCandidate": 0,
+    "missingAudit": 0,
+    "captureHours": 218.60765317129628
+  },
+  "recorder": {
+    "scored": 41646,
+    "clock": 1,
+    "discard": 3360,
+    "sample": 0,
+    "invalid": 0,
+    "dropped": 0,
+    "errors": 0,
+    "missing": 0,
+    "audit_errors": 0,
+    "hold": true,
+    "retention": false,
+    "mic": "signal_present",
+    "suppressed": 0
+  },
+  "observation_date_central": "2026-12-28"
+}

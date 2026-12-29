@@ -170,7 +170,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "private_collector_draft_source_only",
+    "status": "bounded_real_hash_and_clock_preflight_with_uncertain_time_guard",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -178,7 +178,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Validate actual inventory fence/closed-log coverage, per-run clock mapping and complete model-exposure registry; integrate only via approved fixed local diagnostics, then verify raw features/membership and corrected replay.",
+    "next": "Certify private clock uncertainty bounds and prospective cutoff fence; complete remaining original hash checks and standalone candidate/audit evidence verification under an approved fixed local diagnostic; verify raw feature membership and corrected replay. No cutover yet.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -189,10 +189,38 @@
     "preflight_aggregate": "history/gen2-preflight-2026-12-28.json",
     "preflight_source": "tools/gen2_preflight.py",
     "preflight_synthetic_tests": 8,
-    "synthetic_tests_total": 21,
+    "synthetic_tests_total": 28,
     "preflight_snapshot_verified": false,
     "collector_source": "tools/gen2_fenced_collector.py",
     "collector_synthetic_tests": 5,
-    "collector_deployed": false
-  }
+    "collector_deployed": false,
+    "clock_bounds_source": "tools/gen2_clock_bounds.py",
+    "clock_bounds_synthetic_tests": 7,
+    "integrity_clock_observation": "history/gen2-integrity-clock-2026-12-28.json",
+    "original_hash_sweep": {
+      "sessions": 28,
+      "successful_sessions": 28,
+      "unavailable_sessions": 0,
+      "closed_hash_recorded": 1558,
+      "checked": 1408,
+      "matches": 1408,
+      "fully_checked_sessions": 24,
+      "partial_sessions": 4
+    },
+    "capture_history_first_page": {
+      "total": 15,
+      "returned": 10,
+      "next": 10,
+      "error": 0,
+      "clockAffected": 5,
+      "clockEvents": 5,
+      "unknownClock": 0,
+      "sampleAffected": 0,
+      "invalidAffected": 0,
+      "missingCandidate": 0,
+      "missingAudit": 0,
+      "captureHours": 218.60765317129628
+    }
+  },
+  "development_schedule_hours": 5
 }
