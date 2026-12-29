@@ -1,0 +1,68 @@
+name: RC69 fixed diagnostics reload rollback (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/rc69-reload-rollback-source.json
+      - .github/workflows/rc69-reload-rollback.yml
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct exact bases and fixture
+        run: |
+          mkdir -p /tmp/provision69/fixture
+          cat regression/bundle.part* > /tmp/provision69/fixture.tar.xz
+          echo 'b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  /tmp/provision69/fixture.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/provision69/fixture.tar.xz -C /tmp/provision69/fixture
+          python tools/reconstruct_dashboard.py --version 66 --output /tmp/provision69/rc66.py
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/provision69/rc68.py
+          cp rc69/status69.py /tmp/provision69/status69.py
+          cp rc69/connector69.py /tmp/provision69/connector69_original.py
+          python - <<'PY'
+          import ast,hashlib,json,pathlib
+          root=pathlib.Path('/tmp/provision69')
+          raw=json.loads(pathlib.Path('regression/rc69-bound-provision-source.json').read_text())
+          pins={'connector69_bound.py':'69fa323612cb0acce8e15a969f2dde36ce06b55986df75e1981d1980b0336b9c','test_connector69_bound.py':'d840b58578a8d2fc72dfbd6f6dcb229cab8969afc22e297bf88411ef80b40b4b','provision69_bound.py':'9d8ea891c8a6fa8e97a580512fd8f6cd38d69363a33d141b417701f7d5e16f42','test_provision69_bound.py':'5c9bfdb2cab4886f364bd43c7048a8290f61b5b96401c0951e3383e037df468c'}
+          for file,sha in pins.items():
+              data=raw[file].encode()
+              assert hashlib.sha256(data).hexdigest()==sha
+              (root/file).write_bytes(data)
+          assert hashlib.sha256((root/'status69.py').read_bytes()).hexdigest()=='2802152313799e8ccf954fbf9adf6df75ab186bb8517213cfbea7ea0334c97d3'
+          assert hashlib.sha256((root/'connector69_original.py').read_bytes()).hexdigest()=='dbefed4f3ebac01e382916b31a68afad64060cdb5a05ba61af3ec8cd2da1af4c'
+          def worker(name):
+              return next(ast.literal_eval(n.value) for n in ast.parse((root/name).read_text()).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='RC33_CODE' for t in n.targets))
+          assert worker('rc66.py')==worker('rc68.py')
+          PY
+      - name: Historical unchanged approval and connector checks on exact RC66
+        run: |
+          cp /tmp/provision69/rc66.py /tmp/provision69/fixture/dashboard.py
+          cd /tmp/provision69/fixture
+          python -B -m unittest -v test_rc18_connector test_rc29_connector
+      - name: Actual JSONL fixture and fixed transaction checks on exact RC68
+        run: |
+          cp /tmp/provision69/rc68.py /tmp/provision69/fixture/dashboard.py
+          cd /tmp/provision69
+          python -B -m unittest -v test_connector69_bound.BoundTests test_provision69_bound.ProvisionTests
+          cd fixture
+          python -B -m unittest -v test_rc18_connector.ConnectorTests
+      - name: Fixed local reload transaction regression
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          r=pathlib.Path('/tmp/provision69')
+          source=json.loads(pathlib.Path('regression/rc69-reload-rollback-source.json').read_text())
+          for file in ('provision69_reload.py','test_provision69_reload.py'):
+              (r/file).write_text(source[file])
+          PY
+          cd /tmp/provision69
+          python -B -m unittest -v test_provision69_reload.ReloadTests

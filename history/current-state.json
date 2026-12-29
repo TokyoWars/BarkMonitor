@@ -93,7 +93,7 @@
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
     "RC68 local audit failure now reported before report persistence; exact cause unrecorded by RC68 generic failure state. Remote readback remains absent; no retry until supported instrumented workflow is validated",
-    "RC69 source-only anchored provision draft tested; owner-observed connector software SHA differs from both exact reconstructed regression fixture variants (CI 52617629908). Recover actual archived connector source and establish supported local provision/reload/readback; no production publication."
+    "RC69 source-only anchored provision/reload work: owner-observed connector SHA differs from both regression fixture variants; authorized reachable software search found zero matches across 8 candidates. Actual connector source needed; fixed local reload/rollback regression submitted; no production publication."
   ],
   "recorder": {
     "running": true,
@@ -188,7 +188,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Recover exact actual connector source from authorized canonical software archives; observed SHA differs from both regression fixture variants. Then supported status-first provisioning and instrumented diagnosis; no unverified audit retry or activation.",
+    "next": "Recover exact actual connector software source safely (owner provided fingerprint; no reachable named source match). In parallel validate same-lock fixed diagnostics reload and exact rollback; bind authorized existing management lifecycle only after actual source proof. No audit retry or activation.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -305,11 +305,25 @@
           "rc67_fixture_sha256": "c92790590d0a59f08812e0cc26f094878b0ae53d35af578d3fe6268b9dbdc429",
           "rc68_fixture_sha256": "779d0757fcf5c2dfcdf09b84e5d4e02284ee1118d4c3617990531ca1a1e670d0",
           "actual_match": false
+        },
+        "archive_search": {
+          "run_id": 52618066345,
+          "result": "zero_exact_matches",
+          "named_candidate_blobs": 8,
+          "scope": "reachable named software objects, raw/gzip only"
+        },
+        "reload_rollback_draft": {
+          "source": "regression/rc69-reload-rollback-source.json",
+          "state": "source_only_ci_pending",
+          "production_ready": false,
+          "actual_connector_source_available": false,
+          "local_reload_verified": false,
+          "remote_verified": false
         }
       }
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52617833782,
+  "history_integrity_ci_run": 52618066217,
   "history_integrity_ci": "success"
 }
