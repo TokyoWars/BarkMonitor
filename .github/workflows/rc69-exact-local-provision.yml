@@ -1,0 +1,48 @@
+name: RC69 exact locally authorized connector provisioning (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/rc69-exact-local-provision-source.json
+      - .github/workflows/rc69-exact-local-provision.yml
+permissions:
+  contents: read
+jobs:
+  exact-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct exact RC68 source and pinned diagnostics-only candidate
+        run: |
+          mkdir -p /tmp/rc69-provision
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/dashboard-rc68.py
+          cp rc69/build69_draft.py rc69/status69.py rc69/runtime69_draft.py /tmp/rc69-provision/
+          cp rc69/connector69.py /tmp/rc69-provision/connector69_original.py
+          python - <<'PY'
+          import json,pathlib,hashlib
+          root=pathlib.Path('/tmp/rc69-provision')
+          sources=[('regression/rc69-bound-provision-source.json',('connector69_bound.py',)),('regression/rc69-reload-rollback-source.json',('provision69_reload.py',)),('regression/rc69-exact-local-provision-source.json',('runtime69_provision.py','build69_provision.py','test69_provision_route.py','browser69_provision.py'))]
+          for file,keys in sources:
+              b=json.loads(pathlib.Path(file).read_text())
+              for k in keys:(root/k).write_text(b[k])
+          for filename,pin in [('connector69_bound.py','69fa323612cb0acce8e15a969f2dde36ce06b55986df75e1981d1980b0336b9c'),('status69.py','2802152313799e8ccf954fbf9adf6df75ab186bb8517213cfbea7ea0334c97d3'),('connector69_original.py','dbefed4f3ebac01e382916b31a68afad64060cdb5a05ba61af3ec8cd2da1af4c')]:
+              assert hashlib.sha256((root/filename).read_bytes()).hexdigest()==pin
+          PY
+          python /tmp/rc69-provision/build69_provision.py --base /tmp/dashboard-rc68.py --output /tmp/dashboard-rc69-provision.py
+          python -m py_compile /tmp/dashboard-rc69-provision.py
+      - name: Restore exact dependency fingerprints
+        run: |
+          git show 1242159fc1599c17f7623ace56c97f90e7eee1e3:releases/dashboard-release.json > /tmp/rc68-release.json
+          python rc68/deps68.py /tmp/rc68-release.json /tmp/rc69-deps
+          python -m pip install numpy==1.26.4 scipy==1.13.1 playwright
+          python -m playwright install chromium
+      - name: Exact local route authorization tests
+        run: PYTHONPATH=/tmp/rc69-deps python -B /tmp/rc69-provision/test69_provision_route.py /tmp/dashboard-rc69-provision.py -v
+      - name: Full dashboard navigation and explicit local confirm/cancel (fixture)
+        run: PYTHONPATH=/tmp/rc69-deps python -B /tmp/rc69-provision/browser69_provision.py /tmp/dashboard-rc69-provision.py

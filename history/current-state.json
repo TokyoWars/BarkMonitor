@@ -93,7 +93,7 @@
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
     "RC68 local audit failure now reported before report persistence; exact cause unrecorded by RC68 generic failure state. Remote readback remains absent; no retry until supported instrumented workflow is validated",
-    "RC69 source-only anchored provision and same-lock diagnostic reload/rollback tests passed (35 inherited/new test executions, CI 52618918790). Mac connector SHA differs from both regression variants; authorized named source archive search found no match. Exact installed connector source and supported local binding remain required; no production publication."
+    "Owner supplied exact connector software; SHA agrees with prior Mac-side observation and archived RC67 readback block. Local exact-source isolated 31-tool dispatcher and simulated staged reload/rollback passed. RC69 fixed authorized local provisioning integration submitted to CI; actual Mac installation and remote readback remain unverified; no production publication."
   ],
   "recorder": {
     "running": true,
@@ -188,7 +188,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Immediate source-only fixed reload/rollback tests passed. Exact installed connector software unavailable in canonical named archives; source-only recovery required (no credentials, private recordings, records or configuration). Bind trusted local authorization/provision/reload and validate full workflow, then diagnose actual audit. No cutoff, activation or retry before gates.",
+    "next": "Verify exact RC68 dashboard-based fixed local provisioning and browser authorization; preserve source pin, existing local software approval, unchanged 31-tool catalog, protection and rollback. After permitted release verify local installation and independent remote diagnostics before instrumented retry. No activation or evidence/scorer changes.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -272,7 +272,7 @@
         "rc68_base_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
         "remote_provision_verified": false,
         "production_ready": false,
-        "blocker": "Observed Mac connector disk SHA differs from both archived regression fixture variants. Exact actual connector source recovery and supported local provisioning/reload/readback required; no release.",
+        "blocker": "Exact installed connector source recovery complete; local trusted fixed provisioning binder submitted for exact RC68 source and navigation tests. Actual supported installation, rollback and remote readback remain unverified.",
         "source_commit": "3b4b4bb287ecf2fff6b63efa7d3436fd6c01296e",
         "ci_run": 52538949870,
         "continuity_ci_run": 52538950131,
@@ -291,7 +291,7 @@
         "local_retained_rc68_connector_tests": 3,
         "local_retained_rc66_connector_approval_tests": 9,
         "ci": "success",
-        "actual_connector_predecessor_attested": false,
+        "actual_connector_predecessor_attested": true,
         "local_approved_install_verified": false,
         "remote_readback_verified": false,
         "production_ready": false,
@@ -316,7 +316,7 @@
           "source": "regression/rc69-reload-rollback-source.json",
           "state": "source_only_ci_passed",
           "production_ready": false,
-          "actual_connector_source_available": false,
+          "actual_connector_source_available": true,
           "local_reload_verified": false,
           "remote_verified": false,
           "source_commit": "d3c92fd42af50617946f03629eb2d3cf36bb890c",
@@ -324,7 +324,18 @@
           "ci": "success",
           "reload_tests": 11,
           "new_reload_tests": 5,
-          "retained_tests": 24
+          "retained_tests": 24,
+          "actual_source_isolated_tests": "passed; real JSONL with stubs/synthetic HOME, 31 unchanged tool definitions and previous aggregate response; failed status visible without report; same-lock stage and simulated reload/rollback restored exact predecessor"
+        },
+        "actual_connector_predecessor_attestation": "owner terminal source fingerprint independently matched uploaded exact bytes; archived RC67 readback block byte-matched; actual process identity separate; no RC68 extension",
+        "actual_connector_candidate_sha256": "308a2fa5f9fb3f3471dd28be4976e3ec67b89daae239801ad4e1a757014a459c",
+        "local_provision_integration": {
+          "source": "regression/rc69-exact-local-provision-source.json",
+          "state": "source_only_ci_pending",
+          "actual_connector_source_in_repo": false,
+          "production_ready": false,
+          "local_approved_install_verified": false,
+          "remote_verified": false
         }
       }
     }
