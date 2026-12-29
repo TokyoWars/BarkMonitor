@@ -47,3 +47,6 @@ The private production manifest is the only release selection mechanism. Do not 
 
 
 - `rc69-bound-provision-continuity-20261229`: temporary canonical staging for Dec 29 midday vetted source-only anchored status-first fix/transaction tests, latest actual RC68 replay and conditional maintenance authority. No production update, no new execution capability, no private data, archived source/validation snapshots unchanged.
+
+
+- `gen2-precise-integrity-continuity-20261229`: temporary staging for verified RC69 startup probe, latest pre-publication replay separate from last source-attested replay, fixed precise integrity observation source/test draft and continuity guard. No production publication or audit execution; archived branches unchanged.
