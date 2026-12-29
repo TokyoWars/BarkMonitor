@@ -93,7 +93,7 @@
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
     "RC68 local audit failure now reported before report persistence; exact cause unrecorded by RC68 generic failure state. Remote readback remains absent; no retry until supported instrumented workflow is validated",
-    "Owner supplied exact connector software; SHA agrees with prior Mac-side observation and archived RC67 readback block. Local exact-source isolated 31-tool dispatcher and simulated staged reload/rollback passed. RC69 fixed authorized local provisioning integration submitted to CI; actual Mac installation and remote readback remain unverified; no production publication."
+    "Exact uploaded connector and pinned RC67 block verified; actual-source isolated 31-tool dispatcher and simulated reload/rollback passed. Exact RC69 local route (7 tests) and desktop/mobile confirmation/cancel passed CI 52629377133; full retained regression and reversible package gate submitted. Actual Mac installation and independent readback not verified; no production publication."
   ],
   "recorder": {
     "running": true,
@@ -188,7 +188,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Verify exact RC68 dashboard-based fixed local provisioning and browser authorization; preserve source pin, existing local software approval, unchanged 31-tool catalog, protection and rollback. After permitted release verify local installation and independent remote diagnostics before instrumented retry. No activation or evidence/scorer changes.",
+    "next": "Verify full retained regression and exact reversible RC69 dashboard-only package; current exact local provisioning source and browser tests passed. Legitimate local one-time diagnostics software approval remains necessary. No production publication or retry until applicable gates pass.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -331,16 +331,23 @@
         "actual_connector_candidate_sha256": "308a2fa5f9fb3f3471dd28be4976e3ec67b89daae239801ad4e1a757014a459c",
         "local_provision_integration": {
           "source": "regression/rc69-exact-local-provision-source.json",
-          "state": "source_only_ci_pending",
+          "state": "source_only_ci_passed_full_gate_pending",
           "actual_connector_source_in_repo": false,
           "production_ready": false,
           "local_approved_install_verified": false,
-          "remote_verified": false
+          "remote_verified": false,
+          "dashboard_sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
+          "source_commit": "4f00f244e30d9ef47eb3a4be4e59c8d003f6d8a2",
+          "ci_run": 52629377133,
+          "route_tests": 7,
+          "browser_fixture": "desktop/mobile confirm/cancel passed",
+          "ci": "success",
+          "full_retained_package_gate": "pending"
         }
       }
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52618918669,
+  "history_integrity_ci_run": 52629377007,
   "history_integrity_ci": "success"
 }
