@@ -391,10 +391,17 @@
     "instrumented_exact_binding_draft": {
       "source": "regression/gen2-rc69-bound-audit-consent-source.json",
       "local_new_tests": 8,
-      "state": "source_only_local_passed_ci_pending",
+      "state": "source_only_ci_passed",
       "exec_on_mac": false,
       "policy_installed": false,
-      "published": false
+      "published": false,
+      "source_commit": "b4a6cb3083bd19df7fe4d6106648ae3556c4595b",
+      "ci_run": 52638641898,
+      "ci": "success",
+      "ci_runner_and_binding_tests": 16,
+      "ci_retained_status_worker_tests": 31,
+      "actual_canonical_adapter_worker_binding_verified": true,
+      "actual_audit_execution_mocked": true
     },
     "capture_history_latest_first_page": {
       "total": 16,
@@ -410,6 +417,6 @@
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52637605567,
+  "history_integrity_ci_run": 52638641920,
   "history_integrity_ci": "success"
 }
