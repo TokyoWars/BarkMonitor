@@ -444,7 +444,7 @@
       "workflow_commit": "889f5df7e1edb4a09c19dcdd463515ed729cb403",
       "state": "source_only_locally_tested",
       "local_tests": 12,
-      "ci": "pending",
+      "ci": "success",
       "legacy_source_defects": [
         "DogValidation.verified rejects mismatched hash before audit can classify mismatch",
         "wave.Error or EOFError can escape older per-record catch",
@@ -453,10 +453,12 @@
       "actual_root_cause_verified": false,
       "actual_mac_execution": false,
       "report_generated": false,
-      "production_ready": false
+      "production_ready": false,
+      "ci_run": 52641444942,
+      "continuity_ci_run": 52641444832
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52638641920,
-  "history_integrity_ci": "pending for this update"
+  "history_integrity_ci_run": 52641444832,
+  "history_integrity_ci": "success"
 }
