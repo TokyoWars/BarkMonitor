@@ -1,0 +1,22 @@
+name: Status-first Gen2 source draft
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'rc69/**'
+      - '.github/workflows/rc69-status-first-draft.yml'
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Status-first contract and fixed-worker regressions
+        run: python -B -m unittest discover -s rc69 -p 'test*.py' -v
+      - name: Existing RC68 regressions
+        run: python -B -m unittest discover -s rc68 -p 'test*.py' -v

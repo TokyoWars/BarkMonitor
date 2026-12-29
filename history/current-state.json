@@ -234,6 +234,17 @@
       "schema_validated": false,
       "counts_validated": false,
       "note": "Fresh successful authorized read still has no gen2_preflight member. Exact RC68 m68_start installs connector extension only after successful local report; no remote observation of pre-install running or failed status. Actual startup probe verified separately. Do not repeat approval or imply report completion."
+    },
+    "status_first_draft": {
+      "source": "rc69/README.md",
+      "status": "source_only_unpublished",
+      "local_new_tests": 31,
+      "local_rc68_tests": 8,
+      "ci": "pending",
+      "approval_scope": "fixed read-only status and diagnostics; existing local authorization and lock preserved",
+      "actual_failure_cause_verified": false,
+      "installed": false,
+      "cutover_authorized": false
     }
   },
   "development_schedule_hours": 5,
