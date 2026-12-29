@@ -75,8 +75,9 @@
     "prospective_metrics_sha256": "861a50258bd83e153d11389ed459bbcb5f2d0529c34176fa3f8acfb05bfc5c9e",
     "prospective_metrics_test_sha256": "1bed1e371ebe2dbc3b93ccdedf1d1719a776bf613e4349290336a6a46c13bf3b",
     "prospective_metrics_local_synthetic_tests": 10,
-    "prospective_metrics_ci": "pending",
-    "prospective_actual_cohort_scored": false
+    "prospective_metrics_ci": "success",
+    "prospective_actual_cohort_scored": false,
+    "prospective_metrics_ci_run": 52536246832
   },
   "release_freeze": {
     "active": true,
@@ -265,6 +266,6 @@
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52487001938,
-  "history_integrity_ci": "pending for this update"
+  "history_integrity_ci_run": 52536246674,
+  "history_integrity_ci": "success"
 }
