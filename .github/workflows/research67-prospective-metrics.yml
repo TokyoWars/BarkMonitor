@@ -1,0 +1,42 @@
+name: Research 67 prospective metrics (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/research67-prospective-metrics-source.json
+      - .github/workflows/research67-prospective-metrics.yml
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - name: Verify exact unchanged production worker and stage synthetic fixture
+        run: |
+          python tools/reconstruct_dashboard.py --version 66 --output /tmp/rc66.py
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/rc68.py
+          python - <<'PY'
+          import ast,hashlib,json,pathlib
+          def sha(s):return hashlib.sha256(s).hexdigest()
+          def worker(path):
+              return next(ast.literal_eval(n.value) for n in ast.parse(path.read_text()).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='RC33_CODE' for t in n.targets))
+          assert sha(pathlib.Path('/tmp/rc66.py').read_bytes())=='890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9'
+          assert sha(pathlib.Path('/tmp/rc68.py').read_bytes())=='2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328'
+          assert worker(pathlib.Path('/tmp/rc66.py'))==worker(pathlib.Path('/tmp/rc68.py'))
+          root=pathlib.Path('/tmp/prospective67');root.mkdir()
+          raw=json.loads(pathlib.Path('regression/research67-prospective-metrics-source.json').read_text())
+          for name in ('prospective67.py','test_prospective67.py'):(root/name).write_text(raw[name])
+          assert sha((root/'prospective67.py').read_bytes())=='861a50258bd83e153d11389ed459bbcb5f2d0529c34176fa3f8acfb05bfc5c9e'
+          assert sha((root/'test_prospective67.py').read_bytes())=='1bed1e371ebe2dbc3b93ccdedf1d1719a776bf613e4349290336a6a46c13bf3b'
+          PY
+      - run: |
+          cd /tmp/prospective67
+          OPENBLAS_NUM_THREADS=1 python -m unittest -v test_prospective67
