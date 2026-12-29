@@ -458,6 +458,16 @@
       "ci_commit": "41f313b1750c91304b2e23663c3193a3fec4e337",
       "status": "published maintenance-only; verified package selection and actual RC68 startup source probe; prior RC67 completed replay unchanged; Gen2 local approval reported completed, aggregate status/report unavailable; no Gen2 activation or scorer/capture/evidence change",
       "historical_modern_tested_trailer": true
+    },
+    "69": {
+      "base_version": "68",
+      "git_manifest_commit": "4bd63d57f77b8a6f89d0afdf6e304af2ae15f8c3",
+      "production_commit": "4bd63d57f77b8a6f89d0afdf6e304af2ae15f8c3",
+      "sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
+      "ci_run": 52629851813,
+      "ci_commit": "50bdc3888a8ce415617aa8dd3ee0d78b36314708",
+      "status": "published maintenance-only status-first diagnostics, local dashboard/connector installation and remote readback unverified; no audit retry, model activation, scoring/capture/evidence changes",
+      "historical_modern_tested_trailer": true
     }
   },
   "revisions": {
