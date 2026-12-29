@@ -240,11 +240,14 @@
       "status": "source_only_unpublished",
       "local_new_tests": 31,
       "local_rc68_tests": 8,
-      "ci": "pending",
+      "ci": "success",
       "approval_scope": "fixed read-only status and diagnostics; existing local authorization and lock preserved",
       "actual_failure_cause_verified": false,
       "installed": false,
-      "cutover_authorized": false
+      "cutover_authorized": false,
+      "source_commit": "9d8f75901f2b22c73bd6c63d932489ce53f8d3ec",
+      "source_ci_run": 52535389130,
+      "continuity_ci_run": 52535389000
     }
   },
   "development_schedule_hours": 5,
