@@ -29,16 +29,27 @@ def render_state(s):
     fmt=lambda n:f"{n:,}"
     runtime="Mac startup source fingerprint verified" if r["verified"] else "Mac runtime verification pending"
     replay_version=r["replay_dashboard_version"]
+    observation=r.get("latest_completed_replay_observation") or {}
+    newer=bool(observation and datetime.fromisoformat(observation["finished_utc"])>datetime.fromisoformat(r["replay_finished_utc"]))
+    replay_label="Last source-attested replay" if newer else "Last completed replay"
+    learning_label="Source-attested replay acoustic learning" if newer else "Acoustic learning"
     replay_status="fresh current-release replay verified" if r["fresh_replay_verified"] else "fresh current-release replay not verified"
     lines=[BEGIN,f"## Current status — verified snapshot, {s['snapshot_date']} (Central)","",
       f"- **Dashboard:** RC{p['version']}, published manifest commit `{p['manifest_commit']}`. {runtime}; {replay_status}.",
-      f"- **Last completed replay:** RC{replay_version}, {when} Central; {fmt(r['scored'])}/{fmt(r['inventory'])} scored, {r['failed']} failures, {r['warnings']} warnings. {'Protection partition verified.' if r['replay_partition_verified'] else 'Protection partition not certified.'}",
+      f"- **{replay_label}:** RC{replay_version}, {when} Central; {fmt(r['scored'])}/{fmt(r['inventory'])} scored, {r['failed']} failures, {r['warnings']} warnings. {'Protection partition verified.' if r['replay_partition_verified'] else 'Protection partition not certified.'}",
       f"- **Active ordinance scorer:** {a['recipe']}, {'provisional' if a['provisional'] else 'validated'}; {a['reference_groups']['target']} target and {a['reference_groups']['other_dog']} other-dog reference groups.",
-      f"- **Acoustic learning:** {fmt(l['represented'])}/{fmt(l['eligible'])} reported provisional eligible unique recordings; {fmt(l['independent_proximity'])} independent/proximity holds and {fmt(l['historical'])} historical holds. {l['kind']}.",
+      f"- **{learning_label}:** {fmt(l['represented'])}/{fmt(l['eligible'])} reported provisional eligible unique recordings; {fmt(l['independent_proximity'])} independent/proximity holds and {fmt(l['historical'])} historical holds. {l['kind']}.",
       f"- **Research:** {q['name']} — {q['status']}.",
       f"- **Production release:** {'FROZEN' if f['active'] else 'not frozen'} — [mandatory gate]({f['gate']}) takes precedence.",
       "", "Open issues: "+"; ".join(s["open_issues"])+".","",
       "Snapshot source: [current-state.json](history/current-state.json). Verify live before reporting newer facts.",END]
+    if newer:
+        when_observed=datetime.fromisoformat(observation["finished_utc"]).astimezone(ZoneInfo(s["timezone"])).strftime("%Y-%m-%d %H:%M")
+        line=f"- **Newer completed replay (source version unverified):** {when_observed} Central, {fmt(observation['scored'])}/{fmt(observation['inventory'])} scored, {observation['failed']} failures, {observation['warnings']} warnings. Not a fresh current-release replay."
+        latest=observation.get("learning")
+        if latest:
+            line+=f" Reported provisional acoustic coverage: {fmt(latest['represented'])}/{fmt(latest['eligible'])}; {fmt(latest['independent_proximity'])} direct independent/proximity and {fmt(latest['historical'])} historical holds (partition uncertified)."
+        lines.insert(5,line)
     return "\n".join(lines)
 def check(s,ledger,manifest,manifest_commit,head_message,document):
     p=s["production"];r=s["runtime"];l=s["learning"];release=manifest["manifest"]
@@ -54,6 +65,16 @@ def check(s,ledger,manifest,manifest_commit,head_message,document):
     require(str(replay_version) in ledger["versions"] and ledger["versions"][str(replay_version)]["sha256"]==r["replay_dashboard_sha256"],"Replay source mismatch")
     require(not r["fresh_replay_verified"] or (r["verified"] and replay_version==p["version"] and r["replay_dashboard_sha256"]==p["sha256"]),"Fresh replay mismatches current runtime")
     require(0<=r["scored"]<=r["inventory"],"Replay coverage invalid")
+    observation=r.get("latest_completed_replay_observation")
+    if observation is not None:
+        newer=datetime.fromisoformat(observation["finished_utc"])>datetime.fromisoformat(r["replay_finished_utc"])
+        require(0<=observation["scored"]<=observation["inventory"],"Observed replay coverage invalid")
+        if newer:
+            require(observation["source_version_independently_verified"] is False and not r["fresh_replay_verified"],"Unattested newer replay cannot be fresh/current")
+        latest=observation.get("learning")
+        if latest:
+            require(0<=latest["represented"]<=latest["eligible"]<=observation["inventory"] and latest["eligible"]+latest["independent_proximity"]+latest["historical"]<=observation["inventory"],"Observed learning coverage invalid")
+            require(latest["partition_certified"] is False,"Observed replay partition cannot be certified")
     require(0<=l["represented"]<=l["eligible"]<=r["inventory"],"Learning coverage invalid")
     require(l["eligible"]+l["independent_proximity"]+l["historical"]<=r["inventory"],"Learning partitions exceed inventory")
     require(document.count(BEGIN)==document.count(END)==1,"Duplicate/missing state markers")
