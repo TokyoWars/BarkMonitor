@@ -19,7 +19,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1522,
-    "note": "RC67 actual runtime independently attested by fresh archive startup probe. Replay scoring coverage complete, but protection partition not corrected. RC68 published during this cycle; still RC67 selected at latest readback.",
+    "note": "RC67 actual runtime independently attested by fresh archive startup probe; replay scoring coverage complete, protection partition not corrected. RC68 selected package now verified, but RC68 runtime and completed local Gen2 audit are not verified.",
     "last_verified_version": 67
   },
   "learning": {
@@ -73,7 +73,7 @@
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 3693,
+    "scored_blocks": 3923,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
@@ -96,7 +96,7 @@
     "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "RC67 actual startup probe matches tested source; RC68 published, selected package still RC67 at latest check. Wait for existing updater, then approved local fixed Gen2 audit and supported aggregate readback.",
+    "next": "RC67 actual startup probe matches tested source. RC68 selected package verified; await actual runtime and local Gen2 audit/readback. Trusted local workflow: AI management → Gen2 evidence preflight → Approve & verify Gen2 evidence.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -154,7 +154,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "RC68 maintenance-only published; waiting for actual runtime and locally approved aggregate audit; no cutoff or activation",
+    "status": "RC68 maintenance-only selected package verified; actual process fingerprint, fixed local audit and aggregate readback pending. No cutoff or activation.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -205,7 +205,12 @@
       "missingAudit": 0,
       "captureHours": 218.60765317129628
     },
-    "maintenance_ci_run": 52444567211
+    "maintenance_ci_run": 52444567211,
+    "selected_package_version": 68,
+    "selected_package_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+    "followup_source": "regression/gen2-integrity-followup-source.json",
+    "followup_ci_run": 52445551373,
+    "followup_synthetic_tests": 10
   },
   "development_schedule_hours": 5
 }
