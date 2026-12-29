@@ -28,6 +28,7 @@ jobs:
           python -B tools/test_gen2_preflight.py
           python -B tools/test_gen2_fenced_collector.py
           python -B tools/test_gen2_clock_bounds.py
+          python -B tools/test_gen2_shadow_view.py
       - name: Verify release ledger completeness
         run: |
           python - <<'PY'
@@ -42,5 +43,6 @@ jobs:
               assert pathlib.Path(f).is_file()
           print(len(versions)+len(d.get('revisions',{})),'exact dashboard source records (',len(versions),'versions plus',len(d.get('revisions',{})),'revisions)')
           PY
+
 
 
