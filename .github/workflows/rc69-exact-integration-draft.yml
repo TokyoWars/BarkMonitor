@@ -1,0 +1,35 @@
+name: RC69 exact source local status integration draft
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'rc69/**'
+      - '.github/workflows/rc69-exact-integration-draft.yml'
+permissions:
+  contents: read
+jobs:
+  exact-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct exact published RC68 and isolated local draft
+        run: |
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/dashboard-rc68.py
+          python rc69/build69_draft.py --base /tmp/dashboard-rc68.py --output /tmp/dashboard-rc69-draft.py
+          python -m py_compile /tmp/dashboard-rc69-draft.py
+      - name: Restore exact dependency fingerprints
+        run: |
+          git show 1242159fc1599c17f7623ace56c97f90e7eee1e3:releases/dashboard-release.json > /tmp/rc68-release.json
+          python rc68/deps68.py /tmp/rc68-release.json /tmp/rc69-deps
+          python -m pip install numpy==1.26.4 scipy==1.13.1 playwright
+          python -m playwright install chromium
+      - name: Exact local readback authorization integration
+        run: PYTHONPATH=/tmp/rc69-deps python -B rc69/integration69_draft.py /tmp/dashboard-rc69-draft.py -v
+      - name: Actual main-dashboard navigation and read-only status panel (fixture only)
+        run: PYTHONPATH=/tmp/rc69-deps python -B rc69/browser69_draft.py /tmp/dashboard-rc69-draft.py

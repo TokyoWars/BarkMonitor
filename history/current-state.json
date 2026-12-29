@@ -262,7 +262,15 @@
       "cutover_authorized": false,
       "source_commit": "9d8f75901f2b22c73bd6c63d932489ce53f8d3ec",
       "source_ci_run": 52535389130,
-      "continuity_ci_run": 52535389000
+      "continuity_ci_run": 52535389000,
+      "exact_local_integration": {
+        "status": "source_only_unpublished_ci_pending",
+        "source": "rc69/INTEGRATION-DRAFT.md",
+        "rc68_base_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+        "remote_provision_verified": false,
+        "production_ready": false,
+        "blocker": "Existing dashboard-only updater explicitly requires local approval; no verified connector provisioning path or independent connector fingerprint through current diagnostics. No repeat approval or startup mutation."
+      }
     }
   },
   "development_schedule_hours": 5,
