@@ -1,0 +1,29 @@
+name: Gen2 instrumented fixed report runner (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/gen2-instrumented-fixed-runner-source.json
+      - .github/workflows/gen2-instrumented-fixed-runner.yml
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify existing status schema and fixed audit runner
+        run: |
+          mkdir -p /tmp/gen2-runner
+          python - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('/tmp/gen2-runner')
+          raw=json.loads(pathlib.Path('regression/gen2-instrumented-fixed-runner-source.json').read_text())
+          for k in ('fixed_audit_runner.py','test_fixed_audit_runner.py'):(p/k).write_text(raw[k])
+          assert hashlib.sha256(pathlib.Path('rc69/status69.py').read_bytes()).hexdigest()=='2802152313799e8ccf954fbf9adf6df75ab186bb8517213cfbea7ea0334c97d3'
+          PY
+          PYTHONPATH=rc69:/tmp/gen2-runner python -B -m unittest discover -s /tmp/gen2-runner -v
+          python -B -m unittest discover -s rc69 -p 'test*.py' -v

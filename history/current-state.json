@@ -6,7 +6,7 @@
     "version": 69,
     "manifest_commit": "4bd63d57f77b8a6f89d0afdf6e304af2ae15f8c3",
     "sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
-    "purpose": "status-first diagnostics maintenance only; authorized local connector provisioning, exact package tested; actual Mac installation and independent remote readback pending; no audit retry, model/scorer/capture/evidence change",
+    "purpose": "status-first diagnostics maintenance only; RC69 selected artifact SHA verified, owner reported successful local provisioning and independently observed remote status schema; no audit retry, model/scorer/capture/evidence change; process SHA and fresh current-release replay remain unverified",
     "previous_version": 68,
     "source_commit": "4f00f244e30d9ef47eb3a4be4e59c8d003f6d8a2",
     "ci_run": 52629851813
@@ -27,8 +27,22 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1584,
-    "note": "Last independently verified RC68 source and completed 16,505/16,505 archive replay retained as historical observations. RC69 GitHub publication does not establish Mac installation or fresh RC69 replay. Protection partition and Gen2 still uncertified.",
-    "cached": 16413
+    "note": "Prior independently verified RC68 source/replay retained. RC69 selected staged SHA and owner-reported approved local software provision; independent remote connector status restored. No actual RC69 dashboard process SHA or fresh current-release replay yet.",
+    "cached": 16413,
+    "owner_reported_rc69_local_ui": true,
+    "local_selected_version": 69,
+    "local_selected_sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
+    "remote_gen2_status_verified": true,
+    "latest_completed_replay_observation": {
+      "finished_utc": "2026-12-29T22:24:23.256309+00:00",
+      "inventory": 16856,
+      "scored": 16856,
+      "failed": 0,
+      "warnings": 0,
+      "reported_sealed": 1656,
+      "source_version_independently_verified": false,
+      "note": "Completed before RC69 publication; not fresh RC69 replay."
+    }
   },
   "learning": {
     "eligible": 10324,
@@ -87,24 +101,25 @@
   "open_issues": [
     "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
-    "RC67 metadata audit, RC68 actual source and fresh RC68 replay verified; owner Mac-side read-only check reports Gen2 audit state failed and report missing; no schema/count certification, no repeat approval",
+    "RC68 original Gen2 audit failed before report; RC69 remote status schema independently verified, report missing, no aggregate count certification",
     "Research67 weak-bag/streamed group moments and prospective metrics tested mechanically only; actual verified feature preparation, environmental classifier, identity/any-bark fit, final freeze and independent evaluation pending",
     "Corrected component-hold closure metadata reconciled; preserve historical cohorts and verify actual audio/features, training membership, prospective identity/environment/duration and capture safety",
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
-    "RC68 local audit failure now reported before report persistence; exact cause unrecorded by RC68 generic failure state. Remote readback remains absent; no retry until supported instrumented workflow is validated",
-    "RC69 maintenance-only exact package and full retained regression passed; published GitHub manifest, awaiting legitimate local dashboard installation and one-time diagnostics connector provisioning. Independently verify live version and remote status readback; no audit retry or production activation."
+    "RC69 status-first readback now working independently, legacy failure code/stage null because RC68 did not persist exception; instrumented fixed audit runner needed under supported local authorization. Do not repeat approval just to determine status.",
+    "RC69 selected package SHA verified and owner local update successful, remote fixed status readback independently verified. Actual dashboard process SHA and fresh RC69 replay pending; next source-only instrumented audit development, no activation.",
+    "New aggregate recorder observation: 1 clock discontinuity and 86,784 discarded frames, zero dropped blocks/errors and zero missing candidate/audit files. Historical UTC/capture integrity requires reconciliation; cause and impact not yet certified."
   ],
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 37454,
+    "scored_blocks": 38890,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
     "sample_discontinuities": 0,
-    "clock_discontinuities": 0,
-    "discarded_frames": 0,
+    "clock_discontinuities": 1,
+    "discarded_frames": 86784,
     "hold": true,
     "apple_parallel_capture_present": true,
     "audit_errors": 0,
@@ -122,7 +137,7 @@
     "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "RC69 published status-first diagnostics; local approved dashboard installation and one-time fixed diagnostics connector update pending. No reapproval of failed RC68 audit.",
+    "next": "RC69 local reload reported successful and remote status independently verified; old audit failed and report absent. Prepare instrumented fixed audit action only through supported local authorization, no routine repeat approval.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -180,7 +195,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "Exact RC68 post-job source and fresh archive replay verified; owner Mac-side read-only check reports failed audit and missing report. Exact failure cause not captured; no schema/count verification, physical/clock/fence/exposure certification or cutoff.",
+    "status": "RC69 selected software SHA and remote status schema verified; owner reported local diagnostics reload verified. RC68 legacy audit failed, report missing; no failure stage/category in schema 1, no report counts or Gen2 certification.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -188,7 +203,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Install tested RC69 dashboard through established local updater; use AI development → Gen2 evidence preflight → Update diagnostics connector (one-time), subject to trusted local approval. Independently confirm remote gen2_preflight status, then design instrumented audit retry with necessary gates. No Gen2 cutoff or activation.",
+    "next": "Advance source-only instrumented fixed audit runner with stage-coded failure, stable bounded inventory checks and unchanged local authorization and lock. Reconcile new aggregate clock/discard observation, obtain report, validate count partitions and certify all mandatory gates before cutoff/activation. Do not retry just to determine status.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -232,21 +247,29 @@
       "captureHours": 218.60765317129628
     },
     "maintenance_ci_run": 52444567211,
-    "selected_package_version": 68,
-    "selected_package_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+    "selected_package_version": 69,
+    "selected_package_sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
     "followup_source": "regression/gen2-integrity-followup-source.json",
     "followup_ci_run": 52445551373,
     "followup_synthetic_tests": 10,
     "readback_observation": {
       "local_approval": "reported completed by Golan",
       "diagnostic": "get_training_progress",
-      "gen2_preflight_key_present": false,
+      "gen2_preflight_key_present": true,
       "report_available": false,
       "schema_validated": false,
       "counts_validated": false,
-      "note": "Owner supplied the fixed local status field and report existence check. RC68 writes failed when report variable is still null, distinguishing this from connector_failed. Exact underlying exception not retained; no aggregate report to validate. Remote key remains absent.",
+      "note": "Independently verified exact status envelope, not a report. Owner reported local reload success; legacy schema has no stage or cause. No repeat audit merely for status.",
       "local_status_owner_observed": "failed",
-      "local_report_owner_observed": "missing"
+      "local_report_owner_observed": "missing",
+      "remote_status_schema_validated": true,
+      "legacy_status_schema": 1,
+      "remote_state": "failed",
+      "remote_stage": null,
+      "remote_failure_code": null,
+      "remote_report_state": "missing",
+      "production_ready": false,
+      "cutover_authorized": false
     },
     "latest_session_hash_observation": {
       "closed_originals_checked": 70,
@@ -255,13 +278,13 @@
     },
     "status_first_draft": {
       "source": "rc69/README.md",
-      "status": "maintenance_release_published_runtime_unverified",
+      "status": "published_local_update_reported_remote_status_verified",
       "local_new_tests": 31,
       "local_rc68_tests": 8,
       "ci": "success",
       "approval_scope": "fixed read-only status and diagnostics; existing local authorization and lock preserved",
       "actual_failure_cause_verified": false,
-      "installed": false,
+      "installed": true,
       "cutover_authorized": false,
       "source_commit": "9d8f75901f2b22c73bd6c63d932489ce53f8d3ec",
       "source_ci_run": 52535389130,
@@ -292,8 +315,8 @@
         "local_retained_rc66_connector_approval_tests": 9,
         "ci": "success",
         "actual_connector_predecessor_attested": true,
-        "local_approved_install_verified": false,
-        "remote_readback_verified": false,
+        "local_approved_install_verified": true,
+        "remote_readback_verified": true,
         "production_ready": false,
         "ci_run": 52591278077,
         "continuity_ci_run": 52591277867,
@@ -331,11 +354,11 @@
         "actual_connector_candidate_sha256": "308a2fa5f9fb3f3471dd28be4976e3ec67b89daae239801ad4e1a757014a459c",
         "local_provision_integration": {
           "source": "regression/rc69-exact-local-provision-source.json",
-          "state": "published_awaiting_local_install_and_independent_readback",
+          "state": "remote_status_verified",
           "actual_connector_source_in_repo": false,
           "production_ready": false,
-          "local_approved_install_verified": false,
-          "remote_verified": false,
+          "local_approved_install_verified": true,
+          "remote_verified": true,
           "dashboard_sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
           "source_commit": "4f00f244e30d9ef47eb3a4be4e59c8d003f6d8a2",
           "ci_run": 52629377133,
@@ -351,10 +374,19 @@
           "exact_package_tests": 46,
           "actual_source_canonical_proof": "passed privately against full reconstructed RC68 and exact RC69 binder; synthetic HOME/stub dependency and simulated reload, not Mac"
         }
-      }
+      },
+      "installed_basis": "owner local UI confirmation plus independently verified selected package SHA and new connector readback (not independent dashboard process fingerprint)"
+    },
+    "instrumented_audit_runner_draft": {
+      "source": "regression/gen2-instrumented-fixed-runner-source.json",
+      "local_tests": 8,
+      "state": "source_only_local_tests_passed_ci_pending",
+      "published": false,
+      "executed_on_mac": false,
+      "report_generated": false
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52629851741,
-  "history_integrity_ci": "success"
+  "history_integrity_ci_run": 52630790676,
+  "history_integrity_ci": "failure: stale renderer from local older script; corrected using exact canonical renderer in this commit; new verification pending"
 }
