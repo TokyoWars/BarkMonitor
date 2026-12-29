@@ -37,4 +37,15 @@ class ContinuityTests(unittest.TestCase):
     def test_unindexed_production(self):
         self.l["versions"][str(self.s["production"]["version"])]["production_commit"]=None
         with self.assertRaisesRegex(ValueError,"latest ledger-published"):self.check()
+    def test_unattested_newer_replay_distinct(self):
+        self.s["runtime"]["fresh_replay_verified"]=False
+        self.s["runtime"]["latest_completed_replay_observation"]={"finished_utc":"2099-12-30T00:00:00+00:00","inventory":1,"scored":1,"failed":0,"warnings":0,"source_version_independently_verified":False}
+        page=v.render_state(self.s)
+        self.assertIn("Last source-attested replay",page)
+        self.assertIn("Newer completed replay (source version unverified)",page)
+        self.assertIn("Not a fresh current-release replay",page)
+        self.d=self.d[:self.d.index(v.BEGIN)]+page+self.d[self.d.index(v.END)+len(v.END):]
+        self.check()
+        self.s["runtime"]["latest_completed_replay_observation"]["source_version_independently_verified"]=True
+        with self.assertRaisesRegex(ValueError,"Unattested newer replay"):self.check()
 if __name__=="__main__":unittest.main()
