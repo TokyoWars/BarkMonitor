@@ -264,12 +264,19 @@
       "source_ci_run": 52535389130,
       "continuity_ci_run": 52535389000,
       "exact_local_integration": {
-        "status": "source_only_unpublished_ci_pending",
+        "status": "source_only_exact_integration_and_browser_fixture_passed",
         "source": "rc69/INTEGRATION-DRAFT.md",
         "rc68_base_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
         "remote_provision_verified": false,
         "production_ready": false,
-        "blocker": "Existing dashboard-only updater explicitly requires local approval; no verified connector provisioning path or independent connector fingerprint through current diagnostics. No repeat approval or startup mutation."
+        "blocker": "Existing dashboard-only updater explicitly requires local approval; no verified connector provisioning path or independent connector fingerprint through current diagnostics. No repeat approval or startup mutation.",
+        "source_commit": "3b4b4bb287ecf2fff6b63efa7d3436fd6c01296e",
+        "ci_run": 52538949870,
+        "continuity_ci_run": 52538950131,
+        "source_regression_ci_run": 52538949888,
+        "failed_first_browser_ci": 52538773600,
+        "first_failure": "fixture charset omitted; corrected and full rerun passed",
+        "actual_local_root_cause_verified": false
       }
     }
   },
