@@ -35,3 +35,5 @@ jobs:
         run: PYTHONPATH=/tmp/rc68-deps python -B rc68/integration68.py /tmp/dashboard-rc68.py -v
       - name: Verify real browser confirmation and fixed request
         run: PYTHONPATH=/tmp/rc68-deps python -B rc68/browser68.py /tmp/dashboard-rc68.py
+      - name: Build and independently verify unpublished release delta
+        run: python -B rc68/package68.py --base /tmp/dashboard-rc67.py --new /tmp/dashboard-rc68.py --previous /tmp/rc67-release.json --output /tmp/rc68-release.json
