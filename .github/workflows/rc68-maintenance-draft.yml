@@ -1,0 +1,27 @@
+name: RC68 maintenance draft
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'rc68/**'
+      - '.github/workflows/rc68-maintenance-draft.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Aggregate audit regression tests
+        run: python -B -m unittest discover -s rc68 -p 'test*.py' -v
+      - name: Reconstruct exact RC67 and build unpublished RC68
+        run: |
+          python tools/reconstruct_dashboard.py --version 67 --output /tmp/dashboard-rc67.py
+          python rc68/build68.py --base /tmp/dashboard-rc67.py --source67 regression/rc67-maintenance-source.json --output /tmp/dashboard-rc68.py
+          python -m py_compile /tmp/dashboard-rc68.py
