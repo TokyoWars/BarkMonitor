@@ -44,3 +44,6 @@ The private production manifest is the only release selection mechanism. Do not 
 - `research67-prospective-continuity-20261229`: temporary source/documentation staging lineage for Dec 29 morning. Source-only prospective metrics and synthetic tests, verified actual RC68 replay, no production publication, no private rows. Earlier snapshots unchanged.
 
 - `research67-prospective-merged-20261229` integrates the independently staged status-first draft CI observations with morning replay and research updates without overwriting concurrent canonical history. No maintenance or production release.
+
+
+- `rc69-bound-provision-continuity-20261229`: temporary canonical staging for Dec 29 midday vetted source-only anchored status-first fix/transaction tests, latest actual RC68 replay and conditional maintenance authority. No production update, no new execution capability, no private data, archived source/validation snapshots unchanged.
