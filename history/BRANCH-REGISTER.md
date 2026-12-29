@@ -39,3 +39,6 @@ The private production manifest is the only release selection mechanism. Do not 
 ## Dec 29 current-state and research-only integration
 
 - `research67-bridge-continuity-20261229` is a temporary source/documentation staging lineage for the canonical continuity update; never a production updater branch. Source-only weak-bag/streamed moment draft; user/recording data omitted. RC68 exact maintenance-only production head remains `1242159fc1599c17f7623ace56c97f90e7eee1e3`; startup source verified, prior RC67 replay kept separate, no Gen2 activation. Current state consolidated into one snapshot; no archived branch/snapshot modified.
+
+
+- `research67-prospective-continuity-20261229`: temporary source/documentation staging lineage for Dec 29 morning. Source-only prospective metrics and synthetic tests, verified actual RC68 replay, no production publication, no private rows. Earlier snapshots unchanged.
