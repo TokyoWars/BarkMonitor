@@ -6,7 +6,7 @@
     "version": 68,
     "manifest_commit": "1242159fc1599c17f7623ace56c97f90e7eee1e3",
     "sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
-    "purpose": "maintenance-only; exact RC68 source and fresh completed archive replay verified; Gen2 aggregate audit result unavailable; no scorer, capture or evidence change",
+    "purpose": "maintenance-only; exact RC68 source and fresh completed archive replay verified; owner Mac-side check reports failed Gen2 audit and missing report; no scorer, capture or evidence change",
     "previous_version": 67,
     "source_commit": "41f313b1750c91304b2e23663c3193a3fec4e337",
     "ci_run": 52444567211
@@ -87,13 +87,13 @@
   "open_issues": [
     "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
-    "RC67 metadata audit, RC68 actual source and fresh RC68 replay verified; aggregate Gen2 worker status/report still unavailable despite Golan's reported approval; do not repeat approval",
+    "RC67 metadata audit, RC68 actual source and fresh RC68 replay verified; owner Mac-side read-only check reports Gen2 audit state failed and report missing; no schema/count certification, no repeat approval",
     "Research67 weak-bag/streamed group moments and prospective metrics tested mechanically only; actual verified feature preparation, environmental classifier, identity/any-bark fit, final freeze and independent evaluation pending",
     "Corrected component-hold closure metadata reconciled; preserve historical cohorts and verify actual audio/features, training membership, prospective identity/environment/duration and capture safety",
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
-    "RC68 remote status extension installs only after local audit report; absent readback cannot distinguish local failure, timeout, rollback, reload failure or no report. No further approval request or bypass. Permanent autonomy gap tracked separately",
-    "RC69 source-only draft append-after-dispatch bug reproduced and corrected in anchored provision draft; independent actual connector predecessor pin and approved local provision/reload/readback still required. No publication or audit retry."
+    "RC68 local audit failure now reported before report persistence; exact cause unrecorded by RC68 generic failure state. Remote readback remains absent; no retry until supported instrumented workflow is validated",
+    "RC69 source-only anchored provision draft tested; Mac connector software fingerprint provided by owner, exact archived predecessor comparison running in CI; approved local provision/reload/readback still required. No production publication."
   ],
   "recorder": {
     "running": true,
@@ -122,7 +122,7 @@
     "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "RC68 startup source and fresh replay verified; user's reported approval already completed. Gen2 worker status/readback blocked. Do not ask Golan to approve again.",
+    "next": "Owner Mac-side check confirms reported RC68 audit failure before report availability; compare actual connector fingerprint to exact archived source, then verify supported status-first provisioning. Do not repeat previous approval.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -180,7 +180,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "Exact RC68 post-job source and fresh archive replay verified; reported local approval completed, but no gen2_preflight aggregate key/report accessible. Complete physical/clock/fence/exposure certification and cutoff remain pending.",
+    "status": "Exact RC68 post-job source and fresh archive replay verified; owner Mac-side read-only check reports failed audit and missing report. Exact failure cause not captured; no schema/count verification, physical/clock/fence/exposure certification or cutoff.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -188,7 +188,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Wait for supported aggregate readback or authorized fixed status-first diagnostic design. Do not choose cutoff or activate. Full physical inventory and UTC certainty unresolved.",
+    "next": "Compare owner-observed connector software fingerprint against exact archived predecessor; complete supported status-first provisioning and instrumented failure diagnostics. Do not retry until authorized tested workflow established; no cutoff or activation.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -238,13 +238,15 @@
     "followup_ci_run": 52445551373,
     "followup_synthetic_tests": 10,
     "readback_observation": {
-      "local_approval": "reported completed by Golan; independent worker status not exposed",
+      "local_approval": "reported completed by Golan",
       "diagnostic": "get_training_progress",
       "gen2_preflight_key_present": false,
       "report_available": false,
       "schema_validated": false,
       "counts_validated": false,
-      "note": "Fresh successful supported read still has no gen2_preflight member. Exact RC68 m68_start installs connector extension only after successful local audit report; no remote observation of pre-install running or failed status. Fresh RC68 replay and source probe are separate. Do not repeat approval or infer success/failure."
+      "note": "Owner supplied the fixed local status field and report existence check. RC68 writes failed when report variable is still null, distinguishing this from connector_failed. Exact underlying exception not retained; no aggregate report to validate. Remote key remains absent.",
+      "local_status_owner_observed": "failed",
+      "local_report_owner_observed": "missing"
     },
     "latest_session_hash_observation": {
       "closed_originals_checked": 70,
@@ -270,7 +272,7 @@
         "rc68_base_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
         "remote_provision_verified": false,
         "production_ready": false,
-        "blocker": "Existing dashboard-only updater requires local approval and does not provision connector; independent actual connector predecessor pin and supported local provisioning/reload/readback remain unavailable. Anchored provision source tested in fixture only, no production release.",
+        "blocker": "Owner supplied actual disk file fingerprint; exact archived predecessor comparison running, supported local provisioning/reload/readback still unverified. Dashboard-only updater cannot provision connector. No production release.",
         "source_commit": "3b4b4bb287ecf2fff6b63efa7d3436fd6c01296e",
         "ci_run": 52538949870,
         "continuity_ci_run": 52538950131,
@@ -294,7 +296,13 @@
         "remote_readback_verified": false,
         "production_ready": false,
         "ci_run": 52591278077,
-        "continuity_ci_run": 52591277867
+        "continuity_ci_run": 52591277867,
+        "owner_observed_connector_sha256": "bfe627080bf850dd1f4c6ceac380835b13090714c04cf43377ed5c143312d59a",
+        "predecessor_comparison_ci": {
+          "run_id": 52617629908,
+          "source_commit": "896cbb977fc226b31cda9f8f0a613ab91abb419a",
+          "status": "queued_at_observation"
+        }
       }
     }
   },
