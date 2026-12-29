@@ -34,3 +34,8 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `rc67-maintenance-audit` tested head `fd38179fa87ccd0ce52f12e87c9a8ba283327666` is the isolated maintenance source/test branch. Full regression and browser CI [52346976179](https://github.com/TokyoWars/BarkMonitor/actions/runs/52346976179) passed.
 - Production manifest publication commit `e63766593830cfab2fda1f1a1dbf192542c37411`, exact SHA `afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64`; RC67 maintenance only, no AI promotion. Current canonical source history now contains 63 actual manifest-changing commits, 59 exact published source revisions and four unrecovered early manifests; one additional unpublished draft is indexed. Previous audited table and counts above remain historical snapshots.
+
+
+## Dec 29 current-state and research-only integration
+
+- `research67-bridge-continuity-20261229` is a temporary source/documentation staging lineage for the canonical continuity update; never a production updater branch. Source-only weak-bag/streamed moment draft; user/recording data omitted. RC68 exact maintenance-only production head remains `1242159fc1599c17f7623ace56c97f90e7eee1e3`; startup source verified, prior RC67 replay kept separate, no Gen2 activation. Current state consolidated into one snapshot; no archived branch/snapshot modified.
