@@ -456,7 +456,7 @@
       "sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
       "ci_run": 52444567211,
       "ci_commit": "41f313b1750c91304b2e23663c3193a3fec4e337",
-      "status": "published maintenance-only; installation and local audit pending; no Gen2 activation or scorer/capture/evidence changes",
+      "status": "published maintenance-only; verified package selection and actual RC68 startup source probe; prior RC67 completed replay unchanged; Gen2 local approval reported completed, aggregate status/report unavailable; no Gen2 activation or scorer/capture/evidence change",
       "historical_modern_tested_trailer": true
     }
   },
