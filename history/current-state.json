@@ -6,46 +6,31 @@
     "version": 67,
     "manifest_commit": "e63766593830cfab2fda1f1a1dbf192542c37411",
     "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
-    "purpose": "maintenance-only; user reported running, selected package SHA verified and RC67-specific audit/readback executed; independent process-file fingerprint pending",
+    "purpose": "maintenance-only; actual RC67 runtime fingerprint and aggregate reconciliation verified; RC68 publication is separately pending local selection/readback",
     "previous_version": 66
   },
   "runtime": {
-    "verified": false,
-    "sha256": "890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9",
-    "replay_finished_utc": "2026-12-28T14:55:35.634679+00:00",
-    "inventory": 15199,
-    "scored": 15199,
+    "verified": true,
+    "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
+    "replay_finished_utc": "2026-12-29T03:31:12.850702+00:00",
+    "inventory": 16260,
+    "scored": 16260,
     "failed": 0,
     "warnings": 0,
-    "checked_utc": "2026-12-28T15:50:13.849Z",
-    "replay_digest": "e9a940c46cd3f00892fa6b113159676e3f176d1cac96bac54af4fb24a73a2681",
     "replay_partition_verified": false,
-    "reported_sealed": 1284,
-    "note": "RC66 historical replay and running file fingerprint last independently verified; RC67-specific maintenance audit and remote connector completed on Mac, selected SHA matches, exact active process file checksum not independently read. Replay numbers are RC66, not a corrected replay.",
-    "last_verified_version": 66,
-    "latest_observed_archive_job": {
-      "finished_utc": "2026-12-28T21:13:28.703788+00:00",
-      "inventory": 15493,
-      "scored": 15493,
-      "failed": 0,
-      "warnings": 0,
-      "cached": 15199,
-      "sealed": 1358,
-      "visible": 14135,
-      "digest": "ae526bcf547fe7c2d272778d2373a21ef7d86d7a0a153dfbf45ccd8e576b8c75",
-      "corrected_partition_verified": false,
-      "note": "Observed through training diagnostics; not independent process fingerprint or corrected replay."
-    }
+    "reported_sealed": 1522,
+    "note": "RC67 actual runtime independently attested by fresh archive startup probe. Replay scoring coverage complete, but protection partition not corrected. RC68 published during this cycle; still RC67 selected at latest readback.",
+    "last_verified_version": 67
   },
   "learning": {
-    "eligible": 10100,
-    "represented": 10100,
-    "independent_proximity": 4875,
+    "eligible": 10204,
+    "represented": 10204,
+    "independent_proximity": 5832,
     "historical": 224,
-    "kind": "unsupervised acoustic feature model; not activated",
-    "feature_windows": 721878,
-    "artifact_sha256": "6f49898c58238098f4848f006ca76abdfa1424f132ba0e4c98d7619417b9b365",
-    "feature_model_sha256": "1de5bb8b23137ab5b6ee54f1bdd7a64cfdda968afc9429dd1ecaf06717c04708"
+    "kind": "reported experimental acoustic moments; not a certified conservative hold partition, not activated",
+    "feature_windows": 729072,
+    "artifact_sha256": "88d60c25c0d74a4f3ab8923a2e536d1aa54ecbaef37e5a68ede2363a4db5bd8e",
+    "feature_model_sha256": "fb716b8b4b3c22f1e80a9739e3b313f879760184f81274bebd193b5a43bcb01e"
   },
   "scorer": {
     "recipe": "RC47 / decide07",
@@ -65,7 +50,7 @@
   },
   "research": {
     "name": "Research prototype 67",
-    "status": "RC67 real-store metadata reconciliation and remote aggregate readback verified; actual verified-feature preparation, training membership, weak-bag fit bridge and prospective validation pending",
+    "status": "RC67 runtime and metadata reconciliation verified; RC68 maintenance publication pending local approval/readback; no certified fit or Gen2 cutoff",
     "ci_run": 52220519102,
     "adapter_ci_run": 52331707640,
     "adapter_source": "regression/research67-real-adapter-source.json",
@@ -74,32 +59,31 @@
   "release_freeze": {
     "active": true,
     "gate": "history/NEXT-PRODUCTION-RELEASE-GATE.md",
-    "maintenance_exception": "RC67 maintenance-only audit; no new AI/scoring/dashboard functionality beyond fixed approved audit and diagnostic readback"
+    "maintenance_exception": "RC67 metadata-only and RC68 Gen2 fixed maintenance-only exceptions; no functional successor or scoring/capture/evidence changes"
   },
   "open_issues": [
-    "CRITICAL: confirmed RC62\u2013RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
+    "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
-    "RC67 maintenance audit and aggregate readback verified; exact independently retrieved running process fingerprint still pending; no fit or new model activation",
+    "RC67 maintenance audit, aggregate readback and actual startup fingerprint verified; RC68 runtime and local audit remain pending; no fit or new model activation",
     "Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies",
     "Corrected component-hold closure metadata reconciled; preserve historical cohorts and verify actual audio/features, training membership, prospective identity/environment/duration and capture safety",
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)."
   ],
   "recorder": {
-    "observed_utc": "2026-12-29T00:03:10.851860+00:00",
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 39947,
+    "scored_blocks": 3693,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
     "sample_discontinuities": 0,
+    "clock_discontinuities": 0,
+    "discarded_frames": 0,
     "hold": true,
     "apple_parallel_capture_present": true,
     "audit_errors": 0,
-    "capture_run_id": "20261228T015134Z-5897a9e4",
-    "clock_discontinuities": 1,
-    "discarded_frames": 3360
+    "run_changed_since_prior_observation": true
   },
   "maintenance": {
     "version": 67,
@@ -109,10 +93,10 @@
     "local_tests": 10,
     "published": true,
     "mac_selected_version_at_check": 67,
-    "mac_install_verified": false,
+    "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "Use the verified historical scope/exclusions; keep two current import accessibility and exact unmatched legacy checksum checks open. Fixed source-only supplemental diagnostic tested but not integrated or deployed; no local approval bypass. Verify features/membership and corrected replay separately.",
+    "next": "RC67 actual startup probe matches tested source; RC68 published, selected package still RC67 at latest check. Wait for existing updater, then approved local fixed Gen2 audit and supported aggregate readback.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -170,7 +154,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "bounded_real_hash_and_clock_preflight_with_uncertain_time_guard",
+    "status": "RC68 maintenance-only published; waiting for actual runtime and locally approved aggregate audit; no cutoff or activation",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -220,7 +204,8 @@
       "missingCandidate": 0,
       "missingAudit": 0,
       "captureHours": 218.60765317129628
-    }
+    },
+    "maintenance_ci_run": 52444567211
   },
   "development_schedule_hours": 5
 }
