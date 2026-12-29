@@ -1,0 +1,58 @@
+name: Gen2 exact RC69 audit binding and local consent design (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/gen2-rc69-bound-audit-consent-source.json
+      - .github/workflows/gen2-rc69-bound-audit-consent.yml
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Extract source-only binding and prior fixed runner
+        run: |
+          mkdir -p /tmp/gen2-bind
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('/tmp/gen2-bind')
+          for f in ('regression/gen2-rc69-bound-audit-consent-source.json','regression/gen2-instrumented-fixed-runner-source.json'):
+              for k,v in json.loads(pathlib.Path(f).read_text()).items():
+                  if k.endswith('.py'):(p/k).write_text(v)
+          PY
+          PYTHONPATH=rc69:/tmp/gen2-bind python -B -m unittest discover -s /tmp/gen2-bind -v
+          python -B -m unittest discover -s rc69 -p 'test*.py' -v
+      - name: Reconstruct exact published RC69 dashboard and pinned dependencies
+        run: |
+          python tools/reconstruct_dashboard.py --version 69 --output /tmp/dashboard-rc69.py
+          echo '1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a  /tmp/dashboard-rc69.py' | sha256sum -c -
+          git show 4bd63d57f77b8a6f89d0afdf6e304af2ae15f8c3:releases/dashboard-release.json > /tmp/rc69-release.json
+          python rc68/deps68.py /tmp/rc69-release.json /tmp/rc69-deps
+          python -m pip install numpy==1.26.4 scipy==1.13.1
+      - name: Bind actual canonical adapter and worker without executing audit
+        run: |
+          PYTHONPATH=rc69:/tmp/gen2-bind:/tmp/rc69-deps python -B - <<'PY'
+          import importlib.util,sys,pathlib,types
+          from unittest.mock import patch
+          import bind_rc69_audit as binder
+          p=pathlib.Path('/tmp/dashboard-rc69.py')
+          spec=importlib.util.spec_from_file_location('canonical_rc69',p)
+          d=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)
+          manager=types.SimpleNamespace(home=pathlib.Path('/not-real-device'))
+          with patch.object(binder,'run_fixed',return_value={'production_ready':False}) as run:
+              assert binder.bind_rc69(d,manager,authorized=lambda:True,now=lambda:1000,monotonic=lambda:25)=={'production_ready':False}
+              args=run.call_args.kwargs
+              assert args['verify_dashboard']() is True
+              assert args['worker']._m67_source_sha256==d.M67_WORKER
+              assert args['adapter'].check_source is d.m67_source_check
+              assert args['read_fixed'] is d.sr_read and args['atomic_json'] is d.atomic_json
+              print('Exact published RC69 adapter and worker binding verified; audit execution mocked, no real device access.')
+          PY
