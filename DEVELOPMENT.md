@@ -17,7 +17,7 @@ Open issues: CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC
 Snapshot source: [current-state.json](history/current-state.json); release pointer: [publication-state.json](history/publication-state.json). Verify live before reporting newer facts.
 <!-- CURRENT-STATE:END -->
 
-RC68 is a tested maintenance-only release, published but not selected at the latest Mac check. [Acceptance and unavoidable local approval workflow](history/RC68-ACCEPTANCE-2026-12-28.md). RC67 actual runtime SHA matches the fresh archive startup probe. Completed replay on RC67: 16,260/16,260, zero scoring failures/warnings; 15,493 cached. These figures verify scoring coverage, not the corrected protection partition. [Exact RC67 aggregate reconciliation report](history/rc67-reconciliation-2026-12-28.json) remains valid for its dated scope; new verified feature/training membership and corrected replay are pending. No new AI or Gen2 activation.
+RC68 is a tested maintenance-only release, published and selected as verified package at the latest Mac check; actual RC68 process fingerprint and local Gen2 report are still pending. [Acceptance and unavoidable local approval workflow](history/RC68-ACCEPTANCE-2026-12-28.md). RC67 actual runtime SHA matches the fresh archive startup probe. Completed replay on RC67: 16,260/16,260, zero scoring failures/warnings; 15,493 cached. These figures verify scoring coverage, not the corrected protection partition. [Exact RC67 aggregate reconciliation report](history/rc67-reconciliation-2026-12-28.json) remains valid for its dated scope; new verified feature/training membership and corrected replay are pending. No new AI or Gen2 activation.
 
 ## Dataset reconciliation
 
