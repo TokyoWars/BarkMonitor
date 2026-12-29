@@ -1,0 +1,44 @@
+name: RC69 archived connector source search (read only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - .github/workflows/rc69-connector-source-search.yml
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Search reachable connector software objects only
+        run: |
+          python - <<'PY'
+          import base64,gzip,hashlib,re,subprocess,zlib
+          pin='bfe627080bf850dd1f4c6ceac380835b13090714c04cf43377ed5c143312d59a'
+          def git(*args):
+              return subprocess.check_output(['git',*args])
+          candidates=0; matches=[]
+          for line in git('rev-list','--objects','--all').decode().splitlines():
+              oid,_,path=line.partition(' ')
+              # Only explicitly named connector software, never audio, labels or operational data.
+              if not re.search(r'(?:^|/)(?:server|(?:[\w.-]*connector[\w.-]*))\.py(?:\.gz\.b64|\.gz)?$',path,re.I):
+                  continue
+              if git('cat-file','-t',oid).strip()!=b'blob':continue
+              if int(git('cat-file','-s',oid))>1024*1024:continue
+              raw=git('cat-file','blob',oid); candidates+=1
+              variants=[raw]
+              try:
+                  if path.endswith('.gz.b64'): variants.append(gzip.decompress(base64.b64decode(raw)))
+                  elif path.endswith('.gz'):variants.append(gzip.decompress(raw))
+              except (ValueError,OSError,zlib.error):pass
+              if any(hashlib.sha256(x).hexdigest()==pin for x in variants):
+                  matches.append((oid,path))
+          print('Connector software candidate blobs:',candidates)
+          print('Exact fingerprint matches:',len(matches))
+          for oid,path in matches:print('Matched software object:',oid,path)
+          if not matches:print('No exact raw or gzip-encoded connector source found in reachable named software objects; does not certify all possible archives.')
+          PY

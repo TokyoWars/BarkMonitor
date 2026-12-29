@@ -93,7 +93,7 @@
     "Verify corrected live graph and incident contributor conservation",
     "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
     "RC68 local audit failure now reported before report persistence; exact cause unrecorded by RC68 generic failure state. Remote readback remains absent; no retry until supported instrumented workflow is validated",
-    "RC69 source-only anchored provision draft tested; Mac connector software fingerprint provided by owner, exact archived predecessor comparison running in CI; approved local provision/reload/readback still required. No production publication."
+    "RC69 source-only anchored provision draft tested; owner-observed connector software SHA differs from both exact reconstructed regression fixture variants (CI 52617629908). Recover actual archived connector source and establish supported local provision/reload/readback; no production publication."
   ],
   "recorder": {
     "running": true,
@@ -188,7 +188,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Compare owner-observed connector software fingerprint against exact archived predecessor; complete supported status-first provisioning and instrumented failure diagnostics. Do not retry until authorized tested workflow established; no cutoff or activation.",
+    "next": "Recover exact actual connector source from authorized canonical software archives; observed SHA differs from both regression fixture variants. Then supported status-first provisioning and instrumented diagnosis; no unverified audit retry or activation.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -272,7 +272,7 @@
         "rc68_base_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
         "remote_provision_verified": false,
         "production_ready": false,
-        "blocker": "Owner supplied actual disk file fingerprint; exact archived predecessor comparison running, supported local provisioning/reload/readback still unverified. Dashboard-only updater cannot provision connector. No production release.",
+        "blocker": "Observed Mac connector disk SHA differs from both archived regression fixture variants. Exact actual connector source recovery and supported local provisioning/reload/readback required; no release.",
         "source_commit": "3b4b4bb287ecf2fff6b63efa7d3436fd6c01296e",
         "ci_run": 52538949870,
         "continuity_ci_run": 52538950131,
@@ -301,12 +301,15 @@
         "predecessor_comparison_ci": {
           "run_id": 52617629908,
           "source_commit": "896cbb977fc226b31cda9f8f0a613ab91abb419a",
-          "status": "queued_at_observation"
+          "status": "failure_expected_pin_mismatch",
+          "rc67_fixture_sha256": "c92790590d0a59f08812e0cc26f094878b0ae53d35af578d3fe6268b9dbdc429",
+          "rc68_fixture_sha256": "779d0757fcf5c2dfcdf09b84e5d4e02284ee1118d4c3617990531ca1a1e670d0",
+          "actual_match": false
         }
       }
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52591277867,
+  "history_integrity_ci_run": 52617833782,
   "history_integrity_ci": "success"
 }
