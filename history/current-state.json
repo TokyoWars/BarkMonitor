@@ -288,15 +288,17 @@
         "local_new_tests": 12,
         "local_retained_rc68_connector_tests": 3,
         "local_retained_rc66_connector_approval_tests": 9,
-        "ci": "pending",
+        "ci": "success",
         "actual_connector_predecessor_attested": false,
         "local_approved_install_verified": false,
         "remote_readback_verified": false,
-        "production_ready": false
+        "production_ready": false,
+        "ci_run": 52591278077,
+        "continuity_ci_run": 52591277867
       }
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52536246674,
-  "history_integrity_ci": "pending for this update"
+  "history_integrity_ci_run": 52591277867,
+  "history_integrity_ci": "success"
 }
