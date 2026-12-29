@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "snapshot_date": "2026-12-28",
+  "snapshot_date": "2026-12-29",
   "timezone": "America/Chicago",
   "production": {
-    "version": 67,
-    "manifest_commit": "e63766593830cfab2fda1f1a1dbf192542c37411",
-    "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
-    "purpose": "maintenance-only; actual RC67 runtime fingerprint and aggregate reconciliation verified; RC68 publication is separately pending local selection/readback",
-    "previous_version": 66
+    "version": 68,
+    "manifest_commit": "1242159fc1599c17f7623ace56c97f90e7eee1e3",
+    "sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+    "purpose": "maintenance-only; RC68 selected package and actual post-startup source probe verified; local Gen2 audit result and fresh RC68 replay pending",
+    "previous_version": 67,
+    "source_commit": "41f313b1750c91304b2e23663c3193a3fec4e337",
+    "ci_run": 52444567211
   },
   "runtime": {
     "verified": true,
-    "sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
+    "sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+    "last_verified_version": 68,
+    "startup_probe_verified": true,
+    "startup_probe_checked_utc": "2026-12-29T04:03:00.970866+00:00",
+    "replay_dashboard_version": 67,
+    "replay_dashboard_sha256": "afe2cea7b35d75c0ec236e025cbe2b9dc364405ef910b805874557e5946c2c64",
+    "fresh_replay_verified": false,
     "replay_finished_utc": "2026-12-29T03:31:12.850702+00:00",
     "inventory": 16260,
     "scored": 16260,
@@ -19,8 +27,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1522,
-    "note": "RC67 actual runtime independently attested by fresh archive startup probe; replay scoring coverage complete, protection partition not corrected. RC68 selected package now verified, but RC68 runtime and completed local Gen2 audit are not verified.",
-    "last_verified_version": 67
+    "note": "Exact RC68 startup probe regenerated other49 against unchanged RC67 completed replay. This verifies the source fingerprint at startup, not a fresh RC68 archive replay or corrected protection partition."
   },
   "learning": {
     "eligible": 10204,
@@ -50,11 +57,14 @@
   },
   "research": {
     "name": "Research prototype 67",
-    "status": "RC67 runtime and metadata reconciliation verified; RC68 maintenance publication pending local approval/readback; no certified fit or Gen2 cutoff",
+    "status": "RC67 real metadata reconciliation verified; Research 67 weak-bag/streamed group-moment source draft; actual verified features, training membership, fitted identity/environment/any-bark and prospective validation remain blocked",
     "ci_run": 52220519102,
     "adapter_ci_run": 52331707640,
     "adapter_source": "regression/research67-real-adapter-source.json",
-    "model_activated": false
+    "model_activated": false,
+    "weak_bridge_source": "regression/research67-weak-bridge-source.json",
+    "weak_bridge_local_synthetic_tests": 10,
+    "weak_bridge_actual_mac_execution": false
   },
   "release_freeze": {
     "active": true,
@@ -64,16 +74,17 @@
   "open_issues": [
     "CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
-    "RC67 maintenance audit, aggregate readback and actual startup fingerprint verified; RC68 runtime and local audit remain pending; no fit or new model activation",
-    "Weak-bag/generic B bridge and streaming group moments before real fit; standalone AI without Apple/YAMNet normal production dependencies",
+    "RC67 metadata audit and actual RC68 startup probe verified; fresh RC68 replay and aggregate Gen2 worker status/report unavailable despite Golan's reported approval; do not repeat approval",
+    "Weak-bag/streamed group moment draft tested mechanically only; actual verified feature preparation, standalone identity/environment classifiers, final freeze and prospective validation pending",
     "Corrected component-hold closure metadata reconciled; preserve historical cohorts and verify actual audio/features, training membership, prospective identity/environment/duration and capture safety",
     "Verify corrected live graph and incident contributor conservation",
-    "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)."
+    "Autonomy gap: eliminate avoidable user intervention where approved/supported; verify exact navigation and disclose unavoidable local approval before future releases (permanent mandatory gate section 6)",
+    "RC68 remote status extension installs only after local audit report; absent readback cannot distinguish local failure, timeout, rollback, reload failure or no report. No further approval request or bypass. Permanent autonomy gap tracked separately"
   ],
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 5014,
+    "scored_blocks": 12552,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
@@ -83,12 +94,8 @@
     "hold": true,
     "apple_parallel_capture_present": true,
     "audit_errors": 0,
-    "run_changed_since_prior_observation": true,
-    "observed_utc": "2026-12-29T04:38:47.562Z",
     "retention_enabled": false,
-    "microphone_signal_present": true,
-    "original_suppressed": 0,
-    "free_bytes": 282797969408
+    "original_suppressed": 0
   },
   "maintenance": {
     "version": 67,
@@ -101,7 +108,7 @@
     "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "RC67 actual startup probe matches tested source. RC68 selected package verified; await actual runtime and local Gen2 audit/readback. Trusted local workflow: AI development → Gen2 evidence preflight → Approve & verify Gen2 evidence.",
+    "next": "RC68 startup source verified; user's reported approval already completed. Gen2 worker status/readback blocked. Do not ask Golan to approve again.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -159,7 +166,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "RC68 maintenance-only selected package verified; actual process fingerprint, fixed local audit and aggregate readback pending. No cutoff or activation.",
+    "status": "RC68 actual post-startup source fingerprint verified; reported local approval completed, but no gen2_preflight aggregate key/report accessible. Fresh replay, complete physical/clock/fence/exposure certification and cutoff remain pending.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -167,7 +174,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Certify private clock uncertainty bounds and prospective cutoff fence; complete remaining original hash checks and standalone candidate/audit evidence verification under an approved fixed local diagnostic; verify raw feature membership and corrected replay. No cutover yet.",
+    "next": "Wait for supported aggregate readback or authorized fixed status-first diagnostic design. Do not choose cutoff or activate. Full physical inventory and UTC certainty unresolved.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -217,14 +224,13 @@
     "followup_ci_run": 52445551373,
     "followup_synthetic_tests": 10,
     "readback_observation": {
-      "observed_utc": "2026-12-29T04:38:47.562Z",
       "local_approval": "reported completed by Golan; independent worker status not exposed",
       "diagnostic": "get_training_progress",
       "gen2_preflight_key_present": false,
       "report_available": false,
       "schema_validated": false,
       "counts_validated": false,
-      "note": "Three successful authorized reads did not expose the RC68 aggregate extension. RC68 selected package matches published manifest; actual process fingerprint, local worker outcome and connector installation/reload cannot be inferred from selection or reported approval. Audit is not certified; do not repeat approval or advance dependent phases absent valid aggregate report."
+      "note": "Fresh successful authorized read still has no gen2_preflight member. Exact RC68 m68_start installs connector extension only after successful local report; no remote observation of pre-install running or failed status. Actual startup probe verified separately. Do not repeat approval or imply report completion."
     }
   },
   "development_schedule_hours": 5
