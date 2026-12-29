@@ -1,0 +1,53 @@
+name: RC69 observed predecessor comparison (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - .github/workflows/rc69-observed-predecessor.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct exact archived connector variants
+        run: |
+          mkdir -p /tmp/observed69/fixture
+          cat regression/bundle.part* > /tmp/observed69/fixture.tar.xz
+          echo 'b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  /tmp/observed69/fixture.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/observed69/fixture.tar.xz -C /tmp/observed69/fixture
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/observed69/fixture/dashboard.py
+          echo '2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328  /tmp/observed69/fixture/dashboard.py' | sha256sum -c -
+          cd /tmp/observed69/fixture
+          python -B - <<'PY'
+          import hashlib
+          import dashboard as d
+          from test_rc18_connector import ConnectorTests
+          observed='bfe627080bf850dd1f4c6ceac380835b13090714c04cf43377ed5c143312d59a'
+          f=ConnectorTests()
+          f.setUp()
+          try:
+              old=d.m67_connector_code(d.connector_code(f.before,d.SR_CONNECTOR_HELPER))
+              assert d.m67_connector_code(old)==old
+              new=d.m68_connector_code(old)
+              assert d.m68_connector_code(new)==new
+              pins={name:hashlib.sha256(raw).hexdigest() for name,raw in [('RC67 archived fixture variant',old),('RC68 archived fixture variant',new)]}
+              for name,pin in pins.items():
+                  print(name,pin)
+              matches=[name for name,pin in pins.items() if pin==observed]
+              print('Observed Mac connector source fingerprint:',observed)
+              print('Exact archived byte match:', ', '.join(matches) if matches else 'NONE')
+              # This is a comparison, not a deployment or current process attestation.
+              # A mismatch is a genuine unresolved pin, not an authorization to self-pin.
+              if len(matches)!=1:
+                  raise SystemExit('Observed connector not independently reconstructed from archived fixture')
+          finally:
+              f.tearDown()
+          PY
