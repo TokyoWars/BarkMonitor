@@ -1,0 +1,35 @@
+name: Gen2 integrity follow-up source-only tests
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/gen2-integrity-followup-source.json
+      - .github/workflows/gen2-integrity-followup.yml
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruct exact published RC68
+        run: |
+          git fetch origin dashboard-releases
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/rc68.py
+          echo '2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328  /tmp/rc68.py' | sha256sum -c -
+      - name: Run bounded integrity and privacy tests on synthetic fixtures
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          data=json.loads(pathlib.Path('regression/gen2-integrity-followup-source.json').read_text())
+          root=pathlib.Path('/tmp/gen2-followup');root.mkdir()
+          for n in ('integrity68.py','test_integrity68.py'):
+              (root/n).write_text(data[n])
+          PY
+          cd /tmp/gen2-followup
+          python -m unittest -v test_integrity68.py
