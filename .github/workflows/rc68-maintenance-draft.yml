@@ -25,3 +25,5 @@ jobs:
           python tools/reconstruct_dashboard.py --version 67 --output /tmp/dashboard-rc67.py
           python rc68/build68.py --base /tmp/dashboard-rc67.py --source67 regression/rc67-maintenance-source.json --output /tmp/dashboard-rc68.py
           python -m py_compile /tmp/dashboard-rc68.py
+      - name: Verify source import, connector scope, rollback and local approval
+        run: python -B rc68/integration68.py /tmp/dashboard-rc68.py -v
