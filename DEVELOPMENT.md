@@ -17,7 +17,7 @@ Open issues: CRITICAL: confirmed RC62–RC66 mutable protection-span closure; RC
 Snapshot source: [current-state.json](history/current-state.json). Verify live before reporting newer facts.
 <!-- CURRENT-STATE:END -->
 
-RC67 is maintenance-only; the replay and learning numbers above are the last verified RC66 replay, not new RC67 results. Golan reported RC67 running; remote package selection matches the tested hash and the actual RC67 maintenance audit/readback completed. [Exact verified aggregate report](history/rc67-reconciliation-2026-12-28.json). No feature/membership or process-file checksum claim.
+RC67 is maintenance-only; the replay and learning numbers above are the last verified RC66 replay, not new RC67 results. Golan reported RC67 running; remote package selection matches the tested hash and the actual RC67 maintenance audit/readback completed. [Exact verified aggregate report](history/rc67-reconciliation-2026-12-28.json). No feature/membership or process-file checksum claim. A later archive job was reported complete (15,493/15,493; 0 failures/warnings, 15,199 cached); its protection partition remains uncorrected and its process-file fingerprint unverified. See [Gen2 cycle checkpoint](history/GENERATION-2-COLLECTOR-2026-12-28.md).
 
 ## Dataset reconciliation
 
@@ -44,3 +44,4 @@ Golan requires autonomous routine operations with minimal manual intervention. P
 6. Keep audio/evidence, user listening history, credentials, and individually protected model predictions private to the Mac. Source-only repository history is not an evidence backup.
 
 Source coverage: **60 exact reconstructible source records** (59 published manifest revisions, one initial unpublished RC65 research draft). RC7–RC43 and RC47–RC67 are recoverable, including both published RC39 revisions and both RC65 source revisions. Four early production manifests (RC3–RC6) are cataloged but their original exact base/source was not recovered from reachable Git history; RC1/RC2 publication is not established. These are explicit historical gaps, not a blocker for reconstructing the current release. See [full production manifest lineage](history/production-manifest-history.json), [exact index](history/release-index.json) and [branch audit](history/BRANCH-REGISTER.md). Never request a ZIP for recoverable code. The [continuity workflow](.github/workflows/history-integrity.yml) checks every published manifest, all recoverable source hashes, the current-state snapshot, production release, and rendered documentation. No model promotion or release is authorized by source recovery.
+
