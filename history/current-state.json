@@ -101,7 +101,7 @@
     "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "RC67 actual startup probe matches tested source. RC68 selected package verified; await actual runtime and local Gen2 audit/readback. Trusted local workflow: AI management → Gen2 evidence preflight → Approve & verify Gen2 evidence.",
+    "next": "RC67 actual startup probe matches tested source. RC68 selected package verified; await actual runtime and local Gen2 audit/readback. Trusted local workflow: AI development → Gen2 evidence preflight → Approve & verify Gen2 evidence.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
