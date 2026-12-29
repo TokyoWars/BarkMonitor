@@ -1,0 +1,46 @@
+name: Research 67 weak-bag bridge (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/research67-weak-bridge-source.json
+      - .github/workflows/research67-weak-bridge.yml
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5
+      - name: Verify exact RC66 base, RC68 worker unchanged and pinned research sources
+        run: |
+          python tools/reconstruct_dashboard.py --version 66 --output /tmp/rc66.py
+          python tools/reconstruct_dashboard.py --version 68 --output /tmp/rc68.py
+          python - <<'PY'
+          import ast,hashlib,json,pathlib
+          def sha(s):return hashlib.sha256(s).hexdigest()
+          def worker(path):
+              return next(ast.literal_eval(n.value) for n in ast.parse(path.read_text()).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='RC33_CODE' for t in n.targets))
+          assert sha(pathlib.Path('/tmp/rc66.py').read_bytes())=='890861b4f0805e80aafcc23a25658bded0abb8350d6aa1d691107d00596352d9'
+          assert sha(pathlib.Path('/tmp/rc68.py').read_bytes())=='2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328'
+          assert worker(pathlib.Path('/tmp/rc66.py'))==worker(pathlib.Path('/tmp/rc68.py'))
+          root=pathlib.Path('/tmp/bridge67');root.mkdir()
+          for bundle,names in [('research67-source.json',('nested67.py','test_nested67.py')),('research67-real-adapter-source.json',('adapter67.py',)),('research67-weak-bridge-source.json',('bridge67.py','test_bridge67.py'))]:
+              raw=json.loads((pathlib.Path('regression')/bundle).read_text())
+              for name in names:(root/name).write_text(raw[name])
+          assert sha((root/'nested67.py').read_bytes())=='ead50a58de7a6c878f5f9bdb99962f8ff8374da88bcd1ab2c580e42ea2a79ce7'
+          assert sha((root/'adapter67.py').read_bytes())=='cf9e523a1488cbd7656396e4f16ffde42f3f287a0a5a606ea01c093ae444c9fb'
+          assert sha((root/'bridge67.py').read_bytes())=='11c43fbb126e2172b0608581562241f1e41581c88fd9efdf241c18eb50e4bf01'
+          assert sha((root/'test_bridge67.py').read_bytes())=='11580f87e1a7ca31cd0c8ee4d92e651cd7a96d0c1aa9f12251b3d2b90e0e7b04'
+          PY
+      - name: Original nested and weak-bag bridge regression
+        run: |
+          cd /tmp/bridge67
+          OPENBLAS_NUM_THREADS=1 python -m unittest -v test_nested67.py test_bridge67.py
