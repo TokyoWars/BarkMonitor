@@ -25,5 +25,13 @@ jobs:
           python tools/reconstruct_dashboard.py --version 67 --output /tmp/dashboard-rc67.py
           python rc68/build68.py --base /tmp/dashboard-rc67.py --source67 regression/rc67-maintenance-source.json --output /tmp/dashboard-rc68.py
           python -m py_compile /tmp/dashboard-rc68.py
+      - name: Restore exact RC67 source dependencies
+        run: |
+          git show e63766593830cfab2fda1f1a1dbf192542c37411:releases/dashboard-release.json > /tmp/rc67-release.json
+          python rc68/deps68.py /tmp/rc67-release.json /tmp/rc68-deps
+          python -m pip install numpy==1.26.4 scipy==1.13.1 playwright
+          python -m playwright install chromium
       - name: Verify source import, connector scope, rollback and local approval
-        run: python -B rc68/integration68.py /tmp/dashboard-rc68.py -v
+        run: PYTHONPATH=/tmp/rc68-deps python -B rc68/integration68.py /tmp/dashboard-rc68.py -v
+      - name: Verify real browser confirmation and fixed request
+        run: PYTHONPATH=/tmp/rc68-deps python -B rc68/browser68.py /tmp/dashboard-rc68.py

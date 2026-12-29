@@ -1,10 +1,10 @@
 """Aggregate-only fixed RC68 readback schema, never private rows."""
-import json
+import json,time
 M68_REPORT='gen2-preflight-rc68.json'
 M68_STATUS='gen2-preflight-rc68-status.json'
 M68_COUNTS=('records_first','records_second','matched','mismatch','unavailable','added','removed','changed','held_records')
 M68_FALSE=('clock_mapping_verified','inventory_fence_verified','exposure_inventory_verified','training_membership_verified','cutover_authorized','production_ready')
-M68_STATES=('not_started','running','completed','failed','connector_failed')
+M68_STATES=('not_started','running','completed','failed','connector_failed','interrupted','unavailable')
 def m68_validate(r):
     keys=set(M68_COUNTS+M68_FALSE+('schema','state','metadata_stable','current_clock_discontinuities'))
     if not isinstance(r,dict) or set(r)!=keys or r['schema']!=1 or r['state']!='observed_not_certified':raise ValueError('invalid report schema')
@@ -22,9 +22,12 @@ def m68_readback(home,reader):
     state='not_started'
     try:
         st=json.loads(reader(root,M68_STATUS,65536))
-        if set(st)=={'schema','state'} and st['schema']==1 and st['state'] in M68_STATES:state=st['state']
-    except (OSError,ValueError,TypeError):pass
+        if set(st)=={'schema','state','updated_epoch'} and type(st['schema']) is int and st['schema']==1 and st['state'] in M68_STATES and type(st['updated_epoch']) is int:
+            state=st['state']
+            if state=='running' and not 0<=time.time()-st['updated_epoch']<=1860:state='interrupted'
+    except (OSError,ValueError,TypeError,KeyError):pass
     report=None
     try:report=m68_validate(json.loads(reader(root,M68_REPORT,65536)))
     except (OSError,ValueError,TypeError,KeyError):pass
+    if state=='completed' and report is None:state='unavailable'
     return {'state':state,'latest_successful_report':report}

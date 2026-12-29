@@ -1,4 +1,4 @@
-import copy, hashlib, json, pathlib, unittest
+import copy, hashlib, json, pathlib, unittest, time
 from audit68 import audit68
 from readback68 import m68_validate,m68_readback
 from build68 import change_version,restore,START,END,RC67
@@ -35,11 +35,18 @@ class Tests(unittest.TestCase):
     def test_readback(self):
         a=snapshot();r=run(a,a)
         def reader(root,name,limit):
-            if 'status' in name:return json.dumps({'schema':1,'state':'completed'})
+            if 'status' in name:return json.dumps({'schema':1,'state':'completed','updated_epoch':int(time.time())})
             return json.dumps(r)
         self.assertEqual(m68_readback(pathlib.Path('/unused'),reader)['latest_successful_report'],r)
         r['extra']='private'
         self.assertIsNone(m68_readback(pathlib.Path('/unused'),reader)['latest_successful_report'])
+        self.assertEqual(m68_readback(pathlib.Path('/unused'),reader)['state'],'unavailable')
+    def test_interrupted(self):
+        a=snapshot();r=run(a,a)
+        def reader(root,name,limit):
+            if 'status' in name:return json.dumps({'schema':1,'state':'running','updated_epoch':int(time.time())-1900})
+            return json.dumps(r)
+        self.assertEqual(m68_readback(pathlib.Path('/unused'),reader)['state'],'interrupted')
     def test_version_restore(self):
         a=b"DASHBOARD_VERSION='2.2.0-rc67'\nint(version[1])>67"+RC67+b"old literal DASHBOARD_VERSION='2.2.0-rc67'\n"
         self.assertEqual(restore(change_version(a)+START+b'new code'+END),a)

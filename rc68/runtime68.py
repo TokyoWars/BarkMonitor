@@ -18,7 +18,7 @@ def m68_restore_rc67(raw):
 
 def m68_status(manager,state):
     if state not in M68_STATES:raise ValueError('invalid state')
-    atomic_json(manager.root/M68_STATUS,{'schema':1,'state':state})
+    atomic_json(manager.root/M68_STATUS,{'schema':1,'state':state,'updated_epoch':int(time.time())})
 
 def m68_audit(manager,guard):
     import sys
