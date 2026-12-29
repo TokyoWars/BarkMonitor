@@ -20,6 +20,14 @@ class ContinuityTests(unittest.TestCase):
         self.s["runtime"]["verified"]=True
         self.s["runtime"]["sha256"]="0"*64
         with self.assertRaisesRegex(ValueError,"runtime mismatches"):self.check()
+    def test_stale_replay_source(self):
+        self.s["runtime"]["replay_dashboard_sha256"]="0"*64
+        with self.assertRaisesRegex(ValueError,"Replay source mismatch"):self.check()
+    def test_cannot_relabel_old_replay_as_fresh(self):
+        self.s["runtime"]["fresh_replay_verified"]=True
+        self.s["runtime"]["replay_dashboard_version"]=67
+        self.s["runtime"]["replay_dashboard_sha256"]=self.l["versions"]["67"]["sha256"]
+        with self.assertRaisesRegex(ValueError,"Fresh replay mismatches"):self.check()
     def test_wrong_release_trailer(self):
         self.h="Documentation change"
         with self.assertRaisesRegex(ValueError,"HEAD check trailer"):self.check()
