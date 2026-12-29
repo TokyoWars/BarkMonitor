@@ -1,0 +1,48 @@
+name: Gen2 precise integrity observation (source only)
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - regression/gen2-precise-integrity-observation-source.json
+      - .github/workflows/gen2-precise-integrity.yml
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct RC69 and pinned fixture
+        run: |
+          mkdir -p /tmp/gen2precise
+          python tools/reconstruct_dashboard.py --version 69 --output /tmp/gen2precise/dashboard.py
+          python tools/reconstruct_dashboard.py --version 66 --output /tmp/gen2precise/rc66.py
+          echo '1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a  /tmp/gen2precise/dashboard.py' | sha256sum -c -
+          python - <<'PY'
+          import ast,hashlib,json,pathlib
+          root=pathlib.Path('/tmp/gen2precise')
+          raw=json.loads(pathlib.Path('regression/gen2-precise-integrity-observation-source.json').read_text())
+          pins={'integrity_observe.py':'dbef556e76b3d66fa40fc054c6f337b8a79fbcb82bb9e32f7933dfb44d611988','test_integrity_observe.py':'37e039f6874f30f924a8b260e67dcfc1576f6c1af5614c60d13bd5a2cc6447c8'}
+          for name,sha in pins.items():
+              data=raw[name].encode()
+              assert hashlib.sha256(data).hexdigest()==sha
+              (root/name).write_bytes(data)
+          status=pathlib.Path('rc69/status69.py').read_bytes()
+          assert hashlib.sha256(status).hexdigest()=='2802152313799e8ccf954fbf9adf6df75ab186bb8517213cfbea7ea0334c97d3'
+          (root/'status69.py').write_bytes(status)
+          def worker(name):
+              return next(ast.literal_eval(n.value) for n in ast.parse((root/name).read_text()).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='RC33_CODE' for t in n.targets))
+          assert worker('rc66.py')==worker('dashboard.py')
+          PY
+          cat regression/bundle.part* > /tmp/gen2precise/fixture.tar.xz
+          echo 'b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  /tmp/gen2precise/fixture.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/gen2precise/fixture.tar.xz -C /tmp/gen2precise management.py management_web.py approval_bridge.py checkpoint_verify.py
+      - run: |
+          cd /tmp/gen2precise
+          python -B -m unittest -v test_integrity_observe
