@@ -3,7 +3,7 @@ import copy, json, pathlib, subprocess, unittest
 import verify_continuity as v
 class ContinuityTests(unittest.TestCase):
     def setUp(self):
-        self.s=v.read_json("history/current-state.json");self.l=v.read_json("history/release-index.json")
+        self.s=v.read_current_state();self.l=v.read_json("history/release-index.json")
         self.m=json.loads(v.git("show",v.REF+":"+v.MANIFEST))
         self.c=v.git("log","-1","--format=%H",v.REF,"--",v.MANIFEST)
         self.h=v.git("show","-s","--format=%B",v.REF)

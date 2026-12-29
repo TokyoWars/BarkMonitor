@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "production": {
+    "version": 68,
+    "manifest_commit": "1242159fc1599c17f7623ace56c97f90e7eee1e3",
+    "sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+    "purpose": "maintenance-only Gen2 integrity observation",
+    "previous_version": 67
+  },
+  "ci_run": 52444567211,
+  "source_commit": "41f313b1750c91304b2e23663c3193a3fec4e337",
+  "runtime_verified": false,
+  "production_activated": false
+}

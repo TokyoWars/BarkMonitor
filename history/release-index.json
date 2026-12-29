@@ -448,6 +448,16 @@
       "source_bundle": "regression/rc67-maintenance-source.json",
       "status": "published maintenance-only; user reports running RC67; remote selected SHA verified; independent running process and reconciliation readback pending; model/capture/ordinance unchanged",
       "historical_modern_tested_trailer": true
+    },
+    "68": {
+      "base_version": "67",
+      "git_manifest_commit": "1242159fc1599c17f7623ace56c97f90e7eee1e3",
+      "production_commit": "1242159fc1599c17f7623ace56c97f90e7eee1e3",
+      "sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
+      "ci_run": 52444567211,
+      "ci_commit": "41f313b1750c91304b2e23663c3193a3fec4e337",
+      "status": "published maintenance-only; installation and local audit pending; no Gen2 activation or scorer/capture/evidence changes",
+      "historical_modern_tested_trailer": true
     }
   },
   "revisions": {

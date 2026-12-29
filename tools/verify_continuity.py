@@ -18,20 +18,34 @@ def git(*args):
     return subprocess.check_output(["git","-C",str(ROOT),*args],text=True).strip()
 def read_json(path):
     return json.loads((ROOT/path).read_text(encoding="utf8"))
+def read_current_state():
+    # Keep actual recorder observations in the existing snapshot. Publication
+    # metadata is separate and never asserts a new live observation.
+    s=read_json("history/current-state.json")
+    pointer=ROOT/"history/publication-state.json"
+    if pointer.exists():
+        p=read_json("history/publication-state.json")
+        require(p["schema"]==1 and p["runtime_verified"] is False and p["production_activated"] is False,"Invalid publication-only state")
+        previous=s["production"]["version"]
+        require(p["production"]["previous_version"]==previous and p["production"]["version"]==previous+1,"Publication must be direct successor of observed snapshot")
+        s["production"]=p["production"]
+        s["runtime"]["verified"]=False
+        s["research"]["status"]="RC68 maintenance candidate published; local audit, Gen2 certification and standalone model evaluation pending."
+    return s
 def render_state(s):
     p,r,l,a,q,f=(s[k] for k in ("production","runtime","learning","scorer","research","release_freeze"))
-    when=datetime.fromisoformat(r["replay_finished_utc"]).astimezone(ZoneInfo(s["timezone"])).strftime("%Y-%m-%d %H:%M:%S")
+    when=datetime.fromisoformat(r["replay_finished_utc"]).astimezone(ZoneInfo(s["timezone"])).strftime("%Y-%m-%d")
     fmt=lambda n:f"{n:,}"
     runtime="Mac runtime verified" if r["verified"] else "Mac runtime verification pending"
     lines=[BEGIN,f"## Current status — verified snapshot, {s['snapshot_date']} (Central)","",
-      f"- **Dashboard:** RC{p['version']}, published manifest commit `{p['manifest_commit']}`. {runtime}; replay finished {when} Central.",
+      f"- **Dashboard:** RC{p['version']}, published manifest commit `{p['manifest_commit']}`. {runtime}; last recorded replay date {when} Central.",
       f"- **Replay:** {fmt(r['scored'])}/{fmt(r['inventory'])} scored; {r['failed']} failures, {r['warnings']} warnings.",
       f"- **Active ordinance scorer:** {a['recipe']}, {'provisional' if a['provisional'] else 'validated'}; {a['reference_groups']['target']} target and {a['reference_groups']['other_dog']} other-dog reference groups.",
       f"- **Acoustic learning:** {fmt(l['represented'])}/{fmt(l['eligible'])} eligible unique recordings; {fmt(l['independent_proximity'])} independent/proximity holds and {fmt(l['historical'])} historical holds. {l['kind']}.",
       f"- **Research:** {q['name']} — {q['status']}.",
       f"- **Production release:** {'FROZEN' if f['active'] else 'not frozen'} — [mandatory gate]({f['gate']}) takes precedence.",
       "", "Open issues: "+"; ".join(s["open_issues"])+".","",
-      "Snapshot source: [current-state.json](history/current-state.json). Verify live before reporting newer facts.",END]
+      "Snapshot source: [current-state.json](history/current-state.json); release pointer: [publication-state.json](history/publication-state.json). Verify live before reporting newer facts.",END]
     return "\n".join(lines)
 def check(s,ledger,manifest,manifest_commit,head_message,document):
     p=s["production"];r=s["runtime"];l=s["learning"];release=manifest["manifest"]
@@ -66,7 +80,7 @@ def verify_manifest_history(ledger):
     print(f'Reconciled {len(actual)} historical manifest-changing commits: {len(recovered)} reconstructed, {len(missing)} unrecovered')
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--write",action="store_true");args=parser.parse_args()
-    s=read_json("history/current-state.json");ledger=read_json("history/release-index.json")
+    s=read_current_state();ledger=read_json("history/release-index.json")
     path=ROOT/"DEVELOPMENT.md";doc=path.read_text(encoding="utf8")
     require(doc.count(BEGIN)==doc.count(END)==1,"Duplicate/missing state markers")
     if args.write:
