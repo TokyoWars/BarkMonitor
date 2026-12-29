@@ -64,7 +64,10 @@
     "model_activated": false,
     "weak_bridge_source": "regression/research67-weak-bridge-source.json",
     "weak_bridge_local_synthetic_tests": 10,
-    "weak_bridge_actual_mac_execution": false
+    "weak_bridge_actual_mac_execution": false,
+    "weak_bridge_ci_run": 52487002180,
+    "weak_bridge_ci": "success",
+    "weak_bridge_source_commit": "6ebf2076b7170cdb21e17821fb9d4f70b728b8c5"
   },
   "release_freeze": {
     "active": true,
@@ -233,5 +236,7 @@
       "note": "Fresh successful authorized read still has no gen2_preflight member. Exact RC68 m68_start installs connector extension only after successful local report; no remote observation of pre-install running or failed status. Actual startup probe verified separately. Do not repeat approval or imply report completion."
     }
   },
-  "development_schedule_hours": 5
+  "development_schedule_hours": 5,
+  "history_integrity_ci_run": 52487001938,
+  "history_integrity_ci": "success"
 }
