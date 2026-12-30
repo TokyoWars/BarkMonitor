@@ -1,0 +1,108 @@
+import ast
+import hashlib
+import io
+import os
+from pathlib import Path
+import re
+import sqlite3
+import tempfile
+import types
+import unittest
+import wave
+import numpy as np
+
+from gen2_rc72_feature_ingest import FeatureEngine,prepare_one,context_commitment,digest,DASHBOARD_SHA
+from gen2_prospective_ledger import Ledger, ZERO
+
+SRC=Path(os.environ.get("GEN2_RC72_SOURCE","dashboard72.py")).read_bytes()
+
+def fixture_reader(root):
+    # Real RC72 file verifier and bounded reader, no dashboard initialization.
+    tree=ast.parse(SRC)
+    names={"v_safe","v_read"}
+    funcs=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in names]
+    cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="DogValidation")
+    verify=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=="verified")
+    env=dict(Path=Path,re=re,hashlib=hashlib,io=io,wave=wave)
+    keys={"V_ORIG","V_LIVE","V_MAX_WAV","SR_AUDIO_ID","SR_AUDIO_BYTES"}
+    constants=[n for n in tree.body if isinstance(n,ast.Assign)
+               and any(isinstance(t,ast.Name) and t.id in keys for t in n.targets)]
+    exec(compile(ast.Module(body=constants+funcs+[verify],type_ignores=[]),"RC72 verifier","exec"),env)
+    return lambda record: env["verified"](types.SimpleNamespace(root=root,live=root),record)
+
+def pcm():
+    # Deterministic noise fixture, not real bark or model validation.
+    raw=io.BytesIO()
+    with wave.open(raw,"wb") as w:
+        w.setparams((1,2,48000,0,"NONE","not compressed"))
+        w.writeframes(np.random.default_rng(5).integers(-2000,2000,192000,dtype=np.int16).astype("<i2").tobytes())
+    return raw.getvalue()
+
+class TestBridge(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine=FeatureEngine(SRC)
+
+    def setUp(self):
+        self.t=tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        root=Path(self.t.name)
+        self.raw=pcm(); self.h=hashlib.sha256(self.raw).hexdigest()
+        self.g="a"*64
+        self.ident="11111111-1111-1111-1111-111111111111/bark-22222222-2222-2222-2222-222222222222.wav"
+        p=root/self.ident;p.parent.mkdir();p.write_bytes(self.raw)
+        self.reader=fixture_reader(root)
+        self.ctx=dict(catalog={self.ident:dict(id=self.ident,sha256=self.h,start=10,end=14,source="original")},
+            groups={self.ident:self.g},protected=set(),direct={self.ident:[]},extra={},
+            rows=[dict(source="legacy",key="fixture",id=self.ident,sha=self.h,group=self.g,
+                scope="whole",label="B",a=None,b=None,disposition=None,record={})],
+            snapshot={"fixture":1},pool={"fixture":2})
+        tree=ast.parse(SRC)
+        adapter=next(n.value.value for n in tree.body if isinstance(n,ast.Assign)
+            and any(isinstance(t,ast.Name) and t.id=="M67_ADAPTER_SOURCE" for t in n.targets))
+        fn=next(n for n in ast.parse(adapter).body if isinstance(n,ast.FunctionDef) and n.name=="resolve")
+        env={"RATE":48000}
+        exec(compile(ast.Module(body=[fn],type_ignores=[]),"RC72 adapter","exec"),env)
+        env["resolve"](self.ctx["rows"],self.ctx["catalog"],self.ctx["groups"],self.ctx["protected"],200)
+        self.assertEqual(self.ctx["rows"][0]["disposition"],"awaiting_verified_features")
+        self.plan=dict(sha=self.h,group_sha=self.g,record_ids=[self.ident],start_us=10000000,
+            end_us=14000000,cutoff_us=200000000,snapshot_sha=digest(self.ctx["snapshot"]),
+            pool_sha=digest(self.ctx["pool"]),context_sha=context_commitment(self.ctx),disposition="eligible")
+    def prepare(self,reader=None,guard=lambda:None):
+        return prepare_one(self.engine,self.ctx,self.plan,guard,reader or self.reader)
+    def test_real_source_wav_to_ledger(self):
+        ev,(pos,x,labels)=self.prepare()
+        self.assertGreater(len(pos),0);self.assertEqual(x.shape,(len(pos),64))
+        self.assertFalse(x.flags.writeable);self.assertEqual(labels[0][6],"B")
+        self.assertEqual(ev,self.prepare()[0])
+        conn=sqlite3.connect(":memory:")
+        l=Ledger(conn)
+        head=l.append("boundary",dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
+                         inventory_sha="d"*64,quarantine_sha="e"*64),ZERO)
+        head=l.append("record",ev,head)
+        self.assertEqual(l.aggregate(head)["fit_records"],0)
+        conn.close()
+    def test_source_tamper(self):
+        with self.assertRaises(ValueError):FeatureEngine(SRC+b"\n")
+    def test_protected_never_reads(self):
+        self.ctx["protected"].add(self.g);self.plan["context_sha"]=context_commitment(self.ctx)
+        with self.assertRaises(ValueError):self.prepare(lambda _:self.fail("held read"))
+    def test_changed_alias_inventory(self):
+        self.plan["record_ids"].append("unknown")
+        with self.assertRaises(ValueError):self.prepare(lambda _:self.fail("unverified alias read"))
+    def test_changed_raw(self):
+        with self.assertRaises(ValueError):self.prepare(lambda _:self.raw+b"x")
+    def test_label_outside_pcm(self):
+        self.ctx["rows"][0]["b"]+=1;self.plan["context_sha"]=context_commitment(self.ctx)
+        with self.assertRaises(ValueError):self.prepare()
+    def test_uncertain_boundary(self):
+        self.plan["cutoff_us"]=12000000
+        with self.assertRaises(ValueError):self.prepare(lambda _:self.fail("crossing span read"))
+    def test_unlabelled_no_fit_commitment(self):
+        self.ctx["rows"].clear();self.plan["context_sha"]=context_commitment(self.ctx)
+        self.assertIsNone(self.prepare()[0]["label_sha"])
+    def test_drift(self):
+        self.ctx["snapshot"]["fixture"]=3
+        with self.assertRaises(ValueError):self.prepare(lambda _:self.fail("changed revision read"))
+
+if __name__=="__main__":unittest.main()
