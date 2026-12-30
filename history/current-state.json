@@ -104,9 +104,9 @@
     "RC72 actual last source-bound probe and completed replay unchanged in fresh Dec 30 readback: 17,371/17,371 scored zero failures/warnings. Protection partition, graph and membership remain uncertified",
     "Current recorder run healthy; historical observation of 1 clock discontinuity and 86,784 discarded frames remains unresolved",
     "Gen2 source-bound completed rollover observation: 17 local and independent CI synthetic tests passed; exact source carries pending frames and prior history across runs and uses receipt-derived UTC, so cross-run open span and historical UTC uncertainty remain",
-    "Exact RC72 source-only fixture confirms corpus moments precompute immutable direct hash holds but not transitive component closure; later ordinance held() mutates. RC72 one-time audit reports 11,425 held records in first 17,339, latest replay reports 6,890 hold dispositions in 17,371; totals are different snapshots/definitions, not actual overlap or proof of individual contamination. Treat feature moments, fit membership and ordinance conclusions as uncertified.",
+    "Exact RC72 source-only six-test independent CI confirms corpus moments precompute immutable direct hash holds but not transitive component closure; later ordinance held() mutates. RC72 one-time audit reports 11,425 held records in first 17,339, latest replay reports 6,890 hold dispositions in 17,371; totals are different snapshots/definitions, not actual overlap or proof of individual contamination. Treat feature moments, fit membership and ordinance conclusions as uncertified.",
     "Automatic deployment: 177 source-only independent CI tests and macOS Intel-target Swift typecheck passed; real trusted IPC, helper signature, native presentation, locally approved trust, installed updater and live update/rollback/health not established",
-    "Gen2 adjacent rollover synthetic source proof: 17 new tests pass with 17 retained; candidate boundary can compare 96,000 shared frames but pending PCM not separately persisted, independently ordered actual adjacency/clock/fence not certified. CI pending."
+    "Gen2 adjacent rollover synthetic source proof: 17 new and 17 retained local/independent CI tests pass; candidate boundary can compare 96,000 shared frames but pending PCM not separately persisted, independently ordered actual adjacency/clock/fence not certified."
   ],
   "recorder": {
     "running": true,
@@ -655,7 +655,7 @@
       "source": "tools/rc72_protection_proof.py",
       "tests": "tools/test_rc72_protection_proof.py",
       "local_tests": 6,
-      "ci": "pending",
+      "ci": "success",
       "actual_record_membership_verified": false,
       "dashboard_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
       "worker_sha256": "c5a22ce5b89fed58ea17d22c3bcf2e43f22ca91a48d472205d0a256ccf0c874a",
@@ -664,7 +664,9 @@
       "audit_held": 11425,
       "replay_records": 17371,
       "replay_provisional_hold": 6890,
-      "different_snapshot_and_hold_definitions": true
+      "different_snapshot_and_hold_definitions": true,
+      "ci_run": 52726848684,
+      "ci_commit": "f69685a7be45d798b719967475e7dc22a5483e1d"
     },
     "rollover_boundary_draft": {
       "source": "tools/gen2_rollover_boundary.py",
@@ -675,7 +677,7 @@
       "test_sha256": "5863b8d4aa6b64335ab3494c3e8f17547a31f5dae687b0525b0c42958789d59d",
       "local_tests": 17,
       "retained_local_tests": 17,
-      "ci": "pending",
+      "ci": "success",
       "observation_only": true,
       "actual_mac_data_read": false,
       "cross_run_open_span_verified": false,
@@ -683,11 +685,13 @@
       "independent_adjacency_verified": false,
       "clock_mapping_verified": false,
       "inventory_fence_verified": false,
-      "production_ready": false
+      "production_ready": false,
+      "ci_run": 52726848576,
+      "ci_commit": "f69685a7be45d798b719967475e7dc22a5483e1d"
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52683061154,
+  "history_integrity_ci_run": 52726848479,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "177 source-only Python tests and independent macOS Intel-target Swift typecheck passed. Native owner presence/readiness contract is inert; no signed helper/actual native authentication, trusted IPC or real Mac enrollment/activation/rollback.",
