@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/gen2_recorder_closed_run.py'
       - 'tools/test_gen2_recorder_closed_run.py'
+      - 'tools/gen2_rollover_boundary.py'
+      - 'tools/test_gen2_rollover_boundary.py'
       - '.github/workflows/gen2-closed-recorder.yml'
 permissions:
   contents: read
@@ -29,4 +31,4 @@ jobs:
           echo '5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2  /tmp/gen2-recorder.py' | sha256sum -c -
       - name: Source-only synthetic metadata and writer regression
         working-directory: tools
-        run: BARKMONITOR_RECORDER_SOURCE=/tmp/gen2-recorder.py python -B -m unittest -v test_gen2_recorder_closed_run.py
+        run: BARKMONITOR_RECORDER_SOURCE=/tmp/gen2-recorder.py python -B -m unittest -v test_gen2_recorder_closed_run.py test_gen2_rollover_boundary.py
