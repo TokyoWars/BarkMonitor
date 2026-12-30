@@ -1,0 +1,29 @@
+name: Gen2 closed recorder observation source-only
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'tools/gen2_recorder_closed_run.py'
+      - 'tools/test_gen2_recorder_closed_run.py'
+      - '.github/workflows/gen2-closed-recorder.yml'
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - name: Verify canonical fixture and extract exact software-only member
+        run: |
+          cat regression/bundle.part* | base64 -d > /tmp/fixture.tar.xz
+          echo 'b73bb1f24894edab406b86b2cd404ebc20593f56d39ef6651b7f3490dc72e440  /tmp/fixture.tar.xz' | sha256sum -c -
+          tar -xOJf /tmp/fixture.tar.xz standalone_live.py > /tmp/gen2-recorder.py
+          echo '5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2  /tmp/gen2-recorder.py' | sha256sum -c -
+      - name: Source-only synthetic metadata and writer regression
+        working-directory: tools
+        run: BARKMONITOR_RECORDER_SOURCE=/tmp/gen2-recorder.py python -B -m unittest -v test_gen2_recorder_closed_run.py
