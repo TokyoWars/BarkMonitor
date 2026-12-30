@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/gen2_closed_prefix.py'
       - 'tools/test_gen2_closed_prefix.py'
+      - 'tools/gen2_clock_anchor.py'
+      - 'tools/test_gen2_clock_anchor.py'
       - '.github/workflows/gen2-closed-prefix.yml'
 permissions:
   contents: read
@@ -17,6 +19,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Isolated closed-prefix regression tests
+      - name: Isolated closed-prefix and clock-anchor regression tests
         working-directory: tools
-        run: python -B -m unittest -v test_gen2_closed_prefix
+        run: python -B -m unittest -v test_gen2_closed_prefix test_gen2_clock_anchor

@@ -122,10 +122,10 @@
     "RC69 actual post-publication startup source fingerprint and remote fixed status verified; latest completed replay predates RC69 release; no fresh RC69 replay or corrected partition",
     "New aggregate recorder observation: 1 clock discontinuity and 86,784 discarded frames, zero dropped blocks/errors and zero missing candidate/audit files. Historical UTC/capture integrity requires reconciliation; cause and impact not yet certified.",
     "RC69 one-time update UI can offer action again after reload and show generic failure when exact predecessor pin rejects a repeat; remote readback independently still works. Source-only idempotence classifier tested; integrate with next otherwise justified maintenance candidate, no cosmetic release or repeated install.",
-    "Automatic deployment source-only policy, durable attempt lifecycle, rollback fixtures and exact seed package binding passed 61 local/independent CI tests; actual local adapter, publisher receipt, opt-in, installed updater attestation and real install/rollback not implemented",
+    "Automatic deployment source-only lifecycle, exact package, signed receipt and staging bridge passed 83 local and independent CI tests; real signer, shared lock, owner opt-in, installed updater attestation and end-to-end install/rollback not operational",
     "RC72 one-time Gen2 integrity audit completed and independently linked: 17,339/17,339 first-snapshot hashes matched, zero mismatch/unavailable; two additions, metadata_stable=false; historical clock mapping, stable inventory fence, exposure inventory and certified training membership remain unverified. No repeated audit consent or activation.",
-    "Autonomy gap: fixed audit succeeded via trusted one-use local action and remote aggregate readback; no generalized remote execution. Automatic deployment execution contract and exact package binding now pass CI, but local updater still requires existing manual approval",
-    "Gen2 source-only closed-prefix verifier has 12 passing local tests; actual immutable ordered capture-prefix fence, complete open spans and store revisions remain uncertified. Capture history first page 10/17 runs includes six clock-discontinuity events; full anchors and historical UTC mapping not exposed"
+    "Autonomy gap: fixed audit succeeded via trusted one-use local action and independent remote aggregate readback; no broad remote execution. Automatic deployment receipt and staging contract passes exact independent CI, but actual local updater still requires existing manual approval",
+    "Gen2 source-only closed-prefix and historical clock-anchor envelope tests (24 combined locally) pass; actual immutable ordered capture prefix, open spans and store revisions remain uncertified. Capture history first page 10/17 runs includes six clock-discontinuity events; actual historical rate bounds/anchors are not exposed"
   ],
   "recorder": {
     "running": true,
@@ -220,7 +220,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Preserve completed RC72 linked integrity report and consent; no repeat. Source-only closed-prefix verifier now locally tested; actual trusted private inventory fence and open-span collector, historical UTC mapping (six events on visible 10/17 runs), full exposure registry and training membership certification remain. Develop them concurrently with automatic dashboard deployment lifecycle; no cutoff or activation.",
+    "next": "Preserve linked completed report, no repeat. Closed-prefix and clock-envelope source-only contracts locally tested; collector must verify actual raw historical anchor/rate/identity, trusted private inventory fence and open spans, exposure and training membership; no cutoff or activation. Continue both priorities concurrently.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -614,18 +614,26 @@
       "invalid_affected": 0,
       "missing_audit": 0,
       "errors": 0
+    },
+    "clock_anchor_draft": {
+      "source": "tools/gen2_clock_anchor.py",
+      "tests": "tools/test_gen2_clock_anchor.py",
+      "local_tests": 12,
+      "source_only": true,
+      "live_anchors_verified": false,
+      "purpose": "Conservative sample-frame UTC uncertainty envelopes from verified same-run anchors and rate bounds; refuses unverified historical source or cross-discontinuity/overlapping segments; no real clock mapping or cutoff."
     }
   },
   "development_schedule_hours": 5,
   "history_integrity_ci_run": 52651360689,
   "history_integrity_ci": "success",
   "automatic_deployment": {
-    "status": "source-only transaction and exact package binding passing local and independent CI; real local trusted adapter, owner opt-in, authentic publisher and installed process proof not implemented",
+    "status": "source-only authenticated release receipt and exact staging bridge passed 83 local and exact independent CI tests; real signer, installed updater, shared lock, protected owner grant and operational install remain unverified",
     "branch": "rc70-followup-autonomy-draft",
-    "source_commit": "2bc0f67e10c32c160531548800988ad5e43812fc",
-    "ci_run": 52666149245,
+    "source_commit": "43d7ce3cbf0151e5e242952e1a39cf9f82768cf4",
+    "ci_run": 52673875412,
     "ci": "success",
-    "local_total_tests": 61,
+    "local_total_tests": 83,
     "prior_policy_tests": 27,
     "new_lifecycle_tests": 23,
     "new_package_tests": 11,
@@ -635,6 +643,11 @@
     "real_install_verified": false,
     "real_rollback_verified": false,
     "automatic_deployment_operational": false,
-    "next": "Execute actual updater seed and installed fingerprint comparison, trusted publisher/CI receipt, shared lock, exact staging and revocable local grant integration; independently verify running process; preserve manual installer and existing freeze until exact acceptance and locally approved activation."
+    "next": "Integrate exact locally attested updater and trusted signer/receipt producer, real shared audit/manual update lock, revocable local owner grant, actual stage/activate/rollback runtime attestation; no production publication or permission expansion before applicable gates.",
+    "authenticated_receipt_tests": 14,
+    "staging_bridge_tests": 8,
+    "publisher_signature_fixture_verified": true,
+    "real_signer_configured": false,
+    "real_staging_verified": false
   }
 }
