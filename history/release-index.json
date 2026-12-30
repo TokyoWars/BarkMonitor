@@ -468,6 +468,16 @@
       "ci_commit": "50bdc3888a8ce415617aa8dd3ee0d78b36314708",
       "status": "published maintenance-only status-first diagnostics, local dashboard/connector installation and remote readback unverified; no audit retry, model activation, scoring/capture/evidence changes",
       "historical_modern_tested_trailer": true
+    },
+    "70": {
+      "base_version": "69",
+      "git_manifest_commit": "18613796e2fefb37ea4be57247dff3d62152243c",
+      "production_commit": "18613796e2fefb37ea4be57247dff3d62152243c",
+      "sha256": "47302ee218eb7ea96f3eb645b2207c346f54d6304cecd6ea505c2980283994cb",
+      "ci_run": 52650762930,
+      "ci_commit": "ff704faa314736d42847283a586d1d218685babe",
+      "status": "published maintenance-only exact precise integrity observer and fixed one-use local consent; actual Mac install, process and linked report pending; no functional change or Gen2 activation",
+      "historical_modern_tested_trailer": true
     }
   },
   "revisions": {
