@@ -1,0 +1,22 @@
+name: Gen2 closed-prefix source-only guard
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'tools/gen2_closed_prefix.py'
+      - 'tools/test_gen2_closed_prefix.py'
+      - '.github/workflows/gen2-closed-prefix.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Isolated closed-prefix regression tests
+        working-directory: tools
+        run: python -B -m unittest -v test_gen2_closed_prefix

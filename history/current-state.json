@@ -122,9 +122,10 @@
     "RC69 actual post-publication startup source fingerprint and remote fixed status verified; latest completed replay predates RC69 release; no fresh RC69 replay or corrected partition",
     "New aggregate recorder observation: 1 clock discontinuity and 86,784 discarded frames, zero dropped blocks/errors and zero missing candidate/audit files. Historical UTC/capture integrity requires reconciliation; cause and impact not yet certified.",
     "RC69 one-time update UI can offer action again after reload and show generic failure when exact predecessor pin rejects a repeat; remote readback independently still works. Source-only idempotence classifier tested; integrate with next otherwise justified maintenance candidate, no cosmetic release or repeated install.",
-    "Automatic deployment policy draft tested; owner-controlled local opt-in and actual execution/rollback verification not implemented; existing local install approval still required",
+    "Automatic deployment source-only policy, durable attempt lifecycle, rollback fixtures and exact seed package binding passed 61 local/independent CI tests; actual local adapter, publisher receipt, opt-in, installed updater attestation and real install/rollback not implemented",
     "RC72 one-time Gen2 integrity audit completed and independently linked: 17,339/17,339 first-snapshot hashes matched, zero mismatch/unavailable; two additions, metadata_stable=false; historical clock mapping, stable inventory fence, exposure inventory and certified training membership remain unverified. No repeated audit consent or activation.",
-    "Autonomy gap: fixed audit succeeded through trusted one-use local action with aggregate-only remote readback; no generalized remote execution. Current updater still requires local approval; controlled unattended deployment remains a tested policy draft, not an installed feature."
+    "Autonomy gap: fixed audit succeeded via trusted one-use local action and remote aggregate readback; no generalized remote execution. Automatic deployment execution contract and exact package binding now pass CI, but local updater still requires existing manual approval",
+    "Gen2 source-only closed-prefix verifier has 12 passing local tests; actual immutable ordered capture-prefix fence, complete open spans and store revisions remain uncertified. Capture history first page 10/17 runs includes six clock-discontinuity events; full anchors and historical UTC mapping not exposed"
   ],
   "recorder": {
     "running": true,
@@ -219,7 +220,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Preserve the completed report; no repeat approval, restart or connector reinstall. Resolve stable prospective inventory fence, historical capture UTC/clock mapping, full exposure inventory and training membership/holdout certification via authorized read-only evidence and source-only verified shadow design; do not activate Gen2 or choose cutover until gates pass. Second-priority controlled automatic dashboard deployment now becomes the immediate engineering focus; implement and test owner-authorized immutable release eligibility, bounded existing updater install, process verification, safe rollback, attempt ledger and opt-out. Manual local updater approval remains until verified opt-in.",
+    "next": "Preserve completed RC72 linked integrity report and consent; no repeat. Source-only closed-prefix verifier now locally tested; actual trusted private inventory fence and open-span collector, historical UTC mapping (six events on visible 10/17 runs), full exposure registry and training membership certification remain. Develop them concurrently with automatic dashboard deployment lifecycle; no cutoff or activation.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -593,9 +594,47 @@
       "accepted_attempt_verified": true,
       "completed_linked_report_verified": true,
       "previous_request_refusal_cause_verified": false
+    },
+    "closed_prefix_draft": {
+      "source": "tools/gen2_closed_prefix.py",
+      "tests": "tools/test_gen2_closed_prefix.py",
+      "local_tests": 12,
+      "source_only": true,
+      "live_fence_verified": false,
+      "purpose": "Verified immutable ordered stream-prefix contract permits only proven appended records beyond a trusted high-water while rejecting prefix mutations, open span/revision changes and missing stream/identity; actual source-specific local collector and certification remain outstanding."
+    },
+    "latest_capture_clock_observation": {
+      "runs": 10,
+      "total": 17,
+      "next_offset": 10,
+      "clock_known": 10,
+      "clock_affected": 6,
+      "clock_events": 6,
+      "sample_affected": 0,
+      "invalid_affected": 0,
+      "missing_audit": 0,
+      "errors": 0
     }
   },
   "development_schedule_hours": 5,
   "history_integrity_ci_run": 52651360689,
-  "history_integrity_ci": "success"
+  "history_integrity_ci": "success",
+  "automatic_deployment": {
+    "status": "source-only transaction and exact package binding passing local and independent CI; real local trusted adapter, owner opt-in, authentic publisher and installed process proof not implemented",
+    "branch": "rc70-followup-autonomy-draft",
+    "source_commit": "2bc0f67e10c32c160531548800988ad5e43812fc",
+    "ci_run": 52666149245,
+    "ci": "success",
+    "local_total_tests": 61,
+    "prior_policy_tests": 27,
+    "new_lifecycle_tests": 23,
+    "new_package_tests": 11,
+    "exact_updater_seed_sha256": "3e62f20b9adea80925238de1566d211cd5af431f802cf8b4d5b65cd0b5c7410e",
+    "installed_updater_attested": false,
+    "owner_opt_in_verified": false,
+    "real_install_verified": false,
+    "real_rollback_verified": false,
+    "automatic_deployment_operational": false,
+    "next": "Execute actual updater seed and installed fingerprint comparison, trusted publisher/CI receipt, shared lock, exact staging and revocable local grant integration; independently verify running process; preserve manual installer and existing freeze until exact acceptance and locally approved activation."
+  }
 }
