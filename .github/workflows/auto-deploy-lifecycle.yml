@@ -27,6 +27,10 @@ jobs:
           assert hashlib.sha256(raw).hexdigest()=='3e62f20b9adea80925238de1566d211cd5af431f802cf8b4d5b65cd0b5c7410e'
           pathlib.Path('regression/rc70-autonomy-draft/dashboard-updater.py').write_bytes(raw)
           PY
-      - name: Receipt authentication, exact staging, eligibility, lifecycle and crash tests
+      - name: Extract exact archived RC72 lock reproduction (no execution)
+        run: |
+          git show be62436ad7255bbc2681f6f918060e2af34c92c6:regression/rc72-launch-lock-repro.py > regression/rc70-autonomy-draft/rc72-launch-lock-repro.py
+          echo 'ce1b8085013f7b1a2519b56a5427042abe73f4ca474442456a530cd57ea5711b  regression/rc70-autonomy-draft/rc72-launch-lock-repro.py' | sha256sum -c -
+      - name: Receipt, exact staging, actual shared lock, local grant and raw fetch tests
         working-directory: regression/rc70-autonomy-draft
-        run: python -B -m unittest -v test_eligibility test_lifecycle test_pinned_package test_local_trust test_stage_bridge
+        run: python -B -m unittest -v test_eligibility test_lifecycle test_pinned_package test_local_trust test_stage_bridge test_shared_lock test_owner_grant test_exact_fetch
