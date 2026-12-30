@@ -108,8 +108,8 @@
     "Exact RC72 source-only six-test independent CI confirms corpus moments precompute immutable direct hash holds but not transitive component closure; later ordinance held() mutates. RC72 one-time audit reports 11,425 held records in first 17,339, latest replay reports 6,890 hold dispositions in 17,371; totals are different snapshots/definitions, not actual overlap or proof of individual contamination. Treat feature moments, fit membership and ordinance conclusions as uncertified.",
     "Gen2 adjacent rollover synthetic source proof: 17 new and 17 retained local/independent CI tests pass; candidate boundary can compare 96,000 shared frames but pending PCM not separately persisted, independently ordered actual adjacency/clock/fence not certified.",
     "RC72 source-attested replay Dec 30 05:00 Central verified 17,450/17,450 zero failures/warnings, 6,911 reported direct/historical hold dispositions; 08:51 health verifies continuous recording. No corrected training partition or ordinance integrity claim",
-    "Gen2 exposure source proof: corpus65 and target65 persist membership digests, not actual historical preimages; 19 local mechanical tests only, actual historical exposure witness availability and membership uncertified",
-    "Gen2 live source-only engine and simplified Overview/Ordinance prototype: 28 Python and 10 Node tests, real Chromium CI pending; exact RC72 uses completed archive (about 231 minutes old at readback), not real live target identity. Current standalone any-bark margins cannot prove target, quiet, confidence, waveform or capture→display latency; real local integration is not established",
+    "Gen2 exposure source proof: corpus65 and target65 persist membership digests, not actual historical preimages; 19 mechanical cases pass independent exact-source CI, actual historical exposure witness availability and membership uncertified",
+    "Gen2 live source-only engine and simplified Overview/Ordinance prototype: 28 Python, 10 Node and 9 real Chromium source-only fixture cases passed independent CI (87 Python including retained checks); exact RC72 uses completed archive (about 231 minutes old at readback), not real live target identity. Current standalone any-bark margins cannot prove target, quiet, confidence, waveform or capture→display latency; real local integration is not established",
     "Automatic deployment: 208 distinct independent CI cases pass including native macOS mismatched signature negative smoke; positive signed helper/installed updater, owner opt-in, real health/rollback and UI bridge unverified"
   ],
   "recorder": {
@@ -701,12 +701,15 @@
       "sha256": "5a2d2f2d76942c0c41aa0b0f01ee135237d10a7a08499860070f67d0e528c75c",
       "test_sha256": "9f969d763936aaced29c35df8e1825a3fae4cbf4f19ea243fd04d720806e21f0",
       "local_tests": 19,
-      "ci": "pending",
+      "ci": "success",
       "actual_mac_data_read": false,
       "exact_historical_preimages_persisted": false,
       "exposure_inventory_verified": false,
       "training_membership_verified": false,
-      "production_ready": false
+      "production_ready": false,
+      "ci_run": 52776585845,
+      "ci_commit": "270bbf5e26f224f7d49710f0d3573fdaf9ecf3ec",
+      "ci_exact_source_tests": 87
     },
     "live_dashboard_draft": {
       "source": "tools/live_screen.py",
@@ -716,21 +719,36 @@
       "sha256": "d6ade487fb3acf5368eb6ac6af076d663137c741d3d8bb1267a2e1ba6adb4bea",
       "test_sha256": "dfbb137732605701462383264d57b931f61186717b161993ec23ae2c22e18742",
       "local_tests": 28,
-      "ci": "pending",
+      "ci": "success",
       "ui_source": "regression/gen2-live-ui-draft/README.md",
       "ui_sha256": "04adf857057042f68d144ff07e88c306c8c9fcf342d86eada1b8e2bc38ec56b0",
       "ui_node_tests": 10,
-      "ui_real_browser": "pending_ci_local_chromium_binary_missing",
+      "ui_real_browser": "success_real_chromium_synthetic_fixture_9_tests",
       "actual_mac_live_model_verified": false,
       "actual_live_audio_authorized_verified": false,
       "actual_live_latency_verified": false,
       "archive_completed_age_minutes": 230.8,
       "archive_age_not_display_latency": true,
-      "source_only": true
+      "source_only": true,
+      "ci_run": 52776585845,
+      "ci_commit": "270bbf5e26f224f7d49710f0d3573fdaf9ecf3ec",
+      "ci_exact_source_tests": 87,
+      "ui_real_browser_tests": 9,
+      "ui_browser_test_sha256": "9abba9d1e0df3882320cf323583015aafa5a8f61c366db6e6c46bb0f0439e8e7",
+      "prior_ci_runs": [
+        {
+          "run": 52776032275,
+          "result": "environment setup failure before source tests"
+        },
+        {
+          "run": 52776180163,
+          "result": "87 Python and 10 Node pass, 8/9 Chromium pass; fixture queried hidden collapsed diagnostics; fixed fixture to open and assert visible before text"
+        }
+      ]
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52727067414,
+  "history_integrity_ci_run": 52776585775,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
