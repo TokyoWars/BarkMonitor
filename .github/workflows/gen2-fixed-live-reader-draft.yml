@@ -1,4 +1,4 @@
-name: Gen2 fixed live reader draft tests
+name: Gen2 fixed live reader and observer draft tests
 on:
   push:
     branches: [gen2-fixed-live-reader-draft-20261230]
@@ -17,3 +17,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tools -p test_fixed_live_reader.py -v
+      - run: python -m unittest discover -s tools -p test_live_observer.py -v
