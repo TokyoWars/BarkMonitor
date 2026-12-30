@@ -1,0 +1,32 @@
+name: Automatic dashboard deployment source-only contract
+on:
+  push:
+    branches: [rc70-followup-autonomy-draft]
+    paths:
+      - '.github/workflows/auto-deploy-lifecycle.yml'
+      - 'regression/rc70-autonomy-draft/**'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Extract exactly pinned pure updater source (no execution)
+        run: |
+          git show ba8f241842c49373488d16be0bc5f948edbde918:updater/dashboard-updater.py.gz.b64 > /tmp/updater-seed.b64
+          python - <<'PY'
+          import pathlib,base64,gzip,hashlib
+          raw=gzip.decompress(base64.b64decode(pathlib.Path('/tmp/updater-seed.b64').read_bytes()))
+          assert hashlib.sha256(raw).hexdigest()=='3e62f20b9adea80925238de1566d211cd5af431f802cf8b4d5b65cd0b5c7410e'
+          pathlib.Path('regression/rc70-autonomy-draft/dashboard-updater.py').write_bytes(raw)
+          PY
+      - name: Exact package binding, eligibility, lifecycle and crash tests
+        working-directory: regression/rc70-autonomy-draft
+        run: python -B -m unittest -v test_eligibility test_lifecycle test_pinned_package
