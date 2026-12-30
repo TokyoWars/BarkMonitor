@@ -49,6 +49,8 @@ class Browser(unittest.TestCase):
             self.page.set_viewport_size({'width':width,'height':height})
             self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     def test_no_transport_latency_invention(self):
+        self.page.locator('section').first.locator('summary').click()
+        self.assertTrue(self.page.locator('#captureLatency').is_visible())
         self.assertEqual(self.text('captureLatency'),'Unavailable');self.assertEqual(self.text('displayLatency'),'Unavailable')
     def test_incomplete_coverage_zero_not_absence(self):
         self.mutate("snap.screen.target_positive_frames=0;snap.screen.target_longest_candidate_span_frames=0;snap.screen.target_30min_candidate=false;snap.screen.target_60min_candidate=false;snap.screen.target_hourly_positive_frames=Array(24).fill(0)")
