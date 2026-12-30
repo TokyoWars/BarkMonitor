@@ -1,0 +1,24 @@
+name: Gen2 RC72 feature integration (source only)
+on:
+  push:
+    branches: [gen2-rc72-feature-integration-20261230]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: python tools/reconstruct_dashboard.py --version 72 --output /tmp/dashboard72.py
+      - run: |
+          export GEN2_RC72_SOURCE=/tmp/dashboard72.py
+          export OPENBLAS_NUM_THREADS=1
+          python -m unittest discover -s tools -p test_gen2_rc72_feature_ingest.py -v
+          python -m unittest discover -s tools -p test_gen2_prospective_ledger.py -v
+          python -m unittest discover -s tools -p test_gen2_clean_partition.py -v
