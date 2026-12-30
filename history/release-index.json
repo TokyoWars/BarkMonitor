@@ -478,6 +478,16 @@
       "ci_commit": "ff704faa314736d42847283a586d1d218685babe",
       "status": "published maintenance-only exact precise integrity observer and fixed one-use local consent; actual Mac install, process and linked report pending; no functional change or Gen2 activation",
       "historical_modern_tested_trailer": true
+    },
+    "71": {
+      "base_version": "70",
+      "git_manifest_commit": "79b673912a610d098c66da3ced7bf12784b554e3",
+      "production_commit": "79b673912a610d098c66da3ced7bf12784b554e3",
+      "sha256": "3b7869050e0f23b4fb156b7c54d1d3ecd986e4e78c7d34bc208586e99f53ee13",
+      "ci_run": 52656572757,
+      "ci_commit": "52d78d93304d95ee2c6f15715e94695a7718390f",
+      "status": "published maintenance-only guarded health snapshot observation; actual installation and separately authorized corrected report pending",
+      "historical_modern_tested_trailer": true
     }
   },
   "revisions": {

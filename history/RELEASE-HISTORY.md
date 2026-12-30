@@ -174,3 +174,8 @@ RC67 actual maintenance audit/readback completed on Mac; verified report `e133a3
 ## RC70 — tested precise fixed integrity observation maintenance-only successor
 
 - [Source-only acceptance](RC70-ACCEPTANCE-2026-12-29.md); exact source [integrated bundle](../regression/gen2-rc70-integrated-audit-source.json), [successful exact package and full retained CI](https://github.com/TokyoWars/BarkMonitor/actions/runs/52650762930). Publication `18613796e2fefb37ea4be57247dff3d62152243c`, SHA `47302ee218eb7ea96f3eb645b2207c346f54d6304cecd6ea505c2980283994cb`. Runtime and actual audit not verified. No new connector install or general remote execution; one trusted fixed local audit approval remains mandatory. All functional freeze, evidence protection and Gen2 activation gates preserved.
+
+
+## RC71 — tested guarded-health observation maintenance successor
+
+- [Source-only acceptance](RC71-GUARDED-HEALTH-ACCEPTANCE.md); [exact source bundle](../regression/gen2-rc71-guarded-health-source.json), [full CI](https://github.com/TokyoWars/BarkMonitor/actions/runs/52656572757). Exact production commit `79b673912a610d098c66da3ced7bf12784b554e3`, source `3b7869050e0f23b4fb156b7c54d1d3ecd986e4e78c7d34bc208586e99f53ee13`. RC70 locally accepted audit stopped at integrity protection/health; no verified report. Exact RC71 package published after full source/retained/browser gates; Mac installation and actual corrected report remain unverified. Prior consent not reused, no connector reinstall, no production AI, capture, evidence, protection or Gen2 activation changes.
