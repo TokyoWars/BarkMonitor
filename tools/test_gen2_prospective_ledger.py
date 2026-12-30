@@ -100,6 +100,52 @@ class Registry(unittest.TestCase):
         self.ready()
         self.c.execute("UPDATE gen2_events SET payload='{}' WHERE seq=1");self.c.commit()
         with self.assertRaises(ValueError):self.l.aggregate(self.head)
+    def batch_record(self,n,group=None,disposition="eligible",start=10,end=20,scope="historical"):
+        return "record", dict(sha=format(n,"064x"),group_sha=format(group if group is not None else n,"064x"),
+                              feature_sha=h("e"),label_sha=h("f"),start_us=start,end_us=end,
+                              scope=scope,disposition=disposition)
+    def test_batch_equivalent_to_single_append(self):
+        events=[self.batch_record(1),self.batch_record(2),("fit",dict(sha=format(1,"064x")))]
+        second=sqlite3.connect(":memory:")
+        try:
+            ledger=Ledger(second)
+            head=ledger.append("boundary",dict(cutoff_us=100,fence_sha=h("a"),clock_sha=h("b"),
+                         inventory_sha=h("c"),quarantine_sha=h("d")),ZERO)
+            for k,p in events:head=ledger.append(k,p,head)
+            self.head=self.l.append_batch(events,self.head)
+            self.assertEqual(self.head,head)
+            self.assertEqual(self.l.aggregate(head),ledger.aggregate(head))
+        finally:second.close()
+    def test_batch_duplicate_rolls_back_everything(self):
+        with self.assertRaises(ValueError):
+            self.l.append_batch([self.batch_record(1),self.batch_record(2),self.batch_record(1)],self.head)
+        self.assertEqual(self.l.aggregate(self.head)["events"],1)
+    def test_batch_stale_head_cannot_import(self):
+        with self.assertRaises(ValueError):
+            self.l.append_batch([self.batch_record(1)],ZERO)
+        self.assertEqual(self.l.aggregate(self.head)["records"],0)
+    def test_generator_failure_rolls_back(self):
+        def events():
+            yield self.batch_record(1)
+            raise RuntimeError("source interrupted")
+        with self.assertRaises(RuntimeError):self.l.append_batch(events(),self.head)
+        self.assertEqual(self.l.aggregate(self.head)["records"],0)
+    def test_batch_late_group_hold_blocks_fit_and_freeze(self):
+        self.head=self.l.append_batch([self.batch_record(1,99),("fit",dict(sha=format(1,"064x"))),
+                                       self.batch_record(2,99,"quarantine")],self.head)
+        with self.assertRaises(ValueError):self.freeze()
+        self.assertEqual(self.l.aggregate(self.head)["conflicting_groups"],1)
+    def test_batch_empty_refused(self):
+        with self.assertRaises(ValueError):self.l.append_batch([],self.head)
+        self.assertEqual(self.l.aggregate(self.head)["events"],1)
+    def test_large_import_at_current_inventory_scale(self):
+        n=17535
+        self.head=self.l.append_batch((self.batch_record(i) for i in range(1,n+1)),self.head)
+        self.assertEqual(self.l.aggregate(self.head)["records"],n)
+        self.head=self.l.append_batch((("fit",dict(sha=format(i,"064x"))) for i in range(1,1001)),self.head)
+        self.freeze()
+        self.assertEqual(self.l.aggregate(self.head)["fit_records"],1000)
+        self.assertFalse(self.l.aggregate(self.head)["production_ready"])
     def test_wrong_scope_refused(self):
         with self.assertRaises(ValueError):self.rec("1","a",201,202,"historical")
 
