@@ -35,9 +35,9 @@ jobs:
           echo '5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2  /tmp/gen2-recorder.py' | sha256sum -c -
       - name: Exact-source exposure, live window and retained boundary fixture tests
         working-directory: tools
-        run: BARKMONITOR_RC72_SOURCE=/tmp/rc72.py BARKMONITOR_RECORDER_SOURCE=/tmp/gen2-recorder.py python -B -m unittest -v test_gen2_exposure_membership test_live_screen test_gen2_recorder_closed_run test_gen2_rollover_boundary test_rc72_protection_proof
+        run: BARKMONITOR_RC72=/tmp/rc72.py BARKMONITOR_RC72_SOURCE=/tmp/rc72.py BARKMONITOR_RECORDER_SOURCE=/tmp/gen2-recorder.py python -B -m unittest -v test_gen2_exposure_membership test_live_screen test_gen2_recorder_closed_run test_gen2_rollover_boundary test_rc72_protection_proof
   browser-fixture:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
