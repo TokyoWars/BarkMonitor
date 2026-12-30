@@ -4,6 +4,13 @@
   "note": "All historical manifest-changing commits reachable from dashboard-releases on Dec 28. tested means modern exact trailer present; absence on historical commit is not proof tests did not run. Publication does not prove activation. Source index tracks independently reconstructed source.",
   "commits": [
     {
+      "commit": "ba8f241842c49373488d16be0bc5f948edbde918",
+      "version": "2.2.0-rc72",
+      "sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
+      "base": "3b7869050e0f23b4fb156b7c54d1d3ecd986e4e78c7d34bc208586e99f53ee13",
+      "tested": true
+    },
+    {
       "commit": "79b673912a610d098c66da3ced7bf12784b554e3",
       "version": "2.2.0-rc71",
       "sha256": "3b7869050e0f23b4fb156b7c54d1d3ecd986e4e78c7d34bc208586e99f53ee13",

@@ -488,6 +488,16 @@
       "ci_commit": "52d78d93304d95ee2c6f15715e94695a7718390f",
       "status": "published maintenance-only guarded health snapshot observation; actual installation and separately authorized corrected report pending",
       "historical_modern_tested_trailer": true
+    },
+    "72": {
+      "base_version": "71",
+      "git_manifest_commit": "ba8f241842c49373488d16be0bc5f948edbde918",
+      "production_commit": "ba8f241842c49373488d16be0bc5f948edbde918",
+      "sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
+      "ci_run": 52659087571,
+      "ci_commit": "b3e70f228a555c4a36db67f167810f53fceb65d8",
+      "status": "published maintenance-only source-bound rollover admission and local guard diagnostic; actual installation and separately authorized corrected report pending",
+      "historical_modern_tested_trailer": true
     }
   },
   "revisions": {
