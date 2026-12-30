@@ -12,6 +12,7 @@ import re
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 ZERO = "0" * 64
 LIMIT = 500000
+BATCH_LIMIT = 50000
 FIELDS = {
     "boundary": {"cutoff_us", "fence_sha", "clock_sha", "inventory_sha", "quarantine_sha"},
     "record": {"sha", "group_sha", "feature_sha", "label_sha", "scope", "start_us",
@@ -63,7 +64,8 @@ class Ledger:
         if len(rows)>LIMIT:
             raise ValueError("ledger bound")
         head=ZERO
-        state={"boundary":None,"records":{},"fit":set(),"freeze":None,"reserve":set(),"eval":set()}
+        state={"boundary":None,"records":{},"fit":set(),"freeze":None,"reserve":set(),"eval":set(),
+               "blocked_groups":set(),"fit_groups":set(),"group_first":{}}
         for i,(seq,kind,raw,previous,next_head) in enumerate(rows,1):
             p=json.loads(raw)
             if seq!=i or previous!=head or next_head!=digest([seq,kind,p,previous]):
@@ -74,8 +76,7 @@ class Ledger:
 
     @staticmethod
     def _bad(state,group):
-        return any(x["group_sha"]==group and x["disposition"]!="eligible"
-                   for x in state["records"].values())
+        return group in state["blocked_groups"]
 
     @staticmethod
     def _membership(s):
@@ -101,6 +102,11 @@ class Ledger:
             if p["sha"] in r:
                 raise ValueError("duplicate recording hash")
             r[p["sha"]]=p
+            group=p["group_sha"]
+            if p["disposition"]!="eligible":
+                s["blocked_groups"].add(group)
+            # Historical and bridge rows necessarily predate any valid freeze.
+            s["group_first"][group]=min(s["group_first"].get(group,p["start_us"]),p["start_us"])
             return
         if kind=="freeze":
             if f is not None or not s["fit"] or p["membership_sha"]!=self._membership(s) or p["frozen_at_us"]<b["cutoff_us"]:
@@ -113,25 +119,36 @@ class Ledger:
         if h not in r:
             raise ValueError("record missing")
         x=r[h];g=x["group_sha"]
-        fit_groups={r[h]["group_sha"] for h in s["fit"]}
+        fit_groups=s["fit_groups"]
         if x["disposition"]!="eligible" or self._bad(s,g):
             raise ValueError("protected group")
         if kind=="fit":
             if f is not None or h in s["fit"] or h in s["reserve"] or not valid_sha(x["feature_sha"]) or not valid_sha(x["label_sha"]):
                 raise ValueError("fit immutable")
             s["fit"].add(h)
+            fit_groups.add(g)
         elif kind=="reserve":
             if (f is None or x["scope"]!="fresh" or x["start_us"]<f["frozen_at_us"]
                 or g in fit_groups or h in s["reserve"]
-                or any(y["group_sha"]==g and (y["scope"]!="fresh" or y["start_us"]<f["frozen_at_us"]) for y in r.values())):
+                or s["group_first"][g]<f["frozen_at_us"]):
                 raise ValueError("prior exposure or not prospective")
             s["reserve"].add(h)
         elif kind=="evaluate":
-            if f is None or p["artifact_sha"]!=f["artifact_sha"] or h not in s["reserve"] or h in s["eval"] or g in fit_groups or any(y["group_sha"]==g and (y["scope"]!="fresh" or y["start_us"]<f["frozen_at_us"]) for y in r.values()):
+            if f is None or p["artifact_sha"]!=f["artifact_sha"] or h not in s["reserve"] or h in s["eval"] or g in fit_groups or s["group_first"][g]<f["frozen_at_us"]:
                 raise ValueError("invalid evaluation")
             s["eval"].add(h)
 
     def append(self,kind,payload,expected_head):
+        return self.append_batch(((kind,payload),),expected_head)
+
+    def append_batch(self,events,expected_head):
+        """Import a bounded batch all-or-nothing, verifying the anchored prefix once.
+
+        Trusted local caller supplies private, independently verified events;
+        atomically commit the returned head to its independently maintained
+        anchoring protocol before relying on the batch. No local attestation
+        or production authorization is implied by a successful transaction.
+        """
         if not valid_sha(expected_head):
             raise ValueError("external head required")
         self.conn.execute("BEGIN IMMEDIATE")
@@ -139,14 +156,25 @@ class Ledger:
             head,n,s=self._read()
             if expected_head!=head:
                 raise ValueError("stale or replaced ledger")
-            if n>=LIMIT:
-                raise ValueError("ledger bound")
-            self._apply(s,kind,payload)
-            new=digest([n+1,kind,payload,head])
-            self.conn.execute("INSERT INTO gen2_events VALUES (?,?,?,?,?)",
-                (n+1,kind,json.dumps(payload,sort_keys=True,separators=(",",":")),head,new))
+            count=0
+            for kind,payload in events:
+                if count>=BATCH_LIMIT or n>=LIMIT:
+                    raise ValueError("ledger or batch bound")
+                # Canonicalize each event once and never retain a caller-owned
+                # mutable object in the replay state.
+                raw=json.dumps(payload,sort_keys=True,separators=(",",":"),allow_nan=False)
+                p=json.loads(raw)
+                self._apply(s,kind,p)
+                new=digest([n+1,kind,p,head])
+                self.conn.execute("INSERT INTO gen2_events VALUES (?,?,?,?,?)",
+                    (n+1,kind,raw,head,new))
+                n+=1
+                count+=1
+                head=new
+            if count==0:
+                raise ValueError("empty batch")
             self.conn.commit()
-            return new
+            return head
         except BaseException:
             self.conn.rollback()
             raise
