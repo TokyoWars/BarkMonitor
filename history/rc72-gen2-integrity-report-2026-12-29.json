@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-29",
+  "timezone": "America/Chicago",
+  "release": "2.2.0-rc72",
+  "dashboard_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
+  "independent_readback": "get_training_progress",
+  "report_envelope": {
+    "status_schema": 2,
+    "state": "completed",
+    "stage": "persist_report",
+    "failure_code": null,
+    "report_state": "linked",
+    "current_report": {
+      "schema": 1,
+      "state": "observed_not_certified",
+      "records_first": 17339,
+      "records_second": 17341,
+      "matched": 17339,
+      "mismatch": 0,
+      "unavailable": 0,
+      "added": 2,
+      "removed": 0,
+      "changed": 0,
+      "held_records": 11425,
+      "metadata_stable": false,
+      "current_clock_discontinuities": 0,
+      "clock_mapping_verified": false,
+      "inventory_fence_verified": false,
+      "exposure_inventory_verified": false,
+      "training_membership_verified": false,
+      "cutover_authorized": false,
+      "production_ready": false
+    },
+    "previous_report": null,
+    "production_ready": false,
+    "cutover_authorized": false
+  },
+  "interpretation": {
+    "first_snapshot_hash_matches_complete": true,
+    "second_snapshot_not_fully_hash_certified_due_to_additions": true,
+    "metadata_stable": false,
+    "full_gen2_certification": false,
+    "activation": false,
+    "no_retry": true
+  }
+}
