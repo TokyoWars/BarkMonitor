@@ -60,3 +60,7 @@ The private production manifest is the only release selection mechanism. Do not 
 - `rc72-owner-presence-staging-20261230`: source-only owner presence/readiness fixture staging, fast-forward to `rc70-followup-autonomy-draft` at `bbc3f968c84217bd6dda76ddd91782c3b51d7937`; CI 52726562069 success, including native typecheck only. Never an updater channel.
 
 - `rc72-morning-ci-ledger-20261230`: documentation-only canonical CI ledger recording independent source-only success on `f69685a7be45d798b719967475e7dc22a5483e1d`; no production change.
+
+
+- `gen2-live-exposure-continuity-20261230`: Dec 30 source-only Gen2 exposure, incremental live screening and simplified presentation fixture, new functional release acceptance criteria and fresh RC72 diagnostics. No production change, no private data, no re-audit.
+- `rc72-native-peer-staging-20261230`: source-only native peer-signature contract staging; fast-forwarded `rc70-followup-autonomy-draft` at `e4d88c9b7692e7d8d2277f40570316e906192e26`; CI 52775100866 passed. Not an updater channel.
