@@ -33,4 +33,4 @@ jobs:
           echo 'ce1b8085013f7b1a2519b56a5427042abe73f4ca474442456a530cd57ea5711b  regression/rc70-autonomy-draft/rc72-launch-lock-repro.py' | sha256sum -c -
       - name: Receipt, exact staging, actual shared lock, local grant and raw fetch tests
         working-directory: regression/rc70-autonomy-draft
-        run: python -B -m unittest -v test_eligibility test_lifecycle test_pinned_package test_local_trust test_stage_bridge test_shared_lock test_owner_grant test_exact_fetch test_activation_bridge
+        run: BARKMONITOR_UPDATER_SEED=dashboard-updater.py python -B -m unittest -v test_eligibility test_lifecycle test_pinned_package test_local_trust test_stage_bridge test_shared_lock test_owner_grant test_exact_fetch test_activation_bridge test_owner_ui
