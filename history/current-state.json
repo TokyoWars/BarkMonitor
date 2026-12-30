@@ -104,7 +104,7 @@
     "RC72 actual post-job runtime fingerprint and fresh replay verified: 17,371/17,371 scored zero failures/warnings. Protection partition, graph and membership remain uncertified",
     "Current recorder run healthy; historical observation of 1 clock discontinuity and 86,784 discarded frames remains unresolved",
     "Automatic deployment: 149 source-only local/CI tests passed including 33 protected owner-mode UI checks; actual trust, owner auth/enrollment, installed updater, running-process/recorder verification and unattended installation remain unverified",
-    "Gen2 source-bound completed rollover observation: 17 local synthetic tests, independent CI pending; exact source carries pending frames and prior history across runs and uses receipt-derived UTC, so cross-run open span and historical UTC uncertainty remain"
+    "Gen2 source-bound completed rollover observation: 17 local and independent CI synthetic tests passed; exact source carries pending frames and prior history across runs and uses receipt-derived UTC, so cross-run open span and historical UTC uncertainty remain"
   ],
   "recorder": {
     "running": true,
@@ -633,19 +633,23 @@
       "sha256": "826f6823fe4a70fef4b75a5a235b887b8e3c38579177b4d78961c1031e3754b1",
       "test_sha256": "5f8305187559a38d1a6fad747f9733b2810bb1378f1191df48820adf8d2eb174",
       "local_tests": 17,
-      "ci": "pending",
+      "ci": "success",
       "source_only": true,
       "actual_private_records_read": false,
       "clock_mapping_verified": false,
       "inventory_fence_verified": false,
       "exposure_inventory_verified": false,
       "training_membership_verified": false,
-      "production_ready": false
+      "production_ready": false,
+      "ci_run": 52683061064,
+      "ci_commit": "1b51602e7d59eae9cf75b8483780a2ca27a73588",
+      "first_ci_run": 52682950564,
+      "first_ci_result": "fixture extraction failed before tests; replaced with canonical loader, source and tests unchanged"
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": null,
-  "history_integrity_ci": "pending",
+  "history_integrity_ci_run": 52683061154,
+  "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "149 source-only local and independent CI tests passed; protected owner-mode UI composed against pinned archived seed, inert by default. Real local owner authentication, trusted signer, installed updater, live process/recorder proof and rollback not verified",
     "branch": "rc70-followup-autonomy-draft",
