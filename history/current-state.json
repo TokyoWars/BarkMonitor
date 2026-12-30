@@ -12,11 +12,11 @@
     "ci_run": 52659087571
   },
   "runtime": {
-    "verified": false,
-    "sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
-    "last_verified_version": 69,
-    "startup_probe_verified": false,
-    "startup_probe_checked_utc": "2026-12-29T22:58:46.013217+00:00",
+    "verified": true,
+    "sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
+    "last_verified_version": 72,
+    "startup_probe_verified": true,
+    "startup_probe_checked_utc": "2026-12-30T02:11:59.622457+00:00",
     "replay_dashboard_version": 68,
     "replay_dashboard_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
     "fresh_replay_verified": false,
@@ -27,11 +27,11 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1584,
-    "note": "RC71 selected exact package and owner-observed corrected audit UI; accepted one-time RC71 audit failed at integrity protection/health guard. Independent fresh RC72 startup source and completed replay unverified.",
+    "note": "Exact RC72 selected and fresh independently observed source-bound startup playback probe reports matching source digest. Owner observed RC72 safe-window UI. Fresh RC72 replay not verified; prior RC71 audit still failed, RC72 screen still offers new explicit approval rather than reporting it consumed.",
     "cached": 16413,
     "owner_reported_rc69_local_ui": true,
-    "local_selected_version": 71,
-    "local_selected_sha256": "3b7869050e0f23b4fb156b7c54d1d3ecd986e4e78c7d34bc208586e99f53ee13",
+    "local_selected_version": 72,
+    "local_selected_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
     "remote_gen2_status_verified": true,
     "latest_completed_replay_observation": {
       "finished_utc": "2026-12-29T22:24:23.256309+00:00",
@@ -56,7 +56,8 @@
       }
     },
     "owner_reported_rc70_local_ui": true,
-    "owner_reported_rc71_local_ui": true
+    "owner_reported_rc71_local_ui": true,
+    "owner_reported_rc72_local_ui": true
   },
   "learning": {
     "eligible": 10324,
@@ -125,7 +126,7 @@
     "RC69 one-time update UI can offer action again after reload and show generic failure when exact predecessor pin rejects a repeat; remote readback independently still works. Source-only idempotence classifier tested; integrate with next otherwise justified maintenance candidate, no cosmetic release or repeated install.",
     "Source-only precise integrity observer corrects legacy unreachable mismatch branch, malformed-WAV failure propagation and proposed capture-clock source binding; actual private failure stage and complete physical evidence audit remain unverified",
     "Automatic deployment policy draft tested; owner-controlled local opt-in and actual execution/rollback verification not implemented; existing local install approval still required",
-    "RC71 accepted fixed local audit failed at integrity protection/health gate; no report. Recorder rollover near failure independently observed, actual specific trigger unproven. RC72 source-bound admission and guarded diagnostic maintenance published after exact and retained CI; Mac installation and actual report unverified"
+    "RC72 running source independently verified. Prior RC71 integrity guard failure still displayed, RC72 UI reports a new approval required; no accepted RC72 audit verified. Startup lock contention is a source-confirmed possible prelaunch refusal, not actual cause attribution; determine request outcome before further work."
   ],
   "recorder": {
     "running": true,
@@ -154,7 +155,7 @@
     "mac_install_verified": true,
     "audit_completed": true,
     "aggregate_readback_verified": true,
-    "next": "RC71 accepted local fixed audit consumed consent and failed integrity guard. RC72 exact maintenance-only source-bound admission, active run identity guard and category-only diagnostics passed full CI and published; await actual installation and new explicitly authorized local attempt. Preserve existing authorization and safeguards.",
+    "next": "RC72 exact runtime startup source verified, prior audit failure envelope unchanged and owner UI indicates new consent not consumed. Determine request outcome and lock readiness before another approved action. No connector reinstallation or consent reset.",
     "documentation": "history/REMOTE-AUDIT-MAINTENANCE.md",
     "mac_selected_sha256_verified": true,
     "user_reported_rc67_running": true,
@@ -212,7 +213,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "RC71 accepted local fixed Gen2 audit failed at integrity protection/health gate; no current report. Normal 24-hour recorder rollover independently observed near failure, exact old guard transition reproduced; specific installed cause remains unproven. RC72 source-bound rollover admission and diagnostic package published after exact and retained CI.",
+    "status": "RC72 selected and fresh source-bound startup probe verified running source. Owner reports failed display after attempted authorization, but the exact RC72 UI still advertises safe window and new approval (prior RC71 consent eligible); independent aggregate readback remains the prior failure envelope. No evidence of accepted RC72 audit or spent RC72 consent.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -220,7 +221,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Verify RC72 installation and actual process. Prior RC71 consent consumed; no automatic retry, connector reinstall or consent reuse. Existing trusted local approval required for exact corrected one-time attempt, only in verified safe capture window. Independently verify linked aggregate report, then remaining Gen2 certification gates.",
+    "next": "Distinguish confirmation/request refusal versus accepted audit before another attempt. Startup aggregate checks use the same exclusive manager lock; the readiness UI checks capture health but not lock availability, and the frontend immediately overwrites a refused POST outcome with old status. Specific refusal unverified. Do not reuse/reset a consumed consent, reinstall connector or automatically retry. Verify linked aggregate report independently.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -264,8 +265,8 @@
       "captureHours": 218.60765317129628
     },
     "maintenance_ci_run": 52444567211,
-    "selected_package_version": 71,
-    "selected_package_sha256": "3b7869050e0f23b4fb156b7c54d1d3ecd986e4e78c7d34bc208586e99f53ee13",
+    "selected_package_version": 72,
+    "selected_package_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
     "followup_source": "regression/gen2-integrity-followup-source.json",
     "followup_ci_run": 52445551373,
     "followup_synthetic_tests": 10,
@@ -545,8 +546,8 @@
       "browser": "desktop/mobile passed CI",
       "published": true,
       "production_commit": "ba8f241842c49373488d16be0bc5f948edbde918",
-      "mac_install_verified": false,
-      "mac_runtime_verified": false,
+      "mac_install_verified": true,
+      "mac_runtime_verified": true,
       "executed_on_mac": false,
       "report_generated": false,
       "actual_root_cause_verified": false,
@@ -554,6 +555,17 @@
       "production_ready": false,
       "cutover_authorized": false,
       "acceptance": "history/RC72-ROLLOVER-ACCEPTANCE.md"
+    },
+    "rc72_start_observation": {
+      "runtime_probe_verified": true,
+      "startup_probe_checked_utc": "2026-12-30T02:11:59.622457+00:00",
+      "startup_aggregate_check_finished_utc": "2026-12-30T02:12:49.611653+00:00",
+      "owner_ui_shows_new_approval_required": true,
+      "owner_ui_safe_window_verified": true,
+      "current_rc72_consent_consumption_verified": false,
+      "actual_start_failure_cause_verified": false,
+      "source_confirmed_readiness_does_not_test_shared_lock": true,
+      "source_confirmed_request_failure_message_overwritten_by_refresh": true
     }
   },
   "development_schedule_hours": 5,
