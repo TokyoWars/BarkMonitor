@@ -3,19 +3,19 @@
   "snapshot_date": "2026-12-29",
   "timezone": "America/Chicago",
   "production": {
-    "version": 69,
-    "manifest_commit": "4bd63d57f77b8a6f89d0afdf6e304af2ae15f8c3",
-    "sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
-    "purpose": "status-first diagnostics maintenance only; actual RC69 startup source probe and restored remote Gen2 legacy failure envelope independently verified; fresh current-release replay not verified; no audit retry, model/scorer/capture/evidence change",
-    "previous_version": 68,
-    "source_commit": "4f00f244e30d9ef47eb3a4be4e59c8d003f6d8a2",
-    "ci_run": 52629851813
+    "version": 70,
+    "manifest_commit": "18613796e2fefb37ea4be57247dff3d62152243c",
+    "sha256": "47302ee218eb7ea96f3eb645b2207c346f54d6304cecd6ea505c2980283994cb",
+    "purpose": "maintenance-only precise read-only integrity observer and fixed one-use local audit; no functional change, current Mac installation and audit report unverified",
+    "previous_version": 69,
+    "source_commit": "aee97e20a3dcdc224cd230bc79c2803c3994a27d",
+    "ci_run": 52650762930
   },
   "runtime": {
-    "verified": true,
+    "verified": false,
     "sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
     "last_verified_version": 69,
-    "startup_probe_verified": true,
+    "startup_probe_verified": false,
     "startup_probe_checked_utc": "2026-12-29T22:58:46.013217+00:00",
     "replay_dashboard_version": 68,
     "replay_dashboard_sha256": "2912816d2d0dfa68b070efafb663ec7a6acb2c38cb585444fb971fcefb4ef328",
@@ -27,7 +27,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1584,
-    "note": "Exact RC69 post-startup source probe independently observed after RC69 publication. Probe regenerated against the completed 22:24 UTC replay which precedes RC69 publication at 22:46 UTC; not fresh RC69 replay. Last source-attested archive replay remains RC68; protection partition not certified.",
+    "note": "Current RC70 process not verified. Last source-attested startup was RC69; retain previous dated observation and source-attested replay separately. Selected RC69 was the preceding verified package. No fresh RC70 replay or partition certification.",
     "cached": 16413,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 69,
@@ -123,7 +123,7 @@
     "New aggregate recorder observation: 1 clock discontinuity and 86,784 discarded frames, zero dropped blocks/errors and zero missing candidate/audit files. Historical UTC/capture integrity requires reconciliation; cause and impact not yet certified.",
     "RC69 one-time update UI can offer action again after reload and show generic failure when exact predecessor pin rejects a repeat; remote readback independently still works. Source-only idempotence classifier tested; integrate with next otherwise justified maintenance candidate, no cosmetic release or repeated install.",
     "Source-only precise integrity observer corrects legacy unreachable mismatch branch, malformed-WAV failure propagation and proposed capture-clock source binding; actual private failure stage and complete physical evidence audit remain unverified",
-    "RC70 fixed local audit route candidate built from exact RC69; 14 local tests passed, real-browser and retained regression CI pending. Separately drafted precise integrity observer must be reconciled before release. Existing updater and one actual fixed audit approval remain local actions; no remote execution or Gen2 activation."
+    "RC70 integrated precise integrity observer and fixed local audit route source/package/real browser passed exact CI; current Mac process and one locally authorized real report remain unverified. Existing local software installation and trusted audit authorization preserved"
   ],
   "recorder": {
     "running": true,
@@ -210,7 +210,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "Actual RC69 post-publication startup hash and remote schema verified; legacy audit failed before report, stage/cause unknown. No full integrity/clock/fence/exposure certification.",
+    "status": "RC70 maintenance-only precise observer is source/package tested; current Mac installation, actual audit and aggregate report remain unverified. No full integrity/clock/fence/exposure certification.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -218,7 +218,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Complete exact-source browser and retained regression CI; reconcile the separately drafted precise integrity observer with the fixed audit candidate before release review. No unfinished release or repeated connector provisioning. Actual fixed audit remains a trusted local authorization; remote aggregate readback only.",
+    "next": "Verify RC70 installation and current process through existing supported path, preserve one trusted local audit consent and independently verify linked aggregate report. No repeat connector provisioning, no repeated audit, no production AI or Gen2 activation.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -463,18 +463,43 @@
       "version": 70,
       "base_sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
       "candidate_sha256": "b875d308af9b343976eaedfab1864daa53c588e5f4938719f7fb4786910cd84f",
-      "state": "source_only_local_tests_passed_ci_pending",
+      "state": "source_only_ci_passed_superseded",
       "local_consent_tests": 7,
       "local_exact_route_tests": 7,
-      "browser": "pending CI; local Chromium runtime unavailable",
+      "browser": "passed CI on initial draft, superseded by precise integrated candidate",
       "published": false,
       "executed_on_mac": false,
       "report_generated": false,
       "local_audit_approval": "One trusted same-origin fixed read-only action, bound to exact source and spent before launch; not the existing connector update approval.",
-      "production_ready": false
+      "production_ready": false,
+      "ci_run": 52641711562,
+      "continuity_ci_run": 52641711589
+    },
+    "integrated_audit_candidate": {
+      "source": "regression/gen2-rc70-integrated-audit-source.json",
+      "source_commit": "aee97e20a3dcdc224cd230bc79c2803c3994a27d",
+      "ci_commit": "ff704faa314736d42847283a586d1d218685babe",
+      "version": 70,
+      "base_sha256": "1af5b7e89a911e435cc9dec7702e5bc14ce94545965dd6272b3eb6fee3888c7a",
+      "candidate_sha256": "47302ee218eb7ea96f3eb645b2207c346f54d6304cecd6ea505c2980283994cb",
+      "package_sha256": "a10f013488c29beb93dacc6dda368d1b91a5d67710248a1f8cf9cd5c931742ef",
+      "ci_run": 52650762930,
+      "ci": "success",
+      "continuity_ci_run": 52651360689,
+      "local_focused_tests": 29,
+      "browser": "CI passed desktop/mobile",
+      "published": true,
+      "production_commit": "18613796e2fefb37ea4be57247dff3d62152243c",
+      "mac_install_verified": false,
+      "mac_runtime_verified": false,
+      "executed_on_mac": false,
+      "report_generated": false,
+      "production_ready": false,
+      "cutover_authorized": false,
+      "acceptance": "history/RC70-ACCEPTANCE-2026-12-29.md"
     }
   },
   "development_schedule_hours": 5,
-  "history_integrity_ci_run": 52641444832,
+  "history_integrity_ci_run": 52651360689,
   "history_integrity_ci": "success"
 }
