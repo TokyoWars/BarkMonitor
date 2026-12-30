@@ -1,0 +1,56 @@
+name: Gen2 exposure and incremental live source-only
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'tools/gen2_exposure_membership.py'
+      - 'tools/test_gen2_exposure_membership.py'
+      - 'tools/live_screen.py'
+      - 'tools/test_live_screen.py'
+      - '.github/workflows/gen2-live-exposure.yml'
+      - 'regression/gen2-live-ui-draft/**'
+permissions:
+  contents: read
+jobs:
+  exact-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - name: Reconstruct exact archived RC72 and recorder
+        run: |
+          python tools/reconstruct_dashboard.py --version 72 --output /tmp/rc72.py
+          PYTHONPATH=tools python - <<'PY'
+          import pathlib
+          from reconstruct_dashboard import load_fixture
+          with load_fixture(pathlib.Path.cwd()) as archive:
+              pathlib.Path('/tmp/gen2-recorder.py').write_bytes(archive.extractfile('standalone_live.py').read())
+          PY
+          echo '5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2  /tmp/gen2-recorder.py' | sha256sum -c -
+      - name: Exact-source exposure, live window and retained boundary fixture tests
+        working-directory: tools
+        run: BARKMONITOR_RC72_SOURCE=/tmp/rc72.py BARKMONITOR_RECORDER_SOURCE=/tmp/gen2-recorder.py python -B -m unittest -v test_gen2_exposure_membership test_live_screen test_gen2_recorder_closed_run test_gen2_rollover_boundary test_rc72_protection_proof
+  browser-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Source-only presentation arithmetic and real browser fixture
+        working-directory: regression/gen2-live-ui-draft
+        run: |
+          node --test test_live_panels.js
+          python -B -m unittest -v test_live_panels.py
