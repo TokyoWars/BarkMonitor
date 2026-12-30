@@ -1,0 +1,37 @@
+import unittest
+from dataclasses import replace
+from eligibility import *
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.g=LocalGrant(True,True,CHANNEL,SCOPE,False)
+        self.c=Candidate('b'*40,'1'*64,'2'*64,'3'*64,CHANNEL,SCOPE,71,1010,True,True,True,True,True,True)
+        self.l=Live(70,'3'*64,'3'*64,True,True,True,True,True,True,frozenset(),frozenset())
+    def test_all_verified(self):self.assertEqual(evaluate(self.g,self.c,self.l,now=1000),Reason.READY)
+    def test_no_opt_in(self):self.assertEqual(evaluate(replace(self.g,enabled=False),self.c,self.l,now=1000),Reason.OPT_IN)
+    def test_owner_record_not_verified(self):self.assertEqual(evaluate(replace(self.g,owner_record_verified=False),self.c,self.l,now=1000),Reason.OPT_IN)
+    def test_revoked(self):self.assertEqual(evaluate(replace(self.g,revoked=True),self.c,self.l,now=1000),Reason.OPT_IN)
+    def test_wrong_branch(self):self.assertEqual(evaluate(self.g,replace(self.c,channel='draft'),self.l,now=1000),Reason.SCOPE)
+    def test_wrong_scope(self):self.assertEqual(evaluate(self.g,replace(self.c,scope='recorder'),self.l,now=1000),Reason.SCOPE)
+    def test_publisher_unverified(self):self.assertEqual(evaluate(self.g,replace(self.c,publisher_identity_verified=False),self.l,now=1000),Reason.IDENTITY)
+    def test_package_invalid(self):self.assertEqual(evaluate(self.g,replace(self.c,package_verified=False),self.l,now=1000),Reason.IDENTITY)
+    def test_ci_not_verified(self):self.assertEqual(evaluate(self.g,replace(self.c,exact_tests_verified=False),self.l,now=1000),Reason.GATES)
+    def test_freeze(self):self.assertEqual(evaluate(self.g,replace(self.c,release_gate_verified=False),self.l,now=1000),Reason.GATES)
+    def test_branch_changed(self):self.assertEqual(evaluate(self.g,replace(self.c,current_channel_head_verified=False),self.l,now=1000),Reason.GATES)
+    def test_dependency_change(self):self.assertEqual(evaluate(self.g,replace(self.c,dependencies_unchanged=False),self.l,now=1000),Reason.GATES)
+    def test_expired(self):self.assertEqual(evaluate(self.g,self.c,self.l,now=1010),Reason.STALE)
+    def test_invalid_time(self):self.assertEqual(evaluate(self.g,replace(self.c,not_after_epoch=10000),self.l,now=1000),Reason.STALE)
+    def test_downgrade(self):self.assertEqual(evaluate(self.g,replace(self.c,rc=69),self.l,now=1000),Reason.BASE)
+    def test_skip_version(self):self.assertEqual(evaluate(self.g,replace(self.c,rc=72),self.l,now=1000),Reason.BASE)
+    def test_selected_not_running(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,running_source_sha='4'*64),now=1000),Reason.BASE)
+    def test_unattested(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,runtime_attested=False),now=1000),Reason.BASE)
+    def test_no_evidence_hold(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,evidence_hold_verified=False),now=1000),Reason.SAFETY)
+    def test_recorder_unhealthy(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,recorder_healthy=False),now=1000),Reason.SAFETY)
+    def test_backup_missing(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,backup_verified=False),now=1000),Reason.SAFETY)
+    def test_no_lock(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,exclusive_update_lock_held=False),now=1000),Reason.SAFETY)
+    def test_pending_audit(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,audit_clear=False),now=1000),Reason.SAFETY)
+    def test_no_repeat_commit(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,attempted_commits=frozenset({self.c.commit})),now=1000),Reason.ATTEMPTED)
+    def test_no_repeat_repackaged_source(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,attempted_source_hashes=frozenset({self.c.source_sha})),now=1000),Reason.ATTEMPTED)
+    def test_bad_flags_fail_closed(self):self.assertEqual(evaluate(replace(self.g,enabled=1),self.c,self.l,now=1000),Reason.OPT_IN)
+    def test_bad_history_fails_closed(self):self.assertEqual(evaluate(self.g,self.c,replace(self.l,attempted_commits=frozenset({'malformed'})),now=1000),Reason.SAFETY)
+if __name__=='__main__':unittest.main()
