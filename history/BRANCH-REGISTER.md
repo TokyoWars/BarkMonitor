@@ -50,3 +50,7 @@ The private production manifest is the only release selection mechanism. Do not 
 
 
 - `gen2-precise-integrity-continuity-20261229`: temporary staging for verified RC69 startup probe, latest pre-publication replay separate from last source-attested replay, fixed precise integrity observation source/test draft and continuity guard. No production publication or audit execution; archived branches unchanged.
+
+
+- `rc72-fresh-replay-continuity-20261229`: temporary canonical source-only staging for Dec 29 evening fresh RC72 replay, exact source-bound closed-rollover observer and ledger continuity. No private rows, no production update or audit re-run.
+- `rc72-owner-mode-ui-staging-20261229`: source-only staging for inert owner-mode UI and exact archived updater fixture; fast-forwarded to `rc70-followup-autonomy-draft` at `2420cf797e9e7192951efa1b254dda5a70abf5dc`; CI 52682682433 passed. Never a production updater channel.
