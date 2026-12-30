@@ -1,0 +1,26 @@
+name: RC72 protection scope exact source-only proof
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'tools/rc72_protection_proof.py'
+      - 'tools/test_rc72_protection_proof.py'
+      - '.github/workflows/rc72-protection-proof.yml'
+permissions:
+  contents: read
+jobs:
+  source-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconstruct exact archived RC72 source
+        run: python tools/reconstruct_dashboard.py --version 72 --output /tmp/rc72.py
+      - name: Verify both source protection definitions with synthetic metadata
+        working-directory: tools
+        run: BARKMONITOR_RC72=/tmp/rc72.py python -B -m unittest -v test_rc72_protection_proof
