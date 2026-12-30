@@ -54,3 +54,7 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `rc72-fresh-replay-continuity-20261229`: temporary canonical source-only staging for Dec 29 evening fresh RC72 replay, exact source-bound closed-rollover observer and ledger continuity. No private rows, no production update or audit re-run.
 - `rc72-owner-mode-ui-staging-20261229`: source-only staging for inert owner-mode UI and exact archived updater fixture; fast-forwarded to `rc70-followup-autonomy-draft` at `2420cf797e9e7192951efa1b254dda5a70abf5dc`; CI 52682682433 passed. Never a production updater channel.
+
+
+- `rc72-protection-continuity-20261230`: temporary Dec 30 source-only canonical staging for actual health and unchanged source-attested replay, exact RC72 hold-scope proof, adjacent rollover, and automatic deployment documentation. No production update or replay/audit execution.
+- `rc72-owner-presence-staging-20261230`: source-only owner presence/readiness fixture staging, fast-forward to `rc70-followup-autonomy-draft` at `bbc3f968c84217bd6dda76ddd91782c3b51d7937`; CI 52726562069 success, including native typecheck only. Never an updater channel.
