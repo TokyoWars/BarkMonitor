@@ -1,0 +1,26 @@
+name: Gen2 exact recorder software provenance search
+on:
+  push:
+    branches: [development-history]
+    paths:
+      - 'tools/recover_capture_source.py'
+      - 'tools/test_recover_capture_source.py'
+      - '.github/workflows/gen2-capture-source-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  source-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retained and source-recovery tests
+        working-directory: tools
+        run: python -B -m unittest -v test_gen2_closed_prefix test_gen2_clock_anchor test_recover_capture_source
+      - name: Bounded software-only exact SHA discovery
+        run: python -B tools/recover_capture_source.py | tee -a "$GITHUB_STEP_SUMMARY"
