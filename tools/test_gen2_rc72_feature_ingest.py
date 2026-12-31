@@ -15,6 +15,7 @@ from gen2_rc72_feature_ingest import FeatureEngine,prepare_one,context_commitmen
 from gen2_prospective_ledger import Ledger, ZERO
 from gen2_shadow_batch import prepare_batch
 from gen2_context_plan import plan_for_hash
+from gen2_local_collector import collect_batch
 
 SRC=Path(os.environ.get("GEN2_RC72_SOURCE","dashboard72.py")).read_bytes()
 
@@ -144,5 +145,33 @@ class TestBridge(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan_for_hash(self.ctx,self.h,start_us=10000000,end_us=14000000,
                           cutoff_us=12000000)
+
+    def test_collector_wires_catalog_audio_and_ledger(self):
+        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
+        ledger=Ledger(db)
+        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
+                      inventory_sha="d"*64,quarantine_sha="e"*64)
+        head=ledger.append("boundary",boundary,ZERO)
+        head,features=collect_batch(context=self.ctx,
+            candidates=[dict(sha=self.h,start_us=10000000,end_us=14000000)],
+            boundary=boundary,ledger=ledger,expected_head=head,engine=self.engine,
+            guard=lambda:None,read_verified=self.reader)
+        self.assertEqual(len(features),1)
+        self.assertEqual(ledger.aggregate(head)["records"],1)
+        self.assertFalse(ledger.aggregate(head)["production_ready"])
+
+    def test_collector_rejects_wrong_boundary_before_reading_audio(self):
+        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
+        ledger=Ledger(db)
+        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
+                      inventory_sha="d"*64,quarantine_sha="e"*64)
+        head=ledger.append("boundary",boundary,ZERO)
+        with self.assertRaises(ValueError):
+            collect_batch(context=self.ctx,
+                candidates=[dict(sha=self.h,start_us=10000000,end_us=14000000)],
+                boundary={**boundary,"cutoff_us":300000000},ledger=ledger,
+                expected_head=head,engine=self.engine,guard=lambda:None,
+                read_verified=lambda _:self.fail("audio read on boundary mismatch"))
+        self.assertEqual(ledger.aggregate(head)["records"],0)
 
 if __name__=="__main__":unittest.main()
