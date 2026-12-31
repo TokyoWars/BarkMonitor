@@ -18,6 +18,7 @@ FIELDS = {
     "record": {"sha", "group_sha", "feature_sha", "label_sha", "scope", "start_us",
                "end_us", "disposition"},
     "fit": {"sha"},
+    "representation": {"sha"},
     "freeze": {"artifact_sha", "recipe_sha", "membership_sha", "frozen_at_us"},
     "reserve": {"sha"},
     "evaluate": {"sha", "artifact_sha", "assessment_sha"},
@@ -64,7 +65,7 @@ class Ledger:
         if len(rows)>LIMIT:
             raise ValueError("ledger bound")
         head=ZERO
-        state={"boundary":None,"records":{},"fit":set(),"freeze":None,"reserve":set(),"eval":set(),
+        state={"boundary":None,"records":{},"fit":set(),"representation":set(),"freeze":None,"reserve":set(),"eval":set(),
                "blocked_groups":set(),"fit_groups":set(),"group_first":{}}
         for i,(seq,kind,raw,previous,next_head) in enumerate(rows,1):
             p=json.loads(raw)
@@ -80,7 +81,12 @@ class Ledger:
 
     @staticmethod
     def _membership(s):
-        return digest([s["records"][h] for h in sorted(s["fit"])])
+        if not s["representation"]:
+            # Preserve the exact legacy commitment for archived test ledgers.
+            return digest([s["records"][h] for h in sorted(s["fit"])])
+        return digest({"schema":2,
+                       "representation":[s["records"][h] for h in sorted(s["representation"])],
+                       "supervised":[s["records"][h] for h in sorted(s["fit"])]})
 
     def _apply(self,s,kind,p):
         payload_ok(kind,p)
@@ -111,7 +117,12 @@ class Ledger:
         if kind=="freeze":
             if f is not None or not s["fit"] or p["membership_sha"]!=self._membership(s) or p["frozen_at_us"]<b["cutoff_us"]:
                 raise ValueError("invalid freeze")
-            if any(r[h]["end_us"]>p["frozen_at_us"] or self._bad(s,r[h]["group_sha"]) for h in s["fit"]):
+            if s["representation"]:
+                expected={h for h,x in r.items() if x["disposition"]=="eligible"
+                          and not self._bad(s,x["group_sha"]) and x["end_us"]<=p["frozen_at_us"]}
+                if not s["fit"] <= s["representation"] or expected!=s["representation"]:
+                    raise ValueError("representation membership incomplete or changed")
+            if any(r[h]["end_us"]>p["frozen_at_us"] or self._bad(s,r[h]["group_sha"]) for h in s["fit"]|s["representation"]):
                 raise ValueError("fit exposed or protected")
             s["freeze"]=p
             return
@@ -122,7 +133,18 @@ class Ledger:
         fit_groups=s["fit_groups"]
         if x["disposition"]!="eligible" or self._bad(s,g):
             raise ValueError("protected group")
-        if kind=="fit":
+        if kind=="representation":
+            # Conservative exposure reservation BEFORE moments are consumed.
+            # A failed/interrupted fit leaves this group ineligible for testing.
+            if f is not None or h in s["representation"] or h in s["reserve"] or not valid_sha(x["feature_sha"]):
+                raise ValueError("representation exposure immutable")
+            if s["fit"]:
+                raise ValueError("representation must precede supervised fit")
+            s["representation"].add(h)
+            fit_groups.add(g)
+        elif kind=="fit":
+            if s["representation"] and h not in s["representation"]:
+                raise ValueError("unreserved representation exposure")
             if f is not None or h in s["fit"] or h in s["reserve"] or not valid_sha(x["feature_sha"]) or not valid_sha(x["label_sha"]):
                 raise ValueError("fit immutable")
             s["fit"].add(h)
@@ -184,7 +206,7 @@ class Ledger:
         if not valid_sha(expected_head) or head!=expected_head:
             raise ValueError("external head mismatch")
         r=s["records"]
-        active=s["fit"]|s["reserve"]
+        active=s["fit"]|s["representation"]|s["reserve"]
         bad_groups={r[h]["group_sha"] for h in active if self._bad(s,r[h]["group_sha"])}
         if s["freeze"] is not None:
             freeze_at=s["freeze"]["frozen_at_us"]
@@ -192,7 +214,7 @@ class Ledger:
             bad_groups.update(x["group_sha"] for x in r.values()
                 if x["group_sha"] in reserve_groups and
                 (x["scope"]!="fresh" or x["start_us"]<freeze_at))
-        return dict(events=n,records=len(r),fit_records=len(s["fit"]),
+        return dict(events=n,records=len(r),fit_records=len(s["fit"]),representation_exposure_records=len(s["representation"]),
                     reserved_records=len(s["reserve"]),evaluated_records=len(s["eval"]),
                     conflicting_groups=len(bad_groups),boundary_recorded=s["boundary"] is not None,
                     candidate_recorded=s["freeze"] is not None,
@@ -204,3 +226,30 @@ class Ledger:
         if head!=expected_head or not valid_sha(expected_head):
             raise ValueError("external head mismatch")
         return self._membership(s)
+
+    def representation_plan(self, expected_head):
+        """Private pre-fit snapshot; no protected or unavailable inputs.
+
+        All eligible rows in unblocked components must have verified features.
+        A previous reservation means a prior attempt may have exposed records:
+        refuse a second automatic fit until a trusted local lifecycle resolves it.
+        The caller must independently anchor the ledger and guard current inventory.
+        """
+        head,_,s=self._read()
+        if not valid_sha(expected_head) or head!=expected_head or s["boundary"] is None:
+            raise ValueError("external head or boundary missing")
+        if s["fit"] or s["representation"] or s["freeze"] or s["reserve"] or s["eval"]:
+            raise ValueError("prior fit exposure or freeze")
+        selected={h:r for h,r in s["records"].items()
+                  if r["disposition"]=="eligible" and not self._bad(s,r["group_sha"])}
+        if not selected or any(not valid_sha(r["feature_sha"]) for r in selected.values()):
+            raise ValueError("eligible feature inventory incomplete")
+        return selected, frozenset(s["blocked_groups"])
+
+    def reserve_representation(self, expected_head, exact_members):
+        """Reserve the entire current eligible set before any learner consumes it."""
+        selected,_=self.representation_plan(expected_head)
+        members=tuple(exact_members)
+        if len(members)!=len(set(members)) or set(members)!=set(selected):
+            raise ValueError("representation membership incomplete or duplicate")
+        return self.append_batch((("representation",{"sha":h}) for h in sorted(members)), expected_head)
