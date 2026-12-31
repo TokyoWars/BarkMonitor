@@ -74,3 +74,6 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-rc72-feature-integration-20261230`: `b86518d58126a8d7a7de6032096ca211dc711abb`, via `gen2-private-feature-spool-staging-20261231`, CI 52928580917 (132 independent and local tests). Source-only private feature staging; no installed component, exposure certification or production manifest change.
 - `continuity-20261231-0205-private-feature-spool`: documentation-only canonical staging; no private rows or production publication.
+
+- `gen2-rc72-feature-integration-20261230`: `2d5849a67da0627e92b4c1cdeb78f003b9c31aec`, via `gen2-sample-clock-binding-staging-20261231`, CI 52937043911 success (157 local/independent tests). Source-only sample-position and reset-segment hardening; no capture/model/install or production manifest change.
+- `continuity-20261231-0310-sample-clock-binding`: documentation-only canonical staging, no private rows or production publication.
