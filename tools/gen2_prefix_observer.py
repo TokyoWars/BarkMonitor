@@ -38,11 +38,11 @@ def observe_prefix(path, *, dir_fd=None):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dir_fd)
     try:
         first = os.fstat(fd)
-        if not stat.S_ISREG(first.st_mode) or not 0 < first.st_size <= MAX_BYTES:
-            raise ValueError("invalid or empty log")
+        if not stat.S_ISREG(first.st_mode) or not 0 <= first.st_size <= MAX_BYTES:
+            raise ValueError("invalid or oversized log")
         identity = (first.st_dev, first.st_ino)
         a, last = _prefix_hash(fd, first.st_size)
-        if last != b"\n":
+        if first.st_size and last != b"\n":
             raise ValueError("incomplete last line")
         b, _ = _prefix_hash(fd, first.st_size)
         after = os.fstat(fd)
@@ -52,6 +52,7 @@ def observe_prefix(path, *, dir_fd=None):
                 not stat.S_ISREG(current.st_mode)):
             raise ValueError("prefix or file changed")
         return dict(observed_bytes=first.st_size, prefix_sha256=a,
+                    empty_at_first=first.st_size == 0,
                     grew=after.st_size > first.st_size,
                     inventory_fence_verified=False, clock_mapping_verified=False,
                     production_ready=False)
