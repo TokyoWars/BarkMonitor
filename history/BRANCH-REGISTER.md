@@ -68,3 +68,6 @@ The private production manifest is the only release selection mechanism. Do not 
 - `gen2-clean-transition-draft-20261230`: clean transition, durable ledger and bounded import source-only branch; head `10eec4adeb774bc1b88f530ace81ecf67a8fe227` CI 52835443680 passed. No actual prospective boundary/fit/activation.
 - `gen2-rc72-feature-integration-20261230`: RC72 feature adapter and current-run checkpoint draft, updated to `b50dd17d4989241e478d01ddc0495c03ef25268e` via `gen2-checkpoint-v2-staging-20261230`; CI 52905825494 passed exact writer source and 110 cases. No complete installer; source-only, never production updater channel.
 - `continuity-20261230-2305-gen2-checkpoint`: documentation-only canonical snapshot staging; no private rows, no maintenance or production publication.
+
+- `gen2-rc72-feature-integration-20261230`: advanced to `c6521a6e65d197eb0a11dad49ddf3d2e05650bca` via `gen2-research67-exposure-fit-staging-20261231`; CI 52920689147 success, 119 local/CI cases. Source-only canonical Research67 fit bridge and fail-closed representation-exposure membership; no Mac installation, production manifest or certified model change.
+- `continuity-20261231-0105-research67-exposure`: documentation-only canonical snapshot staging, no production release.
