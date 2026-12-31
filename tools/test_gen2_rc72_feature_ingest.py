@@ -16,6 +16,7 @@ from gen2_prospective_ledger import Ledger, ZERO
 from gen2_shadow_batch import prepare_batch
 from gen2_context_plan import plan_for_hash
 from gen2_local_collector import collect_batch
+from gen2_candidate_bounds import candidate_from_anchor
 
 SRC=Path(os.environ.get("GEN2_RC72_SOURCE","dashboard72.py")).read_bytes()
 
@@ -173,5 +174,19 @@ class TestBridge(unittest.TestCase):
                 expected_head=head,engine=self.engine,guard=lambda:None,
                 read_verified=lambda _:self.fail("audio read on boundary mismatch"))
         self.assertEqual(ledger.aggregate(head)["records"],0)
+
+    def test_verified_anchor_feeds_collector_candidate(self):
+        record=dict(sha=self.h,source_verified=True,identity_verified=True,
+                    run_id="fixture",start_frame=0,end_frame=192000)
+        anchor=dict(run_id="fixture",start_frame=0,end_frame=192000,
+                    start_low_us=10000000,start_high_us=10000000,
+                    end_low_us=14000000,end_high_us=14000000,sample_rate=48000,
+                    rate_error_ppm=0,anchor_source_verified=True,
+                    continuity_verified=True,rate_bound_verified=True)
+        candidate=candidate_from_anchor(record,[anchor],200000000)
+        self.assertEqual(candidate,dict(sha=self.h,start_us=10000000,end_us=14000000))
+        anchor["continuity_verified"]=False
+        with self.assertRaises(ValueError):
+            candidate_from_anchor(record,[anchor],200000000)
 
 if __name__=="__main__":unittest.main()
