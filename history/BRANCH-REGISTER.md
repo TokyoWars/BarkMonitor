@@ -83,3 +83,6 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-rc72-feature-integration-20261230`: `2bedef964ada490c7877c57c3fe882d93e92a954` via `gen2-prefix-catalog-stage-20261231-0508`, CI 52953814745 success, 175 local tests. Exact standalone private prefix-to-record link catalog (metadata only), not actual source/clock/inventory certification, installation or production change.
 - `continuity-20261231-0510-prefix-catalog`: documentation-only canonical staging; no production publication or operational rows.
+
+- `gen2-rc72-feature-integration-20261230`: `810c34a11bc2c3576b7a173817f2a41910b74d92` via `gen2-pcm-spool-stage-20261231-0606`, CI 52961608014 success, 187 tests. Source-only bounded decoded original PCM shadow spool and independent closed-session verifier; not a native installation, full waveform coverage certification or production change.
+- `continuity-20261231-0608-pcm-spool`: documentation-only canonical staging, no private operational rows or production release.
