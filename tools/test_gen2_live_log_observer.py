@@ -35,6 +35,14 @@ class LiveLogObserverTests(unittest.TestCase):
         result = observer.observe_current_run(self.home)
         self.assertEqual(result["logs_unavailable"], 1)
 
+    def test_empty_candidate_log_is_distinct_from_missing(self):
+        (self.rundir / "candidates.jsonl").write_bytes(b"")
+        result = observer.observe_current_run(self.home)
+        self.assertEqual(result["logs_observed"], 3)
+        self.assertEqual(result["logs_empty_at_first"], 1)
+        self.assertEqual(result["logs_unavailable"], 0)
+        self.assertFalse(result["production_ready"])
+
     def test_run_rollover_aborts(self):
         original = observer._status
         calls = []
