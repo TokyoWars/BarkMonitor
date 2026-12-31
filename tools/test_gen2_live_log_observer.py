@@ -17,7 +17,8 @@ class LiveLogObserverTests(unittest.TestCase):
         self.rundir = self.base / "runs" / self.run
         self.rundir.mkdir(parents=True)
         self.status = self.base / "status.json"
-        self.status.write_text(json.dumps(dict(run_id=self.run, status="running")))
+        self.status.write_text(json.dumps(dict(run_id=self.run, status="running", pid=123,
+            script_sha256="a"*64, capture_sha256="b"*64, model_sha256="c"*64)))
         for name in observer.LOGS:
             (self.rundir / name).write_text('{"event":"fixture"}\n')
 
@@ -49,6 +50,26 @@ class LiveLogObserverTests(unittest.TestCase):
 
     def test_untrusted_run_identifier_rejected(self):
         self.status.write_text(json.dumps(dict(run_id="../../other", status="running")))
+        with self.assertRaises(ValueError):
+            observer.observe_current_run(self.home)
+
+    def test_process_change_aborts(self):
+        original = observer._status
+        calls = []
+        def change(fd):
+            value = original(fd)
+            if calls:
+                value["pid"] += 1
+            calls.append(True)
+            return value
+        with patch.object(observer, "_status", side_effect=change):
+            with self.assertRaises(ValueError):
+                observer.observe_current_run(self.home)
+
+    def test_missing_reported_source_fingerprint_aborts(self):
+        value=json.loads(self.status.read_text())
+        del value["script_sha256"]
+        self.status.write_text(json.dumps(value))
         with self.assertRaises(ValueError):
             observer.observe_current_run(self.home)
 
