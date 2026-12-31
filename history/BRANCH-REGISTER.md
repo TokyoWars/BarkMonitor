@@ -80,3 +80,6 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-rc72-feature-integration-20261230`: `52d5c57aa4be4e2250e0f603422c2871e1e41b6e` via `gen2-witness-stage-20261231-0405`, CI 52944964542 success, 165 local tests. Fixed local process and disk observation source only; actual native execution/loaded source proof, trusted clock, inventory, model and package remain unverified.
 - `continuity-20261231-0407-mac-recorder-witness`: documentation-only canonical staging; no production publication or operational rows.
+
+- `gen2-rc72-feature-integration-20261230`: `2bedef964ada490c7877c57c3fe882d93e92a954` via `gen2-prefix-catalog-stage-20261231-0508`, CI 52953814745 success, 175 local tests. Exact standalone private prefix-to-record link catalog (metadata only), not actual source/clock/inventory certification, installation or production change.
+- `continuity-20261231-0510-prefix-catalog`: documentation-only canonical staging; no production publication or operational rows.
