@@ -22,7 +22,7 @@ def observe():
     checkpoints are never replaced. A post-creation failure leaves the new
     checkpoint in place for inspection, with no automatic retry.
     """
-    if type(prefix.MAX_BYTES) is not int or not 0 < prefix.MAX_BYTES <= 8*1024*1024:
+    if type(prefix.MAX_BYTES) is not int or not 0 < prefix.MAX_BYTES <= 32*1024*1024:
         raise ValueError("isolated bounded prefix reader required")
     before = witness.observe_binding()
     first = checkpoint.capture(Path.home())
