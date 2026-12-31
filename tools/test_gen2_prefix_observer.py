@@ -85,6 +85,43 @@ class PrefixObservationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 observer.observe_prefix(self.path)
 
+    def test_prior_checkpoint_accepts_append(self):
+        previous = observer.observe_prefix(self.path)
+        with self.path.open("ab") as f:
+            f.write(b'{"event":2}\n')
+        result = observer.verify_prior_prefix(self.path, previous)
+        self.assertTrue(result["prefix_matches"])
+        self.assertTrue(result["grew"])
+        self.assertFalse(result["inventory_fence_verified"])
+
+    def test_prior_checkpoint_rejects_changed_prefix(self):
+        previous = observer.observe_prefix(self.path)
+        self.path.write_bytes(b'{"event":2}\n')
+        with self.assertRaises(ValueError):
+            observer.verify_prior_prefix(self.path, previous)
+
+    def test_prior_checkpoint_rejects_truncation(self):
+        previous = observer.observe_prefix(self.path)
+        self.path.write_bytes(b"")
+        with self.assertRaises(ValueError):
+            observer.verify_prior_prefix(self.path, previous)
+
+    def test_prior_checkpoint_rejects_replacement_even_same_bytes(self):
+        previous = observer.observe_prefix(self.path)
+        replacement = self.path.parent / "replacement"
+        replacement.write_bytes(self.path.read_bytes())
+        os.replace(replacement, self.path)
+        with self.assertRaises(ValueError):
+            observer.verify_prior_prefix(self.path, previous)
+
+    def test_empty_checkpoint_cannot_prove_complete_history(self):
+        self.path.write_bytes(b"")
+        previous = observer.observe_prefix(self.path)
+        self.path.write_bytes(b'{"event":1}\n')
+        result = observer.verify_prior_prefix(self.path, previous)
+        self.assertTrue(result["grew"])
+        self.assertFalse(result["inventory_fence_verified"])
+
 
 if __name__ == "__main__":
     unittest.main()
