@@ -72,6 +72,46 @@ class PrefixCatalog(unittest.TestCase):
         # Metadata-only, even when a linked audio file cannot be opened.
         for r in records.values():(self.base/"runs"/r["id"]).unlink()
         self.assertEqual(records,catalog.private_catalog(self.home,self.anchor_saved))
+    def test_full_day_writer_prefix_over_old_limit(self):
+        import time
+        e=writer()
+        pcm=np.zeros(192000,dtype="<i2")
+        path=self.run/"v05-standalone-blocks.jsonl"
+        count=43200
+        start=time.monotonic()
+        # Mock shadow persistence only; actual writer produces the metadata.
+        # A modest number of positive windows pushes a full day beyond 8 MiB.
+        class MetadataOnly:
+            def save(self, raw, segment, end, anchor):
+                return dict(path=f"shadow-audio/2026-12-31/shadow-{segment}-{end}.wav",
+                            sha256="a"*64, frames=192000, bytes=44+384000)
+        archive=MetadataOnly()
+        with path.open("wb") as out:
+            for i in range(count):
+                score=(lambda *args:[(0,.6)]) if i < 600 else (lambda *args:[])
+                row=e["candidate_result"](pcm,0,192000+i*96000,1800000000.,None,archive,scorer=score)
+                out.write((json.dumps(row,separators=(",",":"),allow_nan=False)+"\n").encode())
+        self.assertGreater(path.stat().st_size,8*1024**2)
+        self.assertLess(path.stat().st_size,32*1024**2)
+        (self.run/"audits.jsonl").write_bytes(b"")
+        from unittest.mock import patch
+        import gen2_prefix_observer
+        with patch.object(gen2_prefix_observer,"MAX_BYTES",32*1024**2):
+            digest=self.anchor()
+            self.assertEqual(len(catalog.private_catalog(self.home,digest)),600)
+        print("Full-day source-writer metadata trial:", count, path.stat().st_size,
+              "bytes;", round(time.monotonic()-start,3), "seconds")
+        
+    def test_stream_rejects_oversized_row(self):
+        p=self.run/"v05-standalone-blocks.jsonl"
+        p.write_bytes(b'{"x":"' + b'a'*65536 + b'"}\n')
+        with self.assertRaises(ValueError):
+            catalog.private_catalog(self.home,self.anchor())
+    def test_stream_rejects_oversized_audit_prefix(self):
+        (self.run/"audits.jsonl").write_bytes(b"a"*(4*1024**2)+b"\n")
+        with self.assertRaises(ValueError):
+            catalog.private_catalog(self.home,self.anchor())
+
     def test_appended_tail_excluded(self):
         a=self.anchor()
         with (self.run/"audits.jsonl").open("ab") as f:f.write(b'{"uncommitted": true}\n')
