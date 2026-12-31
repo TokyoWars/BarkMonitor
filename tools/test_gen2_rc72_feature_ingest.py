@@ -14,6 +14,7 @@ import numpy as np
 from gen2_rc72_feature_ingest import FeatureEngine,prepare_one,context_commitment,digest,DASHBOARD_SHA
 from gen2_prospective_ledger import Ledger, ZERO
 from gen2_shadow_batch import prepare_batch
+from gen2_context_plan import plan_for_hash
 
 SRC=Path(os.environ.get("GEN2_RC72_SOURCE","dashboard72.py")).read_bytes()
 
@@ -126,5 +127,22 @@ class TestBridge(unittest.TestCase):
             prepare_batch(self.engine,self.ctx,[self.plan,self.plan],lambda:None,
                           self.reader,ledger,head)
         self.assertEqual(ledger.aggregate(head)["records"],0)
+
+    def test_reconciled_context_produces_bridge_plan(self):
+        plan=plan_for_hash(self.ctx,self.h,start_us=10000000,end_us=14000000,
+                           cutoff_us=200000000)
+        self.assertEqual(plan,self.plan)
+        ev,_=prepare_one(self.engine,self.ctx,plan,lambda:None,self.reader)
+        self.assertEqual(ev["sha"],self.h)
+
+    def test_context_plan_rejects_holds_and_cutoff_crossing(self):
+        self.ctx["protected"].add(self.g)
+        with self.assertRaises(ValueError):
+            plan_for_hash(self.ctx,self.h,start_us=10000000,end_us=14000000,
+                          cutoff_us=200000000)
+        self.ctx["protected"].clear()
+        with self.assertRaises(ValueError):
+            plan_for_hash(self.ctx,self.h,start_us=10000000,end_us=14000000,
+                          cutoff_us=12000000)
 
 if __name__=="__main__":unittest.main()
