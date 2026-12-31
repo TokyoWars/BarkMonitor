@@ -165,8 +165,8 @@ class TestBridge(unittest.TestCase):
 
     def test_verified_anchor_feeds_collector_candidate(self):
         record=dict(sha=self.h,source_verified=True,identity_verified=True,
-                    run_id="fixture",start_frame=0,end_frame=192000)
-        anchor=dict(run_id="fixture",start_frame=0,end_frame=192000,
+                    run_id="fixture",segment=0,start_frame=0,end_frame=192000)
+        anchor=dict(run_id="fixture",segment=0,start_frame=0,end_frame=192000,
                     start_low_us=10000000,start_high_us=10000000,
                     end_low_us=14000000,end_high_us=14000000,sample_rate=48000,
                     rate_error_ppm=0,anchor_source_verified=True,
@@ -179,9 +179,9 @@ class TestBridge(unittest.TestCase):
 
     def test_triage_excludes_unverified_recordings(self):
         record=dict(sha=self.h,source_verified=True,identity_verified=True,
-                    run_id="fixture",start_frame=0,end_frame=192000)
+                    run_id="fixture",segment=0,start_frame=0,end_frame=192000)
         unknown={**record,"sha":"f"*64,"run_id":"no-anchor"}
-        anchor=dict(run_id="fixture",start_frame=0,end_frame=192000,
+        anchor=dict(run_id="fixture",segment=0,start_frame=0,end_frame=192000,
                     start_low_us=10000000,start_high_us=10000000,
                     end_low_us=14000000,end_high_us=14000000,sample_rate=48000,
                     rate_error_ppm=0,anchor_source_verified=True,
