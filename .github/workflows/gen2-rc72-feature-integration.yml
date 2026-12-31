@@ -46,5 +46,6 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_prospective_ledger.py -v
           python -m unittest discover -s tools -p test_gen2_clean_partition.py -v
           python -m unittest discover -s tools -p test_gen2_mac_recorder_witness.py -v
+          python -m unittest discover -s tools -p test_gen2_fixed_shadow_preflight.py -v
           python -m unittest discover -s tools -p test_gen2_recorder_prefix_catalog.py -v
           python -m unittest discover -s tools -p test_gen2_pcm_archive.py -v
