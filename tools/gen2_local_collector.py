@@ -6,6 +6,27 @@ It neither runs the previous audit nor changes production capture or models.
 """
 from gen2_context_plan import plan_for_hash
 from gen2_shadow_batch import MAX_BATCH, prepare_batch
+from gen2_clock_triage import triage
+
+
+def collect_anchored_batch(*, context, records, segments, boundary, ledger,
+                           expected_head, engine, guard, read_verified):
+    """Use supplied anchor observations for a batch, failing closed on doubt.
+
+    The caller must independently establish complete inventory and protection
+    coverage, as well as the provenance of the observations. Triage of this
+    batch alone says nothing about records not supplied here.
+    """
+    guard()
+    candidates, quarantined, summary = triage(records, segments, boundary["cutoff_us"])
+    if quarantined:
+        raise ValueError("batch contains uncertain or boundary-crossing clocks")
+    if not candidates:
+        raise ValueError("empty candidate batch")
+    head, features = collect_batch(context=context, candidates=candidates,
+        boundary=boundary, ledger=ledger, expected_head=expected_head,
+        engine=engine, guard=guard, read_verified=read_verified)
+    return head, features, summary
 
 
 def collect_batch(*, context, candidates, boundary, ledger, expected_head,
