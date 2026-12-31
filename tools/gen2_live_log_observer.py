@@ -51,8 +51,9 @@ def _status(base_fd):
 def observe_current_run(home):
     """Observe fixed logs in one active run and verify the run did not change.
 
-    Requires a trusted home directory. Missing, empty, active partial, or
-    unobservable logs count as unavailable, not zero activity. This does not
+    Requires a trusted home directory. Missing, active partial, or
+    unobservable logs count as unavailable. Empty means only that the log
+    had zero bytes at the first read, not that no activity occurred. This does not
     check other runs, labels, open files, timestamp bounds, or process identity.
     """
     home_fd = os.open(home, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -68,6 +69,7 @@ def observe_current_run(home):
                 try:
                     observed = 0
                     grew = 0
+                    empty = 0
                     for name in LOGS:
                         try:
                             result = observe_prefix(name, dir_fd=run_fd)
@@ -75,6 +77,7 @@ def observe_current_run(home):
                             continue
                         observed += 1
                         grew += int(result["grew"])
+                        empty += int(result["empty_at_first"])
                 finally:
                     os.close(run_fd)
             finally:
@@ -85,6 +88,7 @@ def observe_current_run(home):
                 raise ValueError("reported recorder identity changed")
             return dict(logs_expected=len(LOGS), logs_observed=observed,
                         logs_unavailable=len(LOGS)-observed, logs_grew=grew,
+                        logs_empty_at_first=empty,
                         inventory_fence_verified=False, clock_mapping_verified=False,
                         production_ready=False)
         finally:
