@@ -12,11 +12,11 @@ import subprocess
 import sys
 import tempfile
 
-COMMIT = "a9ab0d80fe28e652ebbd6bc731794d7b38b55d01"
+COMMIT = "146b28f126fb087380859d42a328e762ad0ebade"
 BRANCH = "gen2-rc72-feature-integration-20261230"
 REPO_URL = "https://github.com/TokyoWars/BarkMonitor.git"
 FILES = {
-    "gen2_prefix_observer.py": "48362322b5365f5f5bd712ad847d3594a169bb2f2af9b8b9d4bbbf22b56e8f3f",
+    "gen2_prefix_observer.py": "51562bd1040e974ab0da6e953a68f3caf0f5ad9feb6aece4fdb9cd8e879f19fa",
     "gen2_live_log_observer.py": "8124c0750865a4eaa6ae4a5975b4953e17fed04f38745a1ac13739b70b764d60",
 }
 FILE_LIMIT = 64 * 1024
