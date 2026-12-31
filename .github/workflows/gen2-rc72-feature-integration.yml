@@ -29,6 +29,7 @@ jobs:
           python tools/build_gen2_checkpoint_component.py /tmp/Gen2-checkpoint-component-0.2-shadow.pyz
           echo '32cf6cdac659e940753e9cc413e21ffe61346547b7a47eea7504c536ac45553d  /tmp/Gen2-checkpoint-component-0.2-shadow.pyz' | sha256sum -c
           export OPENBLAS_NUM_THREADS=1
+          python -m unittest discover -s tools -p test_gen2_feature_spool.py -v
           python -m unittest discover -s tools -p test_gen2_research67_fit.py -v
           python -m unittest discover -s tools -p test_gen2_rc72_feature_ingest.py -v
           python -m unittest discover -s tools -p test_gen2_prefix_observer.py -v
