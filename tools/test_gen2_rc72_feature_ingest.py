@@ -148,33 +148,13 @@ class TestBridge(unittest.TestCase):
             plan_for_hash(self.ctx,self.h,start_us=10000000,end_us=14000000,
                           cutoff_us=12000000)
 
-    def test_collector_wires_catalog_audio_and_ledger(self):
-        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
-        ledger=Ledger(db)
-        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
-                      inventory_sha="d"*64,quarantine_sha="e"*64)
-        head=ledger.append("boundary",boundary,ZERO)
-        head,features=collect_batch(context=self.ctx,
-            candidates=[dict(sha=self.h,start_us=10000000,end_us=14000000)],
-            boundary=boundary,ledger=ledger,expected_head=head,engine=self.engine,
-            guard=lambda:None,read_verified=self.reader)
-        self.assertEqual(len(features),1)
-        self.assertEqual(ledger.aggregate(head)["records"],1)
-        self.assertFalse(ledger.aggregate(head)["production_ready"])
+    def test_collector_disabled_without_verified_inputs(self):
+        with self.assertRaisesRegex(RuntimeError,"trusted input verification unavailable"):
+            collect_batch(read_verified=lambda _:self.fail("unexpected audio read"))
 
-    def test_collector_rejects_wrong_boundary_before_reading_audio(self):
-        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
-        ledger=Ledger(db)
-        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
-                      inventory_sha="d"*64,quarantine_sha="e"*64)
-        head=ledger.append("boundary",boundary,ZERO)
-        with self.assertRaises(ValueError):
-            collect_batch(context=self.ctx,
-                candidates=[dict(sha=self.h,start_us=10000000,end_us=14000000)],
-                boundary={**boundary,"cutoff_us":300000000},ledger=ledger,
-                expected_head=head,engine=self.engine,guard=lambda:None,
-                read_verified=lambda _:self.fail("audio read on boundary mismatch"))
-        self.assertEqual(ledger.aggregate(head)["records"],0)
+    def test_disabled_collector_cannot_call_guard(self):
+        with self.assertRaises(RuntimeError):
+            collect_batch(guard=lambda:self.fail("unexpected guard call"))
 
     def test_verified_anchor_feeds_collector_candidate(self):
         record=dict(sha=self.h,source_verified=True,identity_verified=True,
@@ -205,38 +185,12 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(summary["clock_unverified_or_crossing"],1)
         self.assertFalse(summary["clock_mapping_verified"])
 
-    def test_anchored_collector_fails_before_read_on_uncertain_record(self):
-        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
-        ledger=Ledger(db)
-        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
-                      inventory_sha="d"*64,quarantine_sha="e"*64)
-        head=ledger.append("boundary",boundary,ZERO)
-        record=dict(sha=self.h,source_verified=True,identity_verified=True,
-                    run_id="unknown",start_frame=0,end_frame=192000)
-        with self.assertRaises(ValueError):
-            collect_anchored_batch(context=self.ctx,records=[record],segments=[],
-                boundary=boundary,ledger=ledger,expected_head=head,engine=self.engine,
-                guard=lambda:None,read_verified=lambda _:self.fail("unexpected audio read"))
-        self.assertEqual(ledger.aggregate(head)["records"],0)
+    def test_anchored_collector_disabled_before_read(self):
+        with self.assertRaisesRegex(RuntimeError,"trusted input verification unavailable"):
+            collect_anchored_batch(read_verified=lambda _:self.fail("unexpected audio read"))
 
-    def test_anchored_collector_accepts_fixture_and_keeps_uncertified(self):
-        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
-        ledger=Ledger(db)
-        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
-                      inventory_sha="d"*64,quarantine_sha="e"*64)
-        head=ledger.append("boundary",boundary,ZERO)
-        record=dict(sha=self.h,source_verified=True,identity_verified=True,
-                    run_id="fixture",start_frame=0,end_frame=192000)
-        anchor=dict(run_id="fixture",start_frame=0,end_frame=192000,
-                    start_low_us=10000000,start_high_us=10000000,
-                    end_low_us=14000000,end_high_us=14000000,sample_rate=48000,
-                    rate_error_ppm=0,anchor_source_verified=True,
-                    continuity_verified=True,rate_bound_verified=True)
-        head,features,summary=collect_anchored_batch(context=self.ctx,
-            records=[record],segments=[anchor],boundary=boundary,ledger=ledger,
-            expected_head=head,engine=self.engine,guard=lambda:None,read_verified=self.reader)
-        self.assertEqual(ledger.aggregate(head)["records"],1)
-        self.assertEqual(len(features),1)
-        self.assertFalse(summary["production_ready"])
+    def test_caller_flags_cannot_enable_collector(self):
+        with self.assertRaises(RuntimeError):
+            collect_anchored_batch(records=[dict(source_verified=True,identity_verified=True)],segments=[])
 
 if __name__=="__main__":unittest.main()
