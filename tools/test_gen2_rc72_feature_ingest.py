@@ -17,6 +17,7 @@ from gen2_shadow_batch import prepare_batch
 from gen2_context_plan import plan_for_hash
 from gen2_local_collector import collect_batch
 from gen2_candidate_bounds import candidate_from_anchor
+from gen2_clock_triage import triage
 
 SRC=Path(os.environ.get("GEN2_RC72_SOURCE","dashboard72.py")).read_bytes()
 
@@ -188,5 +189,20 @@ class TestBridge(unittest.TestCase):
         anchor["continuity_verified"]=False
         with self.assertRaises(ValueError):
             candidate_from_anchor(record,[anchor],200000000)
+
+    def test_triage_excludes_unverified_recordings(self):
+        record=dict(sha=self.h,source_verified=True,identity_verified=True,
+                    run_id="fixture",start_frame=0,end_frame=192000)
+        unknown={**record,"sha":"f"*64,"run_id":"no-anchor"}
+        anchor=dict(run_id="fixture",start_frame=0,end_frame=192000,
+                    start_low_us=10000000,start_high_us=10000000,
+                    end_low_us=14000000,end_high_us=14000000,sample_rate=48000,
+                    rate_error_ppm=0,anchor_source_verified=True,
+                    continuity_verified=True,rate_bound_verified=True)
+        candidates,quarantine,summary=triage([record,unknown],[anchor],200000000)
+        self.assertEqual([x["sha"] for x in candidates],[self.h])
+        self.assertEqual(quarantine,["f"*64])
+        self.assertEqual(summary["clock_unverified_or_crossing"],1)
+        self.assertFalse(summary["clock_mapping_verified"])
 
 if __name__=="__main__":unittest.main()
