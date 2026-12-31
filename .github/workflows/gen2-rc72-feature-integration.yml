@@ -20,5 +20,6 @@ jobs:
           export GEN2_RC72_SOURCE=/tmp/dashboard72.py
           export OPENBLAS_NUM_THREADS=1
           python -m unittest discover -s tools -p test_gen2_rc72_feature_ingest.py -v
+          python -m unittest discover -s tools -p test_gen2_prefix_observer.py -v
           python -m unittest discover -s tools -p test_gen2_prospective_ledger.py -v
           python -m unittest discover -s tools -p test_gen2_clean_partition.py -v
