@@ -26,7 +26,7 @@ def _prefix_hash(fd, length):
     return digest.hexdigest(), last
 
 
-def observe_prefix(path):
+def observe_prefix(path, *, dir_fd=None):
     """Observe the initially sized prefix twice without modifying the file.
 
     Growth after the first size observation is allowed, but an incomplete last
@@ -35,7 +35,7 @@ def observe_prefix(path):
     """
     if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "pread"):
         raise ValueError("required file safety features unavailable")
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dir_fd)
     try:
         first = os.fstat(fd)
         if not stat.S_ISREG(first.st_mode) or not 0 < first.st_size <= MAX_BYTES:
@@ -46,7 +46,7 @@ def observe_prefix(path):
             raise ValueError("incomplete last line")
         b, _ = _prefix_hash(fd, first.st_size)
         after = os.fstat(fd)
-        current = os.stat(path, follow_symlinks=False)
+        current = os.stat(path, dir_fd=dir_fd, follow_symlinks=False)
         if (a != b or after.st_size < first.st_size or
                 (current.st_dev, current.st_ino) != identity or
                 not stat.S_ISREG(current.st_mode)):
