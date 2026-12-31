@@ -12,6 +12,11 @@ from pathlib import Path
 import sys
 
 from gen2_live_checkpoint import capture, verify
+import gen2_prefix_observer
+
+# Limit disk reads on the live Mac. Oversized logs stop the diagnostic rather
+# than being silently omitted or scanned in full.
+gen2_prefix_observer.MAX_BYTES = 8 * 1024 * 1024
 
 
 def main(argv=None):
