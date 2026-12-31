@@ -55,7 +55,7 @@ class DashboardDraftTests(unittest.TestCase):
             for name in draft.PINS:
                 if name != 'gen2_fixed_job_adapter.py':
                     self.assertEqual(z.read(name), (HERE / name).read_bytes())
-        self.assertIn(b'8 * 1024 * 1024', draft.WORKER_MAIN)
+        self.assertIn(b'32 * 1024 * 1024', draft.WORKER_MAIN)
 
     def test_clock_guard_rejects_stale_or_discontinuous(self):
         tree = ast.parse(draft.BLOCK)
