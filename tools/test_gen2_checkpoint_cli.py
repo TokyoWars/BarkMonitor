@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import zipapp
+from build_gen2_checkpoint_component import build
 
 
 class CheckpointPackageTests(unittest.TestCase):
@@ -20,18 +20,11 @@ class CheckpointPackageTests(unittest.TestCase):
         (base / "status.json").write_text(json.dumps(dict(run_id=self.runid,
             status="running", pid=123, script_sha256="a"*64,
             capture_sha256="b"*64, model_sha256="c"*64)))
-        for name in ("candidates.jsonl", "audits.jsonl", "coverage.jsonl"):
+        for name in ("candidates.jsonl", "audits.jsonl", "coverage.jsonl", "v05-standalone-blocks.jsonl"):
             (self.run/name).write_text('{"event":"fixture"}\n')
-        src = self.root / "src"; src.mkdir()
         source = Path(__file__).parent
-        modules = ("gen2_checkpoint_cli.py", "gen2_live_checkpoint.py",
-                   "gen2_private_checkpoint.py", "gen2_live_log_observer.py",
-                   "gen2_prefix_observer.py")
-        for name in modules:
-            dst = "__main__.py" if name == "gen2_checkpoint_cli.py" else name
-            (src/dst).write_bytes((source/name).read_bytes())
         self.archive = self.root / "observer.pyz"
-        zipapp.create_archive(src, self.archive)
+        self.archive.write_bytes(build(source))
 
     def call(self, *args):
         env = dict(os.environ, HOME=str(self.home))
@@ -47,9 +40,16 @@ class CheckpointPackageTests(unittest.TestCase):
         result = self.call("verify", first["checkpoint_sha256"])
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
-        self.assertEqual(data["logs_matched"], 3)
+        self.assertEqual(data["logs_matched"], 4)
         self.assertEqual(data["logs_grew"], 1)
         self.assertFalse(data["externally_anchored"])
+
+    def test_missing_scoring_log_stops_without_checkpoint(self):
+        (self.run/"v05-standalone-blocks.jsonl").unlink()
+        result = self.call("capture")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.home/"BarkMonitor-Gen2-Checkpoints"/
+                          "gen2-prefix-checkpoint-v2.json").exists())
 
     def test_capture_never_overwrites(self):
         self.assertEqual(self.call("capture").returncode, 0)
@@ -61,7 +61,7 @@ class CheckpointPackageTests(unittest.TestCase):
         (self.home/"BarkMonitor-Gen2-Checkpoints").symlink_to(self.root, target_is_directory=True)
         result = self.call("capture")
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.root/"gen2-prefix-checkpoint.json").exists())
+        self.assertFalse((self.root/"gen2-prefix-checkpoint-v2.json").exists())
 
     def test_oversized_log_stops_before_checkpoint_creation(self):
         with (self.run/"coverage.jsonl").open("wb") as f:
@@ -70,7 +70,7 @@ class CheckpointPackageTests(unittest.TestCase):
         result = self.call("capture")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.home/"BarkMonitor-Gen2-Checkpoints"/
-                          "gen2-prefix-checkpoint.json").exists())
+                          "gen2-prefix-checkpoint-v2.json").exists())
 
 
 if __name__ == "__main__":
