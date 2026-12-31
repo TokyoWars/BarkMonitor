@@ -25,5 +25,6 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_mac_observer_bootstrap.py -v
           python -m unittest discover -s tools -p test_mac_paste_observer.py -v
           python -m unittest discover -s tools -p test_gen2_private_checkpoint.py -v
+          python -m unittest discover -s tools -p test_gen2_live_checkpoint.py -v
           python -m unittest discover -s tools -p test_gen2_prospective_ledger.py -v
           python -m unittest discover -s tools -p test_gen2_clean_partition.py -v
