@@ -8,9 +8,9 @@ import os
 import stat
 from pathlib import Path
 
-from gen2_live_log_observer import _directory, _status, IDENTITY_FIELDS, LOGS
+from gen2_live_log_observer import _directory, _status, IDENTITY_FIELDS
 from gen2_prefix_observer import observe_prefix, verify_prior_prefix
-from gen2_private_checkpoint import read_checkpoint, write_observations
+from gen2_private_checkpoint import read_checkpoint, write_observations, LOGS, VERSION
 
 
 def _checkpoint_dir(home):
@@ -62,7 +62,7 @@ def capture(home):
         _same_run(first, _status(base))
         identity = {key: first[key] for key in IDENTITY_FIELDS}
         digest = write_observations(_checkpoint_dir(home), observations, identity)
-        return dict(checkpoint_sha256=digest, logs_observed=len(LOGS),
+        return dict(checkpoint_sha256=digest, logs_observed=len(LOGS), checkpoint_schema=VERSION,
                     externally_anchored=False, inventory_fence_verified=False,
                     clock_mapping_verified=False, production_ready=False)
     finally:
@@ -80,7 +80,7 @@ def verify(home, expected_sha):
         checks = [verify_prior_prefix(name, doc["logs"][name], dir_fd=run) for name in LOGS]
         _same_directory(runs, run, current["run_id"])
         _same_run(current, _status(base))
-        return dict(logs_matched=len(checks), logs_grew=sum(int(c["grew"]) for c in checks),
+        return dict(checkpoint_schema=VERSION, logs_matched=len(checks), logs_grew=sum(int(c["grew"]) for c in checks),
                     externally_anchored=False, inventory_fence_verified=False,
                     clock_mapping_verified=False, production_ready=False)
     finally:
