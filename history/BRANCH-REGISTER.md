@@ -86,3 +86,5 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-rc72-feature-integration-20261230`: `810c34a11bc2c3576b7a173817f2a41910b74d92` via `gen2-pcm-spool-stage-20261231-0606`, CI 52961608014 success, 187 tests. Source-only bounded decoded original PCM shadow spool and independent closed-session verifier; not a native installation, full waveform coverage certification or production change.
 - `continuity-20261231-0608-pcm-spool`: documentation-only canonical staging, no private operational rows or production release.
+
+- 2026-12-31 07:06 Central: `gen2-rc72-feature-integration-20261230` `be23c3945d057b56174c3173c68477fc57dc8a8d`: private process-bound v2 checkpoint verification/catalog composition, preserves concurrent fixed preflight draft. Source only; actual Mac/clock/inventory/fit/installer gates open. CI 52970756279 succeeded.
