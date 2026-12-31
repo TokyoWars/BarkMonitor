@@ -24,17 +24,22 @@ def recording_bounds(record,segments):
     result={'source_verified':False,'identity_verified':False}
     if not isinstance(record,dict) or not all(record.get(x) is True for x in ('source_verified','identity_verified')):return result
     start,end=record.get('start_frame'),record.get('end_frame')
-    run=record.get('run_id')
-    if not isinstance(run,str) or not run or not integer(start) or not integer(end) or start>=end:return result
-    # A recording may never silently interpolate across a discontinuity.
-    candidates=[x for x in segments if isinstance(x,dict) and x.get('run_id')==run and integer(x.get('start_frame')) and integer(x.get('end_frame')) and x['start_frame']<=start<end<=x['end_frame']]
+    run=record.get('run_id');segment_id=record.get('segment')
+    # Frame coordinates restart at zero after every recorder discontinuity,
+    # even inside the same run. A run ID alone cannot bind a sample interval.
+    if (not isinstance(run,str) or not run or not integer(segment_id)
+        or not integer(start) or not integer(end) or start>=end):return result
+    same_run=[x for x in segments if isinstance(x,dict) and x.get('run_id')==run]
+    if any(not integer(x.get('segment')) for x in same_run):return result
+    same_segment=[x for x in same_run if x['segment']==segment_id]
+    if any(not integer(x.get('start_frame')) or not integer(x.get('end_frame'))
+           or x['start_frame']>=x['end_frame'] for x in same_segment):return result
+    # No interpolation across a discontinuity or ambiguous same-segment anchor.
+    candidates=[x for x in same_segment if x['start_frame']<=start<end<=x['end_frame']]
     if len(candidates)!=1:return result
     segment=candidates[0]
-    # Overlapping or duplicate claimed segments are ambiguous, even if only one
-    # happens to enclose the complete recording.
-    for other in segments:
-        if other is segment or not isinstance(other,dict) or other.get('run_id')!=run:continue
-        if not integer(other.get('start_frame')) or not integer(other.get('end_frame')):return result
+    for other in same_segment:
+        if other is segment:continue
         if other['start_frame']<end and other['end_frame']>start:return result
     a,b=envelope(segment,start),envelope(segment,end)
     if a is None or b is None or a[0]>=b[0] or a[1]>=b[1]:return result
