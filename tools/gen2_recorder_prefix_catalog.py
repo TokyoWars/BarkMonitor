@@ -21,7 +21,10 @@ from gen2_private_checkpoint import LOGS, SHA, read_checkpoint
 
 RATE = 48000
 BLOCK = 96000
-MAX_PREFIX = 8 * 1024**2
+MAX_PREFIX = 32 * 1024**2
+MAX_AUDIT_PREFIX = 4 * 1024**2
+MAX_LINE = 65536
+READ_CHUNK = 256 * 1024
 MAX_RECORDS = 50000
 AUDIT = re.compile(r"audio/(\d{4}-\d{2}-\d{2})/audit-(\d{5,})-(\d{16,})\.wav\Z")
 SHADOW = re.compile(r"shadow-audio/(\d{4}-\d{2}-\d{2})/shadow-(\d+)-(\d+)\.wav\Z")
@@ -40,41 +43,53 @@ def _bad_constant(_):
     raise ValueError("nonfinite log value")
 
 
-def _lines(raw):
-    if raw and not raw.endswith(b"\n"):
-        raise ValueError("partial prefix")
-    for line in raw.splitlines():
-        if not line or len(line) > 65536:
-            raise ValueError("invalid log row")
-        row = json.loads(line, object_pairs_hook=_object, parse_constant=_bad_constant)
-        if not isinstance(row, dict):
-            raise ValueError("invalid log object")
-        yield row, hashlib.sha256(line).hexdigest()
+def _prefix(fd, name, prior, *, rows=False):
+    """Stream exact prefix; never retain its entire bytes in memory.
 
-
-def _prefix(fd, name, prior):
+    The recorder writer limits scoring/legacy logs to 32 MiB and
+    audit/coverage to 4 MiB. Verify the committed digest and file identity
+    after full consumption, before any private catalog result is returned.
+    """
     n = prior["observed_bytes"]
-    if not 0 <= n <= MAX_PREFIX:
+    limit = MAX_AUDIT_PREFIX if name in ("audits.jsonl", "coverage.jsonl") else MAX_PREFIX
+    if type(n) is not int or not 0 <= n <= limit:
         raise ValueError("prefix read bound")
     f = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
     try:
         s = os.fstat(f)
         if not stat.S_ISREG(s.st_mode) or (s.st_dev,s.st_ino) != tuple(prior["private_file_identity"]) or s.st_size < n:
             raise ValueError("prefix identity")
-        raw = bytearray()
-        while len(raw) < n:
-            chunk = os.pread(f,min(256*1024,n-len(raw)),len(raw))
+        offset = count = 0
+        pending = b""
+        digest = hashlib.sha256()
+        while offset < n:
+            chunk = os.pread(f, min(READ_CHUNK, n-offset), offset)
             if not chunk:
                 raise ValueError("prefix shortened")
-            raw.extend(chunk)
+            digest.update(chunk)
+            offset += len(chunk)
+            if rows:
+                lines = (pending + chunk).split(b"\n")
+                pending = lines.pop()
+                if len(pending) > MAX_LINE:
+                    raise ValueError("oversized log row")
+                for line in lines:
+                    count += 1
+                    if count > MAX_RECORDS or not line or len(line) > MAX_LINE:
+                        raise ValueError("invalid log row")
+                    row = json.loads(line, object_pairs_hook=_object, parse_constant=_bad_constant)
+                    if not isinstance(row, dict):
+                        raise ValueError("invalid log object")
+                    yield row, hashlib.sha256(line).hexdigest()
+        if rows and pending:
+            raise ValueError("partial prefix")
         after=os.fstat(f)
         current=os.stat(name,dir_fd=fd,follow_symlinks=False)
         if (after.st_size<n or not stat.S_ISREG(current.st_mode) or
                 (current.st_dev,current.st_ino)!=(s.st_dev,s.st_ino)):
             raise ValueError("prefix file changed")
-        if hashlib.sha256(raw).hexdigest() != prior["prefix_sha256"]:
+        if digest.hexdigest() != prior["prefix_sha256"]:
             raise ValueError("prefix commitment mismatch")
-        return bytes(raw)
     finally:
         os.close(f)
 
@@ -144,7 +159,8 @@ def private_catalog(home, checkpoint_sha):
                 raise ValueError("reported recorder changed")
         def recheck():
             for name in LOGS:
-                _prefix(run,name,doc["logs"][name])
+                for _ in _prefix(run,name,doc["logs"][name]):
+                    pass
             _same_directory(runs,run,reported["run_id"])
             status()
         status()
@@ -154,7 +170,7 @@ def private_catalog(home, checkpoint_sha):
         result={}
         for name in ("audits.jsonl","v05-standalone-blocks.jsonl"):
             previous=None
-            for row,line in _lines(_prefix(run,name,doc["logs"][name])):
+            for row,line in _prefix(run,name,doc["logs"][name],rows=True):
                 order=_coord(row)
                 if previous is not None and order<=previous:
                     raise ValueError("duplicate or unordered source coordinates")
