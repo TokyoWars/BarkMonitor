@@ -11,8 +11,10 @@ import stat
 from gen2_prefix_observer import observe_prefix
 
 RUN = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{8}\Z")
+SHA = re.compile(r"[0-9a-f]{64}\Z")
 LOGS = ("candidates.jsonl", "audits.jsonl", "coverage.jsonl")
 STATUS_LIMIT = 256 * 1024
+IDENTITY_FIELDS = ("run_id", "pid", "script_sha256", "capture_sha256", "model_sha256")
 
 
 def _directory(parent_fd, name):
@@ -36,6 +38,11 @@ def _status(base_fd):
         obj = json.loads(data)
         if not isinstance(obj, dict) or not isinstance(obj.get("run_id"), str) or not RUN.fullmatch(obj["run_id"]):
             raise ValueError("invalid run status")
+        if type(obj.get("pid")) is not int or obj["pid"] <= 0:
+            raise ValueError("invalid reported process identity")
+        if any(not isinstance(obj.get(k), str) or not SHA.fullmatch(obj[k])
+               for k in ("script_sha256", "capture_sha256", "model_sha256")):
+            raise ValueError("invalid reported source fingerprint")
         return obj
     finally:
         os.close(fd)
@@ -73,8 +80,9 @@ def observe_current_run(home):
             finally:
                 os.close(runs_fd)
             second = _status(base_fd)
-            if second.get("run_id") != first["run_id"] or second.get("status") != "running":
-                raise ValueError("recorder run changed")
+            if (second.get("status") != "running" or
+                    any(second.get(k) != first.get(k) for k in IDENTITY_FIELDS)):
+                raise ValueError("reported recorder identity changed")
             return dict(logs_expected=len(LOGS), logs_observed=observed,
                         logs_unavailable=len(LOGS)-observed, logs_grew=grew,
                         inventory_fence_verified=False, clock_mapping_verified=False,
