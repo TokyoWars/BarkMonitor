@@ -32,6 +32,13 @@ class MacPasteObserverTests(unittest.TestCase):
         (self.folder / "coverage.jsonl").write_text('{"partial":')
         self.assertEqual(observer.observe(self.home)["logs_unavailable"], 1)
 
+    def test_empty_log_observed_separately(self):
+        (self.folder / "candidates.jsonl").write_bytes(b"")
+        result=observer.observe(self.home)
+        self.assertEqual(result["logs_observed"], 3)
+        self.assertEqual(result["logs_empty_at_first"], 1)
+        self.assertEqual(result["logs_unavailable"], 0)
+
     def test_symlink_log_unavailable(self):
         p = self.folder / "audits.jsonl"
         p.unlink(); p.symlink_to(self.folder / "coverage.jsonl")
