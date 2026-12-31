@@ -87,6 +87,13 @@ class TestBridge(unittest.TestCase):
         head=l.append("record",ev,head)
         self.assertEqual(l.aggregate(head)["fit_records"],0)
         conn.close()
+    def test_committed_feature_package_rechecks_actual_wav(self):
+        from gen2_research67_fit import checked
+        event,data=prepare_one(self.engine,self.ctx,self.plan,lambda:None,self.reader,committed=True)
+        n,pos,mat,labels,recipe=checked(event,data)
+        self.assertGreater(n,0)
+        self.assertEqual(mat.shape,(len(pos),64))
+        self.assertEqual(labels[0][6],"B")
     def test_source_tamper(self):
         with self.assertRaises(ValueError):FeatureEngine(SRC+b"\n")
     def test_protected_never_reads(self):
