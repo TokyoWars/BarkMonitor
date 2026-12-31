@@ -44,8 +44,8 @@ def prefix(run, name):
     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=run)
     try:
         first = os.fstat(fd)
-        if not stat.S_ISREG(first.st_mode) or not 0 < first.st_size <= LIMIT:
-            raise ValueError("empty or oversized log")
+        if not stat.S_ISREG(first.st_mode) or not 0 <= first.st_size <= LIMIT:
+            raise ValueError("invalid or oversized log")
         def digest():
             h = hashlib.sha256(); pos = 0; last = b""
             while pos < first.st_size:
@@ -57,11 +57,11 @@ def prefix(run, name):
         a, last = digest(); b, _ = digest()
         after = os.fstat(fd)
         current = os.stat(name, dir_fd=run, follow_symlinks=False)
-        if (last != b"\n" or a != b or after.st_size < first.st_size
+        if ((first.st_size and last != b"\n") or a != b or after.st_size < first.st_size
                 or (current.st_dev, current.st_ino) != (first.st_dev, first.st_ino)
                 or not stat.S_ISREG(current.st_mode)):
             raise ValueError("unstable log")
-        return after.st_size > first.st_size
+        return after.st_size > first.st_size, first.st_size == 0
     finally:
         os.close(fd)
 
@@ -76,13 +76,13 @@ def observe(home):
             try:
                 run = directory(runs, first["run_id"])
                 try:
-                    observed = grew = 0
+                    observed = grew = empty = 0
                     for name in ("candidates.jsonl", "audits.jsonl", "coverage.jsonl"):
                         try:
-                            appended = prefix(run, name)
+                            appended, was_empty = prefix(run, name)
                         except (OSError, ValueError):
                             continue
-                        observed += 1; grew += int(appended)
+                        observed += 1; grew += int(appended); empty += int(was_empty)
                 finally:
                     os.close(run)
             finally:
@@ -92,6 +92,7 @@ def observe(home):
                 raise ValueError("reported identity changed")
             return dict(logs_expected=3, logs_observed=observed,
                         logs_unavailable=3-observed, logs_grew=grew,
+                        logs_empty_at_first=empty,
                         inventory_fence_verified=False, clock_mapping_verified=False,
                         production_ready=False)
         finally:
