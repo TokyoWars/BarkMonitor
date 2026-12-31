@@ -77,3 +77,6 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-rc72-feature-integration-20261230`: `2d5849a67da0627e92b4c1cdeb78f003b9c31aec`, via `gen2-sample-clock-binding-staging-20261231`, CI 52937043911 success (157 local/independent tests). Source-only sample-position and reset-segment hardening; no capture/model/install or production manifest change.
 - `continuity-20261231-0310-sample-clock-binding`: documentation-only canonical staging, no private rows or production publication.
+
+- `gen2-rc72-feature-integration-20261230`: `52d5c57aa4be4e2250e0f603422c2871e1e41b6e` via `gen2-witness-stage-20261231-0405`, CI 52944964542 success, 165 local tests. Fixed local process and disk observation source only; actual native execution/loaded source proof, trusted clock, inventory, model and package remain unverified.
+- `continuity-20261231-0407-mac-recorder-witness`: documentation-only canonical staging; no production publication or operational rows.
