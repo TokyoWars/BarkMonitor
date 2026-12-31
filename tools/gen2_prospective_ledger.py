@@ -227,6 +227,19 @@ class Ledger:
             raise ValueError("external head mismatch")
         return self._membership(s)
 
+    def staging_plan(self, expected_head):
+        """Private staging preflight; an empty eligible prefix is allowed."""
+        head,_,s=self._read()
+        if not valid_sha(expected_head) or head!=expected_head or s["boundary"] is None:
+            raise ValueError("external head or boundary missing")
+        if s["fit"] or s["representation"] or s["freeze"] or s["reserve"] or s["eval"]:
+            raise ValueError("prior fit exposure or freeze")
+        selected={h:r for h,r in s["records"].items()
+                  if r["disposition"]=="eligible" and not self._bad(s,r["group_sha"])}
+        if any(not valid_sha(r["feature_sha"]) for r in selected.values()):
+            raise ValueError("eligible feature inventory incomplete")
+        return selected,frozenset(s["blocked_groups"])
+
     def representation_plan(self, expected_head):
         """Private pre-fit snapshot; no protected or unavailable inputs.
 
@@ -235,16 +248,10 @@ class Ledger:
         refuse a second automatic fit until a trusted local lifecycle resolves it.
         The caller must independently anchor the ledger and guard current inventory.
         """
-        head,_,s=self._read()
-        if not valid_sha(expected_head) or head!=expected_head or s["boundary"] is None:
-            raise ValueError("external head or boundary missing")
-        if s["fit"] or s["representation"] or s["freeze"] or s["reserve"] or s["eval"]:
-            raise ValueError("prior fit exposure or freeze")
-        selected={h:r for h,r in s["records"].items()
-                  if r["disposition"]=="eligible" and not self._bad(s,r["group_sha"])}
-        if not selected or any(not valid_sha(r["feature_sha"]) for r in selected.values()):
+        selected,blocked=self.staging_plan(expected_head)
+        if not selected:
             raise ValueError("eligible feature inventory incomplete")
-        return selected, frozenset(s["blocked_groups"])
+        return selected,blocked
 
     def reserve_representation(self, expected_head, exact_members):
         """Reserve the entire current eligible set before any learner consumes it."""
