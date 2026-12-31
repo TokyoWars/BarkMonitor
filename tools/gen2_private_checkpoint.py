@@ -14,12 +14,21 @@ NAME = "gen2-prefix-checkpoint.json"
 MAX_BYTES = 16384
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 LOGS = frozenset(("candidates.jsonl", "audits.jsonl", "coverage.jsonl"))
+RUN = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{8}\Z")
+SOURCE_FIELDS = frozenset(("run_id", "pid", "script_sha256", "capture_sha256", "model_sha256"))
 
 
 def _validate(doc):
-    if (not isinstance(doc, dict) or set(doc) != {"version", "logs"} or
+    if (not isinstance(doc, dict) or set(doc) != {"version", "source", "logs"} or
             type(doc["version"]) is not int or doc["version"] != 1):
         raise ValueError("invalid checkpoint schema")
+    source = doc["source"]
+    if (not isinstance(source, dict) or set(source) != SOURCE_FIELDS or
+            not isinstance(source["run_id"], str) or not RUN.fullmatch(source["run_id"]) or
+            type(source["pid"]) is not int or source["pid"] <= 0 or
+            any(not isinstance(source[k], str) or not SHA.fullmatch(source[k])
+                for k in ("script_sha256", "capture_sha256", "model_sha256"))):
+        raise ValueError("invalid reported source identity")
     if not isinstance(doc["logs"], dict) or set(doc["logs"]) != LOGS:
         raise ValueError("incomplete log set")
     for item in doc["logs"].values():
@@ -42,13 +51,13 @@ def _directory(path):
     return fd
 
 
-def write_checkpoint(directory, observations):
+def write_checkpoint(directory, observations, source):
     """Create once, never replace. A crash can leave a partial file.
 
     Return its digest for a separately controlled anchor. An existing file is
     never modified, including after interrupted creation.
     """
-    doc = {"version": 1, "logs": observations}
+    doc = {"version": 1, "source": source, "logs": observations}
     _validate(doc)
     raw = json.dumps(doc, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     if len(raw) > MAX_BYTES:
@@ -71,7 +80,7 @@ def write_checkpoint(directory, observations):
     return hashlib.sha256(raw).hexdigest()
 
 
-def write_observations(directory, observed):
+def write_observations(directory, observed, source):
     """Store only the private prefix fields needed for later comparison.
 
     The caller supplies all three source observations; this function does not
@@ -84,7 +93,7 @@ def write_observations(directory, observed):
         selected = {name: {k: observed[name][k] for k in keys} for name in LOGS}
     except (KeyError, TypeError):
         raise ValueError("invalid observations") from None
-    return write_checkpoint(directory, selected)
+    return write_checkpoint(directory, selected, source)
 
 
 def read_checkpoint(directory, expected_sha):
