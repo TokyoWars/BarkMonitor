@@ -15,7 +15,7 @@ from gen2_rc72_feature_ingest import FeatureEngine,prepare_one,context_commitmen
 from gen2_prospective_ledger import Ledger, ZERO
 from gen2_shadow_batch import prepare_batch
 from gen2_context_plan import plan_for_hash
-from gen2_local_collector import collect_batch
+from gen2_local_collector import collect_batch, collect_anchored_batch
 from gen2_candidate_bounds import candidate_from_anchor
 from gen2_clock_triage import triage
 
@@ -204,5 +204,39 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(quarantine,["f"*64])
         self.assertEqual(summary["clock_unverified_or_crossing"],1)
         self.assertFalse(summary["clock_mapping_verified"])
+
+    def test_anchored_collector_fails_before_read_on_uncertain_record(self):
+        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
+        ledger=Ledger(db)
+        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
+                      inventory_sha="d"*64,quarantine_sha="e"*64)
+        head=ledger.append("boundary",boundary,ZERO)
+        record=dict(sha=self.h,source_verified=True,identity_verified=True,
+                    run_id="unknown",start_frame=0,end_frame=192000)
+        with self.assertRaises(ValueError):
+            collect_anchored_batch(context=self.ctx,records=[record],segments=[],
+                boundary=boundary,ledger=ledger,expected_head=head,engine=self.engine,
+                guard=lambda:None,read_verified=lambda _:self.fail("unexpected audio read"))
+        self.assertEqual(ledger.aggregate(head)["records"],0)
+
+    def test_anchored_collector_accepts_fixture_and_keeps_uncertified(self):
+        db=sqlite3.connect(":memory:");self.addCleanup(db.close)
+        ledger=Ledger(db)
+        boundary=dict(cutoff_us=200000000,fence_sha="b"*64,clock_sha="c"*64,
+                      inventory_sha="d"*64,quarantine_sha="e"*64)
+        head=ledger.append("boundary",boundary,ZERO)
+        record=dict(sha=self.h,source_verified=True,identity_verified=True,
+                    run_id="fixture",start_frame=0,end_frame=192000)
+        anchor=dict(run_id="fixture",start_frame=0,end_frame=192000,
+                    start_low_us=10000000,start_high_us=10000000,
+                    end_low_us=14000000,end_high_us=14000000,sample_rate=48000,
+                    rate_error_ppm=0,anchor_source_verified=True,
+                    continuity_verified=True,rate_bound_verified=True)
+        head,features,summary=collect_anchored_batch(context=self.ctx,
+            records=[record],segments=[anchor],boundary=boundary,ledger=ledger,
+            expected_head=head,engine=self.engine,guard=lambda:None,read_verified=self.reader)
+        self.assertEqual(ledger.aggregate(head)["records"],1)
+        self.assertEqual(len(features),1)
+        self.assertFalse(summary["production_ready"])
 
 if __name__=="__main__":unittest.main()
