@@ -30,10 +30,11 @@ class LiveCheckpointTests(unittest.TestCase):
         with (self.run/"candidates.jsonl").open("ab") as f:
             f.write(b'{"event":2}\n')
         result = checkpoint.verify(self.home, initial["checkpoint_sha256"])
-        self.assertEqual(result["logs_matched"], 3)
+        self.assertEqual(result["logs_matched"], 4)
         self.assertEqual(result["logs_grew"], 1)
         self.assertFalse(result["inventory_fence_verified"])
         self.assertFalse(result["externally_anchored"])
+        self.assertEqual(result["checkpoint_schema"], 2)
 
     def test_changed_prefix_rejected(self):
         initial = checkpoint.capture(self.home)
@@ -52,6 +53,24 @@ class LiveCheckpointTests(unittest.TestCase):
         (self.run/"audits.jsonl").unlink()
         with self.assertRaises(OSError): checkpoint.capture(self.home)
         self.assertEqual(list(self.private.iterdir()), [])
+
+    def test_missing_actual_scoring_log_refused(self):
+        (self.run/"v05-standalone-blocks.jsonl").unlink()
+        with self.assertRaises(OSError): checkpoint.capture(self.home)
+        self.assertEqual(list(self.private.iterdir()), [])
+
+    def test_scoring_prefix_mutation_detected(self):
+        initial = checkpoint.capture(self.home)
+        (self.run/"v05-standalone-blocks.jsonl").write_bytes(b'{"event":9}\n')
+        with self.assertRaises(ValueError):
+            checkpoint.verify(self.home, initial["checkpoint_sha256"])
+
+    def test_v1_checkpoint_preserved(self):
+        old = self.private/"gen2-prefix-checkpoint.json"
+        old.write_bytes(b"historical fixture")
+        checkpoint.capture(self.home)
+        self.assertEqual(old.read_bytes(), b"historical fixture")
+        self.assertTrue((self.private/"gen2-prefix-checkpoint-v2.json").is_file())
 
     def test_checkpoint_never_overwrites(self):
         checkpoint.capture(self.home)
