@@ -22,5 +22,6 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_rc72_feature_ingest.py -v
           python -m unittest discover -s tools -p test_gen2_prefix_observer.py -v
           python -m unittest discover -s tools -p test_gen2_live_log_observer.py -v
+          python -m unittest discover -s tools -p test_gen2_mac_observer_bootstrap.py -v
           python -m unittest discover -s tools -p test_gen2_prospective_ledger.py -v
           python -m unittest discover -s tools -p test_gen2_clean_partition.py -v
