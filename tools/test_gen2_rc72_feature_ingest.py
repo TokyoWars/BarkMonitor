@@ -13,6 +13,7 @@ import numpy as np
 
 from gen2_rc72_feature_ingest import FeatureEngine,prepare_one,context_commitment,digest,DASHBOARD_SHA
 from gen2_prospective_ledger import Ledger, ZERO
+from gen2_shadow_batch import prepare_batch
 
 SRC=Path(os.environ.get("GEN2_RC72_SOURCE","dashboard72.py")).read_bytes()
 
@@ -104,5 +105,26 @@ class TestBridge(unittest.TestCase):
     def test_drift(self):
         self.ctx["snapshot"]["fixture"]=3
         with self.assertRaises(ValueError):self.prepare(lambda _:self.fail("changed revision read"))
+
+    def test_batch_commits_record_without_claiming_training(self):
+        db=sqlite3.connect(":memory:"); self.addCleanup(db.close)
+        ledger=Ledger(db)
+        head=ledger.append("boundary",dict(cutoff_us=200000000,fence_sha="b"*64,
+            clock_sha="c"*64,inventory_sha="d"*64,quarantine_sha="e"*64),ZERO)
+        head,features=prepare_batch(self.engine,self.ctx,[self.plan],lambda:None,
+                                    self.reader,ledger,head)
+        self.assertEqual(len(features),1)
+        self.assertEqual(ledger.aggregate(head)["records"],1)
+        self.assertEqual(ledger.aggregate(head)["fit_records"],0)
+
+    def test_batch_duplicate_rolls_back_all_records(self):
+        db=sqlite3.connect(":memory:"); self.addCleanup(db.close)
+        ledger=Ledger(db)
+        head=ledger.append("boundary",dict(cutoff_us=200000000,fence_sha="b"*64,
+            clock_sha="c"*64,inventory_sha="d"*64,quarantine_sha="e"*64),ZERO)
+        with self.assertRaises(ValueError):
+            prepare_batch(self.engine,self.ctx,[self.plan,self.plan],lambda:None,
+                          self.reader,ledger,head)
+        self.assertEqual(ledger.aggregate(head)["records"],0)
 
 if __name__=="__main__":unittest.main()
