@@ -12,10 +12,10 @@ import zipfile
 
 BASE_SHA = "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c"
 PINS = {
-    "gen2_fixed_shadow_preflight.py": "6ad7d5c2a1bcfce1cd9f9485d4068acf2e1853ae6484b4eac10333322a0a621c",
+    "gen2_fixed_shadow_preflight.py": "06d307c366d0aa10a83d4d4c745b982d43edbf2cc4d2fb3cde8406ffbfbcd19c",
     "gen2_mac_checkpoint_preflight.py": "9629a4a146fad3f3ed2573784b10c1893c524c9c1c32e0a347045bbdb5fadc22",
     "gen2_mac_recorder_witness.py": "e03d57c3703e1690c1ebff1188026f829764bef1cb48c1afd7dd8cf0250b52b5",
-    "gen2_recorder_prefix_catalog.py": "2393262787164ec004df78c6b34f867c2b7d76547050bc62b0cee3c85afffea0",
+    "gen2_recorder_prefix_catalog.py": "c60c40273ab42a2f0244395654c76cb2973ad478644353619bcf6c4ea81037e0",
     "gen2_live_checkpoint.py": "7d3aa69d7ae06f1c12ead62354794434370de39d9f423c322f954b93abe000ca",
     "gen2_private_checkpoint.py": "cd6352ee2da931294dd6a17e0123ae8d1547df7c9f9e038aeaaced025087516c",
     "gen2_live_log_observer.py": "8124c0750865a4eaa6ae4a5975b4953e17fed04f38745a1ac13739b70b764d60",
@@ -31,7 +31,7 @@ import gen2_prefix_observer
 from gen2_fixed_shadow_preflight import observe
 if len(sys.argv) != 1:
     raise SystemExit(2)
-gen2_prefix_observer.MAX_BYTES = 8 * 1024 * 1024
+gen2_prefix_observer.MAX_BYTES = 32 * 1024 * 1024
 try:
     print(json.dumps(observe(), sort_keys=True, allow_nan=False))
 except Exception:
