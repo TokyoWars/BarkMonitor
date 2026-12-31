@@ -63,6 +63,15 @@ class CheckpointPackageTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root/"gen2-prefix-checkpoint.json").exists())
 
+    def test_oversized_log_stops_before_checkpoint_creation(self):
+        with (self.run/"coverage.jsonl").open("wb") as f:
+            f.seek(8*1024*1024)
+            f.write(b"\n")
+        result = self.call("capture")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.home/"BarkMonitor-Gen2-Checkpoints"/
+                          "gen2-prefix-checkpoint.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
