@@ -25,6 +25,13 @@ class PrefixObservationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             observer.observe_prefix(self.path)
 
+    def test_empty_log_is_observed_without_certifying_inventory(self):
+        self.path.write_bytes(b"")
+        result = observer.observe_prefix(self.path)
+        self.assertTrue(result["empty_at_first"])
+        self.assertEqual(result["observed_bytes"], 0)
+        self.assertFalse(result["inventory_fence_verified"])
+
     def test_changed_prefix_fails_closed(self):
         original = observer._prefix_hash
         calls = []
