@@ -92,7 +92,7 @@ def context_commitment(context):
                    context["direct"], sorted(context["extra"]),context["rows"]])
 
 
-def prepare_one(engine, context, plan, guard, read_verified):
+def prepare_one(engine, context, plan, guard, read_verified, *, committed=False):
     """Prepare one exact recording identity for a private prospective ledger.
 
     The plan is supplied by the separately verified local boundary/protection
@@ -164,4 +164,9 @@ def prepare_one(engine, context, plan, guard, read_verified):
     event = {"sha":h,"group_sha":g,"feature_sha":feature_sha,"label_sha":label_sha,
              "scope":"historical" if end<=cutoff else "fresh","start_us":start,
              "end_us":end,"disposition":"eligible"}
+    if committed:
+        # The learner can rederive both exact feature and label commitments;
+        # never prove features by trusting copied digest strings alone.
+        return event, dict(frame_count=n, positions=pos, matrix=matrix,
+                           labels=labels, recipe_sha=engine.recipe_sha)
     return event, (pos,matrix,labels)
