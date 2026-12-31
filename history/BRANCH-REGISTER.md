@@ -71,3 +71,6 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-rc72-feature-integration-20261230`: advanced to `c6521a6e65d197eb0a11dad49ddf3d2e05650bca` via `gen2-research67-exposure-fit-staging-20261231`; CI 52920689147 success, 119 local/CI cases. Source-only canonical Research67 fit bridge and fail-closed representation-exposure membership; no Mac installation, production manifest or certified model change.
 - `continuity-20261231-0105-research67-exposure`: documentation-only canonical snapshot staging, no production release.
+
+- `gen2-rc72-feature-integration-20261230`: `b86518d58126a8d7a7de6032096ca211dc711abb`, via `gen2-private-feature-spool-staging-20261231`, CI 52928580917 (132 independent and local tests). Source-only private feature staging; no installed component, exposure certification or production manifest change.
+- `continuity-20261231-0205-private-feature-spool`: documentation-only canonical staging; no private rows or production publication.
