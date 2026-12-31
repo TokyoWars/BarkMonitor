@@ -27,7 +27,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1911,
-    "note": "Dec 30 23:53 Central completed RC72 replay and same-job 23:54 exact source-bound probe again observed in Dec 31 04:01 readback; selected/published package agree. No newer completed replay or process fingerprint; archive about 247 minutes old, not measured display latency. Protection partition and ordinance integrity uncertified. No duplicate replay.",
+    "note": "Dec 30 23:53 Central completed RC72 replay and same-job 23:54 exact source-bound probe again observed Dec 31 05:04; selected/published package agree. No newer completed replay/process fingerprint; archive about 310 minutes old, not measured display latency. Protection partition and ordinance integrity uncertified. No duplicate replay.",
     "cached": 17908,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 72,
@@ -116,12 +116,13 @@
     "Prior feature bridge produced transient batches without bounded durable private staging. Source-only spool with exact committed-array/label checks, no feature read by fit before anchored exposure, fail-closed orphan/late-hold checks; 132 local tests. Actual Mac shared lock, trusted source/clock/fence/anchor and collector, real fit/installer pending.",
     "RC72 Dec 30 23:53 Central replay 17,990/17,990, source probe 23:54, zero failures/warnings; independently re-read Dec 31 03:02 with healthy recorder and no new replay. Partition uncertified; no ordinance accuracy or absence claim.",
     "Exact current standalone source tolerates a one-frame sample-position mismatch and fractional positions, confirmed with source-bound disposable packets; actual affected audio is not established. Source-only strict sample-position candidate and mandatory run+segment clock-anchor binding avoid hiding those breaks or matching a reset-relative coordinate to another segment. Native capture helper contract, independent UTC/rate, real fenced inventory and continuous capture validation remain unverified. No production capture changes.",
-    "Fixed source-only local process/disk recorder witness added: exact installed paths, launch service PID/owner/start/argv and capture child, bounded file pins, fresh same-run health and hold. 165 local and independent CI cases pass. Actual Mac witness not executed, disk match does not establish loaded bytes, clock or inventory; no install artifact or new production release."
+    "Fixed source-only local process/disk recorder witness added: exact installed paths, launch service PID/owner/start/argv and capture child, bounded file pins, fresh same-run health and hold. 165 local and independent CI cases pass. Actual Mac witness not executed, disk match does not establish loaded bytes, clock or inventory; no install artifact or new production release.",
+    "RC72 exact recorder writer contracts now bound into source-only private checkpoint link catalog and RC72 metadata join; 175 local/independent CI cases pass. Standalone saving is candidate-triggered plus 10s audit every 300s, not continuous waveform archive. Fresh reported 33,144.46s capture and 110 audit files, zero candidate files; nominal audit 1,100s, actual file coverage not verified. Preserve original recorder; actual Mac source/clock/inventory/fit/installer gates pending."
   ],
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 14689,
+    "scored_blocks": 16572,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
@@ -135,7 +136,7 @@
     "original_suppressed": 0,
     "standalone_script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
     "standalone_capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
-    "health_checked_utc": "2026-12-31T10:01:18.944146+00:00",
+    "health_checked_utc": "2026-12-31T11:04:03.958175+00:00",
     "reported_strong_windows": 0
   },
   "maintenance": {
@@ -215,7 +216,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Validate native local process/disk witness on Mac in a supported owner-authorized isolated shadow path; attest loaded bytes, independent native sample/host-clock bounds, ordered run/segment anchor and complete private inventory/exposure/label membership under authorized lock. Actual collector remains disabled; use bounded private feature staging, real eligible fit, independent frozen prospective validation, complete installer/preflight/rollback. No audit rerun or separate dashboard release.",
+    "next": "Establish supported owner-local shadow preflight and actual native process/clock proof; bind actual original files and full ordered inventory from trusted source-specific catalog to the independently anchored private ledger. Demonstrate continuous standalone evidence archive coverage before removing parallel Apple recorder; verify real eligible fit and protected prospective validation plus complete artifact/rollback. No audit rerun or separate dashboard release.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -855,10 +856,32 @@
       "clock_mapping_verified": false,
       "inventory_fence_verified": false,
       "actual_installer_ready": false
+    },
+    "recorder_prefix_catalog": {
+      "branch": "gen2-rc72-feature-integration-20261230",
+      "source_commit": "2bedef964ada490c7877c57c3fe882d93e92a954",
+      "document": "history/GEN2-RECORDER-PREFIX-CATALOG.md",
+      "source_sha256": "2393262787164ec004df78c6b34f867c2b7d76547050bc62b0cee3c85afffea0",
+      "test_sha256": "1b439d3efb9925693859485a2c03389bbbef8bdc6cf81b9cf407c4e4d02dee1a",
+      "local_tests": 175,
+      "new_tests": 10,
+      "ci_run": 52953814745,
+      "ci": "success",
+      "actual_mac_catalog_executed": false,
+      "actual_wav_hashes_verified": false,
+      "actual_clock_mapping_verified": false,
+      "actual_fence_verified": false,
+      "actual_installer_ready": false,
+      "source_contract": "4s score candidate only, 10s independent audit every 300s; not full original waveform archive",
+      "reported_capture_seconds": 33144.46333333333,
+      "reported_audit_files": 110,
+      "reported_candidate_files": 0,
+      "nominal_audit_audio_seconds": 1100,
+      "actual_audio_coverage_verified": false
     }
   },
   "development_schedule_hours": 1,
-  "history_integrity_ci_run": 52937332478,
+  "history_integrity_ci_run": 52945226613,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
@@ -917,7 +940,7 @@
     "metadata_checked": 0,
     "verified_target_duration": false,
     "protection_partition_certified": false,
-    "note": "Dec 31 04:01 Central: latest returned unreviewed original timestamp and available total unchanged (latest returned ended Dec 30 20:40 Central). No newly surfaced reviewable candidate; not verified target duration, absence of barking or complete inventory. No redundant review."
+    "note": "Dec 31 05:04 Central: latest returned unreviewed original timestamp and available total unchanged (latest returned ended Dec 30 20:40 Central). No newly surfaced reviewable candidate, not verified target duration, absence of barking or complete inventory. No redundant review."
   },
   "labels_aggregate": {
     "whole": 510,
