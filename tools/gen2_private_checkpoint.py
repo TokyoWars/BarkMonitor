@@ -10,17 +10,19 @@ import os
 import re
 import stat
 
-NAME = "gen2-prefix-checkpoint.json"
+NAME = "gen2-prefix-checkpoint-v2.json"
+VERSION = 2
 MAX_BYTES = 16384
 SHA = re.compile(r"[0-9a-f]{64}\Z")
-LOGS = frozenset(("candidates.jsonl", "audits.jsonl", "coverage.jsonl"))
+LOGS = frozenset(("candidates.jsonl", "audits.jsonl", "coverage.jsonl",
+                  "v05-standalone-blocks.jsonl"))
 RUN = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{8}\Z")
 SOURCE_FIELDS = frozenset(("run_id", "pid", "script_sha256", "capture_sha256", "model_sha256"))
 
 
 def _validate(doc):
     if (not isinstance(doc, dict) or set(doc) != {"version", "source", "logs"} or
-            type(doc["version"]) is not int or doc["version"] != 1):
+            type(doc["version"]) is not int or doc["version"] != VERSION):
         raise ValueError("invalid checkpoint schema")
     source = doc["source"]
     if (not isinstance(source, dict) or set(source) != SOURCE_FIELDS or
@@ -57,7 +59,7 @@ def write_checkpoint(directory, observations, source):
     Return its digest for a separately controlled anchor. An existing file is
     never modified, including after interrupted creation.
     """
-    doc = {"version": 1, "source": source, "logs": observations}
+    doc = {"version": VERSION, "source": source, "logs": observations}
     _validate(doc)
     raw = json.dumps(doc, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     if len(raw) > MAX_BYTES:
@@ -83,7 +85,7 @@ def write_checkpoint(directory, observations, source):
 def write_observations(directory, observed, source):
     """Store only the private prefix fields needed for later comparison.
 
-    The caller supplies all three source observations; this function does not
+    The caller supplies all four source observations; this function does not
     establish that they were captured under one consistent recorder boundary.
     """
     if not isinstance(observed, dict) or set(observed) != LOGS:
