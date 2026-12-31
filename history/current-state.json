@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "snapshot_date": "2026-12-30",
+  "snapshot_date": "2026-12-31",
   "timezone": "America/Chicago",
   "production": {
     "version": 72,
@@ -16,19 +16,19 @@
     "sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
     "last_verified_version": 72,
     "startup_probe_verified": true,
-    "startup_probe_checked_utc": "2026-12-30T23:36:39.255661+00:00",
+    "startup_probe_checked_utc": "2026-12-31T05:54:34.144380+00:00",
     "replay_dashboard_version": 72,
     "replay_dashboard_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
     "fresh_replay_verified": true,
-    "replay_finished_utc": "2026-12-30T23:36:05.027711+00:00",
-    "inventory": 17908,
-    "scored": 17908,
+    "replay_finished_utc": "2026-12-31T05:53:54.438285+00:00",
+    "inventory": 17990,
+    "scored": 17990,
     "failed": 0,
     "warnings": 0,
     "replay_partition_verified": false,
-    "reported_sealed": 1892,
-    "note": "Dec 30 17:36 Central completed RC72 replay and same-job 17:36 exact post-job source probe; selected package and published manifest agree. Fresh diagnostics at 22:59 Central. Completed archive is >5 hours old at observation, not measured display latency. Protection partition and ordinance integrity remain uncertified. No duplicate job.",
-    "cached": 17535,
+    "reported_sealed": 1911,
+    "note": "Dec 30 23:53 Central completed RC72 replay and same-job 23:54 post-job exact dashboard source probe; selected and published package agree. Dec 31 01:02 Central recorder health fresh. Archive age about 68 minutes at readback, not actual display latency. Protection partition and ordinance integrity remain uncertified. No duplicate replay.",
+    "cached": 17908,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 72,
     "local_selected_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
@@ -36,20 +36,20 @@
     "owner_reported_rc70_local_ui": true,
     "owner_reported_rc71_local_ui": true,
     "owner_reported_rc72_local_ui": true,
-    "replay_digest": "35548703d9cbce21d0147d98b3d0a0a0d77199df42b74c1e9ac805451aeb3d8e",
+    "replay_digest": "314ee55455e2109cb74deb2511b5a0840fce41f8d9a6ed94be7f6481f739157a",
     "replay_algorithm": "519f792771c256b6602ec79c4e334a033d1c75e9df9f38a5fc4ae34e9c1bf10b",
-    "replay_events_sha256": "5fe69ac8675282267ed11affbdfca28940fdbd713d5f01298390887be289dcc9"
+    "replay_events_sha256": "70282dfe897ebc47a8726f1af7b2a8a6a6c9d21cb0ba413926594e51754c956d"
   },
   "learning": {
-    "eligible": 10650,
-    "represented": 10650,
-    "independent_proximity": 7034,
+    "eligible": 10712,
+    "represented": 10712,
+    "independent_proximity": 7054,
     "historical": 224,
     "kind": "reported experimental acoustic moments; not a certified conservative hold partition, not activated",
-    "feature_windows": 756032,
-    "artifact_sha256": "5dee01adf154f751490d83ab04fffc53999834078c6a5b2b3fb756a746a0e307",
-    "feature_model_sha256": "9377f3b720a703adb8e4d4b7ab59700e4ac6eced78796b60cd390ec89fdd4dde",
-    "members_sha256": "710d42134d0fa9441e031cce5cf0302a1727134f45cb8f34d9f5bf1154613f5c"
+    "feature_windows": 758858,
+    "artifact_sha256": "f205eb7dc7d1b6eeef3c1b8f688a299a19786f63ad51c7f4ecf92fb7dc533372",
+    "feature_model_sha256": "07fce778d613a2635cc984fc474d1e96c69ae9e7e95526982092ad8d2121d9d3",
+    "members_sha256": "7d71238084bc817a30232022dc6787a75208f072e8c9e6981bf5a1ff70b87271"
   },
   "scorer": {
     "recipe": "RC47 / decide07",
@@ -69,7 +69,7 @@
   },
   "research": {
     "name": "Research prototype 67",
-    "status": "Current RC72 retrospective acoustic moments remain provisional (not certified membership); Gen2 private feature-to-ledger source integration and conservative quarantine draft tested; actual trusted local collector disabled, actual eligible feature/model fit and prospective independent verification remain blocked.",
+    "status": "Exact canonical Research67 weak-bag binary learner integrated source-only with committed feature arrays and representation exposure ledger. Actual Mac inputs/fit/freeze, identity/environment/duration, and independent prospective validation unverified.",
     "ci_run": 52220519102,
     "adapter_ci_run": 52331707640,
     "adapter_source": "regression/research67-real-adapter-source.json",
@@ -108,16 +108,17 @@
     "Gen2 source-bound completed rollover observation: 17 local and independent CI synthetic tests passed; exact source carries pending frames and prior history across runs and uses receipt-derived UTC, so cross-run open span and historical UTC uncertainty remain",
     "Exact RC72 source-only six-test independent CI confirms corpus moments precompute immutable direct hash holds but not transitive component closure; later ordinance held() mutates. RC72 one-time audit reports 11,425 held records in first 17,339, latest replay reports 6,890 hold dispositions in 17,371; totals are different snapshots/definitions, not actual overlap or proof of individual contamination. Treat feature moments, fit membership and ordinance conclusions as uncertified.",
     "Gen2 adjacent rollover synthetic source proof: 17 new and 17 retained local/independent CI tests pass; candidate boundary can compare 96,000 shared frames but pending PCM not separately persisted, independently ordered actual adjacency/clock/fence not certified.",
-    "RC72 17:36 Central Dec 30 source-attested replay 17,908/17,908 zero failures/warnings, 7,258 provisional direct/historical holds; 22:59 actual health verified, replay >5 hours old. No corrected training partition or ordinance integrity claim",
+    "RC72 Dec 30 23:53 Central source-attested replay 17,990/17,990 zero failures/warnings, 7,278 provisional direct/historical holds; fresh Dec 31 01:02 health, no corrected partition or ordinance accuracy claim",
     "Historical exposure missing preimages: owner-approved gate section 15 permits quarantining unverifiable historical material after independently verified conservative bounds; actual quarantine, new boundary and independent fit are not certified",
     "Gen2 live source-only engine/UI previously passed exact-source and browser fixtures, actual integration and validated target identity/live waveform/listening/latency not established; no dashboard-first release",
     "Automatic deployment: 208 distinct independent CI cases pass including native macOS mismatched signature negative smoke; positive signed helper/installed updater, owner opt-in, real health/rollback and UI bridge unverified",
-    "Exact standalone recorder writer source proves previous three-log checkpoint omitted v05-standalone-blocks.jsonl, the actual scored-block stream; source-only schema-2 four-stream checkpoint, exact deterministic component build, 110 local and independent CI cases pass. Actual Mac checkpoint, process/clock provenance, trusted collector and Gen2 installer remain unavailable; no approval or audit replay requested."
+    "Exact standalone recorder writer source proves previous three-log checkpoint omitted v05-standalone-blocks.jsonl, the actual scored-block stream; source-only schema-2 four-stream checkpoint, exact deterministic component build, 110 local and independent CI cases pass. Actual Mac checkpoint, process/clock provenance, trusted collector and Gen2 installer remain unavailable; no approval or audit replay requested.",
+    "Source-proven former ledger omitted unlabeled representation exposures. New source-only schema-2 representation reservation before canonical Research67 any-bark fit; verifies committed arrays and labels, accounts environmental/uncertain non-binary exclusions, prevents automatic retry or independent reuse of exposed groups. Actual trusted local anchor, collector, multiclass model and package readiness still pending."
   ],
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 5632,
+    "scored_blocks": 9315,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
@@ -131,7 +132,7 @@
     "original_suppressed": 0,
     "standalone_script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
     "standalone_capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
-    "health_checked_utc": "2026-12-31T04:59:26.919Z",
+    "health_checked_utc": "2026-12-31T07:02:10.012183+00:00",
     "reported_strong_windows": 0
   },
   "maintenance": {
@@ -203,7 +204,7 @@
   },
   "generation_2": {
     "design_approved": true,
-    "status": "Owner-approved clean Gen2 quarantine section 15 governs. One-time RC72 report completed and linked, unchanged, not rerun. Local source-only feature bridge, prospective ledger and corrected four-stream checkpoint component passed tests; actual collector, boundary, new fit, fresh independent validation and install package are not ready.",
+    "status": "Clean Gen2 (gate section 15). One-time audit completed and linked, unchanged. Source-only canonical Research67 any-bark learner now wired to commitment-rechecked features and prospective exposure reservations covering unlabeled representation members. Actual Mac collector, local boundary/anchor and all real fit, independent validation and install gates remain unverified.",
     "document": "history/GENERATION-2-ARCHITECTURE.md",
     "source": "tools/gen2_partition.py",
     "synthetic_tests": 8,
@@ -211,7 +212,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Prioritize verified local owner-authorized Gen2 integration, not dashboard-first release. Bind exact live four-stream observer/checkpoint to complete ordered inventories, independent process identity and UTC bounds, immutable private exposure and eligibility ledger, actual verified feature preparation, new fit and freeze, independently sampled protected prospective assessment, release/rollback verification. Quarantine unresolved historical exposure and clock spans under gate section 15; no repeat audit. No separate dashboard-first release, no production activation before all applicable gates.",
+    "next": "Verify real trusted private local collector and independent boundary/process/UTC/inventory/anchor; fit all verified eligible recorded features and reconciled labels with actual exposure ledger. Develop target/other/environment and duration evaluation on eligible exact supports; freeze actual candidate and prospectively independent validation, controlled installation/rollback. No repeat audit or separate dashboard release.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -786,10 +787,27 @@
       "actual_fence_verified": false,
       "actual_utc_bound_verified": false,
       "actual_fit_verified": false
+    },
+    "research67_exposure_fit": {
+      "branch": "gen2-rc72-feature-integration-20261230",
+      "source_commit": "c6521a6e65d197eb0a11dad49ddf3d2e05650bca",
+      "ci_run": 52920689147,
+      "ci": "success",
+      "source": "history/GEN2-RESEARCH67-EXPOSURE-FIT.md",
+      "bridge_sha256": "11c43fbb126e2172b0608581562241f1e41581c88fd9efdf241c18eb50e4bf01",
+      "nested_sha256": "ead50a58de7a6c878f5f9bdb99962f8ff8374da88bcd1ab2c580e42ea2a79ce7",
+      "local_tests": 119,
+      "representation_exposure_before_fit": true,
+      "actual_mac_collector_enabled": false,
+      "actual_fit_verified": false,
+      "actual_frozen_candidate": false,
+      "identity_environment_duration_verified": false,
+      "actual_installer_ready": false,
+      "independent_tests": 119
     }
   },
   "development_schedule_hours": 1,
-  "history_integrity_ci_run": 52793186788,
+  "history_integrity_ci_run": 52906131725,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
@@ -842,17 +860,13 @@
     "positive_signed_child_verified": false
   },
   "recent_evidence_observation": {
-    "local_date": "2026-12-30",
+    "local_date": "2026-12-31",
     "nonreserved_list_reported_total": 1004,
-    "metadata_checked": 5,
-    "matched": 5,
-    "unavailable": 0,
-    "recording_duration_sum_seconds": 227,
-    "listed_expected_hashes_verified_for_subset": true,
+    "newer_returned_than_prior_verified_subset": 0,
+    "metadata_checked": 0,
     "verified_target_duration": false,
     "protection_partition_certified": false,
-    "review_queue_requested": false,
-    "note": "Five most recent returned unreviewed research-partition originals verified by metadata hash, not target intervals or whole corpus. No private rows persisted; user did not request further listening."
+    "note": "No newly returned unreviewed candidates beyond prior verified subset. Avoid repeat review; this is not proof of no barking or complete inventory."
   },
   "labels_aggregate": {
     "whole": 510,
