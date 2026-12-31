@@ -64,3 +64,7 @@ The private production manifest is the only release selection mechanism. Do not 
 
 - `gen2-live-exposure-continuity-20261230`: Dec 30 source-only Gen2 exposure, incremental live screening and simplified presentation fixture, new functional release acceptance criteria and fresh RC72 diagnostics. No production change, no private data, no re-audit.
 - `rc72-native-peer-staging-20261230`: source-only native peer-signature contract staging; fast-forwarded `rc70-followup-autonomy-draft` at `e4d88c9b7692e7d8d2277f40570316e906192e26`; CI 52775100866 passed. Not an updater channel.
+
+- `gen2-clean-transition-draft-20261230`: clean transition, durable ledger and bounded import source-only branch; head `10eec4adeb774bc1b88f530ace81ecf67a8fe227` CI 52835443680 passed. No actual prospective boundary/fit/activation.
+- `gen2-rc72-feature-integration-20261230`: RC72 feature adapter and current-run checkpoint draft, updated to `b50dd17d4989241e478d01ddc0495c03ef25268e` via `gen2-checkpoint-v2-staging-20261230`; CI 52905825494 passed exact writer source and 110 cases. No complete installer; source-only, never production updater channel.
+- `continuity-20261230-2305-gen2-checkpoint`: documentation-only canonical snapshot staging; no private rows, no maintenance or production publication.
