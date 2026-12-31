@@ -35,3 +35,10 @@ do not prove they share the checkpoint's process identity, loaded bytes, an
 externally anchored boundary, a complete inventory, or a correct clock. All
 of those remain unverified. This fixed preflight is not model training or Gen2
 production activation.
+
+
+## Subsequent source-only integration
+
+The fixed draft now uses the later private process/checkpoint binding and exact recorder-prefix metadata preflight. It compares the private reported identity across discrete OS observations and checkpoint inputs, and returns aggregate counts only; it still does not attest loaded process bytes, UTC, an external anchor, complete inventory, or training membership. The earlier statement that the draft lacks any identity comparison is superseded by this narrower source-only check. No actual Mac execution or installation has occurred.
+
+A source-only fixed-job adapter accepts only a host-held authorization sentinel, holds the existing AI job lock, checks the supplied protection guard, runs the fixed worker, and writes a closed-schema aggregate status. Existing/malformed prior status blocks retry. The host must still implement trusted origin/token checks, a user-visible local consent route, safe embedded module loading, actual connector readback and provisioning, and the tested updater/rollback path. The adapter alone is not an authorization boundary or remote endpoint. A local source-bound contract test exercised the exact RC72 lock, atomic JSON writer and safe reader against exact-recorder-writer fixture logs; OS process observations and health guard were simulated. No production action was performed.
