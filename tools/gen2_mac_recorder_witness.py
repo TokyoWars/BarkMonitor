@@ -105,7 +105,7 @@ def _check_status(status, now):
             raise ValueError("recorder continuity or audit error")
 
 
-def _observe(home, uid, run, now):
+def _observe(home, uid, run, now, *, private_binding=False):
     root = os.open(home, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         base = _directory(root, "BarkPrint-Live")
@@ -134,8 +134,11 @@ def _observe(home, uid, run, now):
                         raise ValueError("disk fingerprint mismatch")
                 w = _os_snapshot(home, uid, s["pid"], args, device, run)
                 return tuple(s[k] for k in IDENTITY_FIELDS), w, tuple(args), device
-            if snapshot() != snapshot():
+            first = snapshot()
+            if first != snapshot():
                 raise ValueError("recorder changed during observation")
+            if private_binding:
+                return first
             return {"local_process_and_disk_observed": True, "loaded_source_verified": False,
                     "clock_mapping_verified": False, "inventory_fence_verified": False,
                     "production_ready": False}
@@ -149,6 +152,13 @@ def observe():
     if sys.platform != "darwin" or os.getuid() == 0:
         raise ValueError("requires existing non-root local macOS owner session")
     return _observe(Path.home(), os.getuid(), query, lambda: dt.datetime.now(dt.timezone.utc))
+
+
+def observe_binding():
+    """Private in-process identity only; never serialize or export."""
+    if sys.platform != "darwin" or os.getuid() == 0:
+        raise ValueError("requires existing non-root local macOS owner session")
+    return _observe(Path.home(), os.getuid(), query, lambda: dt.datetime.now(dt.timezone.utc), private_binding=True)
 
 
 if __name__ == "__main__":
