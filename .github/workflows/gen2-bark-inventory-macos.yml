@@ -13,3 +13,4 @@ jobs:
         with:
           python-version: '3.9'
       - run: python -m unittest discover -s tools -p test_gen2_bark_roots_inventory.py -v
+      - run: python -m unittest discover -s tools -p test_gen2_barkprint_wave_headers.py -v
