@@ -24,7 +24,10 @@ def inventory(home, *, limit=MAX_ENTRIES):
     if not stat.S_ISDIR(rootstat.st_mode) or stat.S_ISLNK(rootstat.st_mode):raise ValueError('invalid home')
     results=[]; errors=0; visited=0; truncated=False
     with os.scandir(home) as entries:
-        roots=sorted((entry for entry in entries if entry.name.startswith(PREFIXES)),key=lambda e:e.name)
+        # Inspect the active source before backups can consume the bound.
+        roots=sorted((entry for entry in entries if entry.name.startswith(PREFIXES)),
+                     key=lambda e:(0 if e.name=='BarkPrint-Live' else
+                                   1 if e.name.startswith('BarkPrint') else 2,e.name))
     for entry in roots:
         counts=Counter();config=Counter(); stack=[]
         if entry.is_symlink():
