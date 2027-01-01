@@ -27,7 +27,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1953,
-    "note": "Dec 31 12:30 Central last completed RC72 source-attested at 12:31, unchanged Jan 1 07:02. Selected and manifest match. Current inventory/readback anomaly persists; dated replay not current inventory evidence.",
+    "note": "Dec 31 12:30 Central last completed RC72 source-attested at 12:31; selected and manifest match Jan 1 08:03. Latest attempted replay failed Jan 1 08:02 Central (rc36_archive: Incomplete original inventory); last completed replay is dated, not current inventory evidence.",
     "cached": 18066,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 72,
@@ -38,7 +38,14 @@
     "owner_reported_rc72_local_ui": true,
     "replay_digest": "f4ee4ee0767c716e7cdbee48bb6891d0eae5552c64703c522fa1dba160176ef3",
     "replay_algorithm": "519f792771c256b6602ec79c4e334a033d1c75e9df9f38a5fc4ae34e9c1bf10b",
-    "replay_events_sha256": "9edf937b619bac9726e5a9b1ee73e2f1c8bf0560e5b83a7bc73f72130cb61300"
+    "replay_events_sha256": "9edf937b619bac9726e5a9b1ee73e2f1c8bf0560e5b83a7bc73f72130cb61300",
+    "latest_replay_attempt": {
+      "observed_utc": "2027-01-01T14:02:46Z",
+      "state": "failed",
+      "operation": "rc36_archive",
+      "message": "Incomplete original inventory",
+      "completed_replay": false
+    }
   },
   "learning": {
     "eligible": 10831,
@@ -95,7 +102,7 @@
     "maintenance_exception": "RC67 metadata-only and RC68 Gen2 fixed maintenance-only exceptions; Dec 29 RC69 status-first narrowly scoped maintenance permitted only after applicable acceptance and supported authorization/readback gates; no functional successor or scoring/capture/evidence changes"
   },
   "open_issues": [
-    "CRITICAL Dec 31 20:01 Central archive access anomaly persists Jan 1 07:02: one visible original session (prior 29), empty retention/settings, zero saved-window labels (prior 982), eligible listing INVALID_ARGUMENT; prior explicit-session listing also failed. Active mic and standalone heartbeat; 776 valid raw/adaptive rows each; current-session bounded verification matches all 53 reported closed hash-bearing originals. No proof of deletion or hold disabled. Actual local reason not proven. Fixed research status exposes legacy experiments only, not Gen2 collector/fit. No preflight/fit/release until actual archive and protection readback independently verified; no restore/delete/restart or audit retry.",
+    "CRITICAL Jan 1 08:03 Central: retention config readback restored on two fresh reads (hold true, retention disabled); not historical cohort or archive verification. Latest replay failed: Incomplete original inventory. One visible original session (prior 29), settings empty, zero saved-window labels (prior 982), eligible listing INVALID_ARGUMENT; previous explicit-session listing also failed. Active mic and standalone; 791 valid raw/adaptive rows each and 57/57 current-session closed hash-bearing originals match. No proof of deletion. Actual local reason not proven. No preflight/fit/release before archive/protection/labels verified; no restore/delete/restart or audit retry.",
     "CRITICAL: confirmed RC62–RC72 unchanged mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
     "Research67 weak-bag/streamed group moments and prospective metrics tested mechanically only; actual verified feature preparation, environmental classifier, identity/any-bark fit, final freeze and independent evaluation pending",
@@ -126,27 +133,27 @@
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 20111,
+    "scored_blocks": 21967,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
     "sample_discontinuities": 0,
     "clock_discontinuities": 0,
     "discarded_frames": 0,
-    "hold": null,
+    "hold": true,
     "apple_parallel_capture_present": true,
     "audit_errors": 0,
-    "retention_enabled": null,
+    "retention_enabled": false,
     "original_suppressed": 0,
     "standalone_script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
     "standalone_capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
-    "health_checked_utc": "2027-01-01T13:02:03.364Z",
+    "health_checked_utc": "2027-01-01T14:03:58.438Z",
     "reported_strong_windows": 14,
-    "reported_capture_seconds": 40221.02133333333,
-    "reported_audit_files": 134,
+    "reported_capture_seconds": 43934,
+    "reported_audit_files": 147,
     "reported_candidate_files": 11,
     "original_session_count": 1,
-    "protection_readback_verified": false,
+    "protection_readback_verified": true,
     "original_archive_access_verified": false
   },
   "maintenance": {
@@ -226,7 +233,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "URGENT: independently confirm original archive root/protection/label access; no preflight or training while protection cannot be read. Preserve current recorder and standalone; no reset/replay/restore/deletion. If local owner check required, inspect actual default ~/BarkMonitor path and archive mount without changing files. Then reconcile actual access and eligible private inventory, separately verify clock and boundary before fit.",
+    "next": "URGENT: independently establish actual original archive root/volume, complete historical and current inventory and label access, historical cohort/protection and exact provenance. Current hold true and retention disabled readback restored, but latest replay failed incomplete inventory. Preserve current recorder and standalone; no reset/replay/restore/deletion. If local owner check required, inspect actual default ~/BarkMonitor path and archive mount without changing files. Then verify private eligible feature inputs, independent clock/boundary, actual fit, and tested supported installation.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -968,10 +975,24 @@
       "actual_mac_executed": false,
       "actual_installer_ready": false,
       "production_ready": false
+    },
+    "latest_installer_source_observation": {
+      "branch": "gen2-rc72-feature-integration-20261230",
+      "source_commit": "be647269114dcf219b844ca265c37c2a8af13593",
+      "source_only": true,
+      "observed_changes": "Offline RC73 candidate construction, external digest/receipt and authenticated staging, exact updater fetch transform; no activation",
+      "pinned_updater_seed_sha256": "b6a4887c8d7dc73c6213f1d6a227a0aec17818438bd2d06b8679fdbe3ab1979d",
+      "ci_run": 53148686648,
+      "ci": "success_existing_integration_scope_214_cases",
+      "new_test_modules_execution_verified": false,
+      "ci_artifacts": 0,
+      "actual_installer_ready": false,
+      "actual_local_opt_in_verified": false,
+      "production_ready": false
     }
   },
   "development_schedule_hours": 1,
-  "history_integrity_ci_run": 53135827675,
+  "history_integrity_ci_run": 53142329251,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
@@ -1030,7 +1051,7 @@
     "metadata_checked": 0,
     "verified_target_duration": false,
     "protection_partition_certified": false,
-    "note": "Jan 1 07:02 Central: bounded current-session integrity 53/53 hash-bearing closed originals matched, three more than prior check. Eligible listing still INVALID_ARGUMENT; no eligibility, coverage duration or target identity attestation. Standalone reports 11 candidate files, 14 generic strong windows. Raw/adaptive rows 776 each, zero invalid. Historical archive and protection remain unverified."
+    "note": "Jan 1 08:03 Central: 57/57 current-session hash-bearing closed originals matched. Eligible listing INVALID_ARGUMENT; no eligibility, coverage duration or target identity attestation. Standalone reports 11 candidate files, 14 generic strong windows; 791 valid raw/adaptive rows each. Latest replay failed incomplete original inventory. Retention config readback restored (hold true, retention disabled); historical archive and cohort protection remain unverified."
   },
   "labels_aggregate": {
     "whole": 510,
@@ -1052,7 +1073,7 @@
     "health_repeat_confirmed": true,
     "session_list_confirmed": true,
     "log_integrity_scope_sessions": 1,
-    "retention_readback": "empty",
+    "retention_readback": "hold_true_retention_disabled",
     "settings_readback": "empty",
     "prior_saved_window_labels": 982,
     "current_reported_saved_window_labels": 0,
@@ -1062,21 +1083,22 @@
     "original_recording_heartbeat_present": true,
     "standalone_running": true,
     "management_actions_attempted": false,
-    "latest_checked_utc": "2027-01-01T13:02:03.364Z",
+    "latest_checked_utc": "2027-01-01T14:03:58.438Z",
     "session_explicit_listing_status": "INVALID_ARGUMENT",
-    "observed_original_raw_rows": 776,
-    "observed_original_adaptive_rows": 776,
+    "observed_original_raw_rows": 791,
+    "observed_original_adaptive_rows": 791,
     "original_log_invalid_rows": 0,
     "original_validation_status": "not_initialized",
     "standalone_reported_candidate_files": 11,
     "standalone_reported_strong_windows": 14,
     "standalone_candidate_originals_verified": false,
     "current_visible_session_integrity": {
-      "checked_utc": "2027-01-01T13:02:03.364Z",
-      "closed_clips_with_recorded_hash": 53,
-      "checked": 53,
-      "matched": 53,
-      "scope": "single visible current session, hash-bearing closed originals only; not a full inventory, no eligibility or identity attested; checked during health observation, exact checksum completion time not separately reported"
-    }
+      "checked_utc": "2027-01-01T14:02:48Z",
+      "closed_clips_with_recorded_hash": 57,
+      "checked": 57,
+      "matched": 57,
+      "scope": "single visible current session, hash-bearing closed originals only; not a full inventory, eligibility or identity attestation; exact checksum completion time not separately reported"
+    },
+    "current_hold_readback_restored": true
   }
 }
