@@ -27,7 +27,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1953,
-    "note": "Dec 31 12:30 Central last completed RC72 source-attested at 12:31. Selected/production source match Jan 1 11:08. Latest natural archive attempt failed 11:03:59 Central incomplete original inventory; no new completed replay. Eligible listing still missing upgrade-v082.json; actual root/loss unverified.",
+    "note": "Dec 31 12:30 Central last completed RC72 source-attested at 12:31. Selected/production match Jan 1 12:06. Latest natural archive attempt failed 12:04:31 Central incomplete original inventory, no new completed replay.",
     "cached": 18066,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 72,
@@ -40,7 +40,7 @@
     "replay_algorithm": "519f792771c256b6602ec79c4e334a033d1c75e9df9f38a5fc4ae34e9c1bf10b",
     "replay_events_sha256": "9edf937b619bac9726e5a9b1ee73e2f1c8bf0560e5b83a7bc73f72130cb61300",
     "latest_replay_attempt": {
-      "observed_utc": "2027-01-01T17:03:59.821084+00:00",
+      "observed_utc": "2027-01-01T18:04:31.357229+00:00",
       "state": "failed",
       "operation": "rc36_archive",
       "message": "Incomplete original inventory",
@@ -102,7 +102,7 @@
     "maintenance_exception": "RC67 metadata-only and RC68 Gen2 fixed maintenance-only exceptions; Dec 29 RC69 status-first narrowly scoped maintenance permitted only after applicable acceptance and supported authorization/readback gates; no functional successor or scoring/capture/evidence changes"
   },
   "open_issues": [
-    "CRITICAL Jan 1 11:08 Central: same missing upgrade-v082.json (Errno 2), latest natural replay failed incomplete inventory. One visible original session (prior 29), empty settings, zero saved-window labels (prior 982); current hold true and retention disabled. 898 valid raw/adaptive rows each and 89/89 current-session closed originals match. Root/volume or deletion not verified. No restart/regeneration. Source-only bounded direct active-default-root metadata probe now explicitly distinguishes root marker, nested backups, missing and unsafe/nonregular paths; 8 local cases and independent macOS/source integration CI passed. Actual Mac probe execution, root/labels, hold cohorts and inventory not verified; no preflight/fit/release.",
+    "CRITICAL Jan 1 12:06 Central: same missing upgrade-v082.json (Errno 2), latest natural replay failed incomplete inventory. One visible original session, empty settings, zero original saved-window labels, current hold true/retention disabled; 947 valid raw/adaptive rows each and bounded 100/102 closed original checks all matched. Separate owner-read-only inventory reports surviving BarkPrint-Live WAVs and two feedback stores with 394 and 226 entries; exact-path matcher reported 149 linked entries across checked roots (not unique hashes), many unresolved or budget-limited; not independent Mac attestation. Owner directs prospective retraining without exhaustive historical matching; preserve/quarantine unknown history and prove eligible input/clock/fence/protection, not false recovery. Actual collector/fit/installer still unverified.",
     "CRITICAL: confirmed RC62–RC72 unchanged mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
     "Research67 weak-bag/streamed group moments and prospective metrics tested mechanically only; actual verified feature preparation, environmental classifier, identity/any-bark fit, final freeze and independent evaluation pending",
@@ -133,7 +133,7 @@
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 27495,
+    "scored_blocks": 29253,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
@@ -147,10 +147,10 @@
     "original_suppressed": 0,
     "standalone_script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
     "standalone_capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
-    "health_checked_utc": "2027-01-01T17:08:10.611Z",
+    "health_checked_utc": "2027-01-01T18:06:50.172Z",
     "reported_strong_windows": 14,
-    "reported_capture_seconds": 54989.186,
-    "reported_audit_files": 184,
+    "reported_capture_seconds": 58505.564,
+    "reported_audit_files": 195,
     "reported_candidate_files": 11,
     "original_session_count": 1,
     "protection_readback_verified": true,
@@ -233,7 +233,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "URGENT: use supported owner-local read-only verification of actual dashboard/connector/recorder root and original upgrade-v082.json exposure manifest; source-only metadata probe distinguishes default root from backup and works even when recursive inventory truncates. Actual Mac probe not executed. Verify historical labels/protection/eligible membership, prospective clock/fence, real fit and independent validation. No restart/regeneration, audit retry or production release.",
+    "next": "Proceed with owner-directed prospective Gen2 retraining using eligible verified available and new actual recordings, preserving prior labels and evidence and conservatively quarantining unresolved historical components rather than exhaustive matching. Establish locally authorized fixed collector, actual prospective UTC/ordered fence, independent group protection, verified fit and frozen validation; no activation before amended section 15 and remaining gates. Do not regenerate missing legacy manifest, restart, repeat audit, or publish unfinished RC73.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -1007,11 +1007,43 @@
       "purpose": "Metadata only; direct expected BarkMonitor root manifest check relative to no-follow directory descriptors independent of recursive limit; distinguish nested/backup manifest and symlinks. Does not read audio or label contents, attest actual root or prove inventory completeness.",
       "actual_mac_executed": false,
       "actual_root_verified": false,
+      "production_ready": false,
+      "superseded_in_feature_branch": true
+    },
+    "owner_recovery_observation": {
+      "document": "history/2027-01-01-gen2-source-and-update-findings.md",
+      "owner_reported": true,
+      "independently_attested": false,
+      "reported_live_wav_files": 16849,
+      "reported_live_wav_bytes": 20158437356,
+      "feedback_store_entries": [
+        394,
+        226
+      ],
+      "first_match_reported_entries": 149,
+      "first_match_distinct_audio_verified": false,
+      "training_membership_verified": false,
+      "owner_direction": "prospective retraining from verified available and new recordings; stop exhaustive historical feedback matching; preserve originals and labels",
+      "actual_collector_enabled": false,
+      "production_ready": false
+    },
+    "alternate_matcher_draft": {
+      "branch": "gen2-rc72-feature-integration-20261230",
+      "source_commit": "94dc4bc25e08deaa6419ba612a85b15fc419fb6d",
+      "source": "tools/gen2_feedback_alternate_match.py",
+      "source_sha256": "0d457c9899208353a512d550f07abcf3ffc628c0a11661523ca4bc779c2a4ed9",
+      "test_sha256": "f93265cea2fa728065946b8f7afe461f460854629b08f05b51e359718a838a72",
+      "local_tests": 7,
+      "ci_run": 53178225339,
+      "macos_ci_run": 53178225325,
+      "ci": "success",
+      "purpose": "Optional source-only bounded metadata-indexed matching with fixed observed audio read length even if file grows and aggregate distinct hash counts separate from feedback entries. No new exhaustive historical search planned, no group/membership proof.",
+      "actual_mac_executed": false,
       "production_ready": false
     }
   },
   "development_schedule_hours": 1,
-  "history_integrity_ci_run": 53156225886,
+  "history_integrity_ci_run": 53178049227,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
@@ -1070,7 +1102,7 @@
     "metadata_checked": 0,
     "verified_target_duration": false,
     "protection_partition_certified": false,
-    "note": "Jan 1 11:08 Central: 89/89 current-session hash-bearing closed originals matched. 898 valid raw/adaptive rows each. Eligible listing missing upgrade-v082.json; no eligibility or target verification. Standalone 11 candidate files and 14 generic strong windows; latest replay failed incomplete inventory. Historic inventory/protection unresolved; current hold true, retention disabled."
+    "note": "Jan 1 12:06 Central: bounded 100/102 reported closed hash-bearing originals checked, all matched; 947 valid raw/adaptive rows each. Eligible listing missing upgrade-v082.json; latest replay failed incomplete inventory. No target identity/duration or verified complete inventory. Current hold true/retention disabled."
   },
   "labels_aggregate": {
     "whole": 510,
@@ -1102,21 +1134,21 @@
     "original_recording_heartbeat_present": true,
     "standalone_running": true,
     "management_actions_attempted": false,
-    "latest_checked_utc": "2027-01-01T17:08:10.611Z",
+    "latest_checked_utc": "2027-01-01T18:06:50.172Z",
     "session_explicit_listing_status": "INVALID_ARGUMENT",
-    "observed_original_raw_rows": 898,
-    "observed_original_adaptive_rows": 898,
+    "observed_original_raw_rows": 947,
+    "observed_original_adaptive_rows": 947,
     "original_log_invalid_rows": 0,
     "original_validation_status": "not_initialized",
     "standalone_reported_candidate_files": 11,
     "standalone_reported_strong_windows": 14,
     "standalone_candidate_originals_verified": false,
     "current_visible_session_integrity": {
-      "checked_utc": "2027-01-01T17:08:10.611Z",
-      "closed_clips_with_recorded_hash": 89,
-      "checked": 89,
-      "matched": 89,
-      "scope": "single visible current session, hash-bearing closed originals only; not full inventory, eligibility or identity attestation; exact checksum completion time not separately reported"
+      "checked_utc": "2027-01-01T18:06:50.172Z",
+      "closed_clips_with_recorded_hash": 102,
+      "checked": 100,
+      "matched": 100,
+      "scope": "bounded first 100 of 102 reported hash-bearing closed originals in single visible current session; not full inventory/eligibility or identity, exact check completion time not separately reported"
     },
     "current_hold_readback_restored": true,
     "missing_partition_manifest_observation": {
