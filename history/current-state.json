@@ -27,7 +27,7 @@
     "warnings": 0,
     "replay_partition_verified": false,
     "reported_sealed": 1953,
-    "note": "Dec 31 12:30 Central last completed RC72 source-attested at 12:31, unchanged at 21:02. Source selected and manifest match. Current inventory/readback anomaly persists; dated replay not current inventory evidence.",
+    "note": "Dec 31 12:30 Central last completed RC72 source-attested at 12:31, unchanged at 22:01. Selected and manifest match. Current inventory/readback anomaly persists; dated replay not current inventory evidence.",
     "cached": 18066,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 72,
@@ -95,7 +95,7 @@
     "maintenance_exception": "RC67 metadata-only and RC68 Gen2 fixed maintenance-only exceptions; Dec 29 RC69 status-first narrowly scoped maintenance permitted only after applicable acceptance and supported authorization/readback gates; no functional successor or scoring/capture/evidence changes"
   },
   "open_issues": [
-    "CRITICAL Dec 31 20:01 Central archive access anomaly persists 21:02: one visible original session (prior 29), empty retention/settings, zero saved-window labels (prior 982), target validation not_initialized, filtered/unfiltered/explicit-session eligible listing INVALID_ARGUMENT. Active mic and standalone heartbeat, current raw/adaptive logs growing; no proof of archive deletion or hold disabled. Exact published management guard refuses missing/empty protection file, but actual local reason not proven. No preflight/fit/release until actual archive and protection readback independently verified; no restore/delete/restart or audit retry.",
+    "CRITICAL Dec 31 20:01 Central archive access anomaly persists 22:01: one visible original session (prior 29), empty retention/settings, zero saved-window labels (prior 982), eligible listing INVALID_ARGUMENT; previous explicit-session listing also failed. Active mic and standalone heartbeat; visible original log row count unchanged at 715 each since 21:02. No proof of archive deletion or hold disabled. Exact published management guard refuses missing/empty protection file, but actual local reason not proven. No preflight/fit/release until actual archive and protection readback independently verified; no restore/delete/restart or audit retry.",
     "CRITICAL: confirmed RC62–RC72 unchanged mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
     "Research67 weak-bag/streamed group moments and prospective metrics tested mechanically only; actual verified feature preparation, environmental classifier, identity/any-bark fit, final freeze and independent evaluation pending",
@@ -126,7 +126,7 @@
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 2112,
+    "scored_blocks": 3905,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
@@ -140,10 +140,10 @@
     "original_suppressed": 0,
     "standalone_script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
     "standalone_capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
-    "health_checked_utc": "2027-01-01T03:02:05.200230+00:00",
+    "health_checked_utc": "2027-01-01T04:01:51.831Z",
     "reported_strong_windows": 14,
-    "reported_capture_seconds": 4224.457333333334,
-    "reported_audit_files": 14,
+    "reported_capture_seconds": 7809,
+    "reported_audit_files": 26,
     "reported_candidate_files": 11,
     "original_session_count": 1,
     "protection_readback_verified": false,
@@ -971,7 +971,7 @@
     }
   },
   "development_schedule_hours": 1,
-  "history_integrity_ci_run": 53073157381,
+  "history_integrity_ci_run": 53079734535,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
@@ -1030,7 +1030,7 @@
     "metadata_checked": 0,
     "verified_target_duration": false,
     "protection_partition_certified": false,
-    "note": "Dec 31 21:02 Central: nonreserved list still INVALID_ARGUMENT including explicit current session. Standalone reports 11 candidate audio files and 14 strong windows, zero reported missing; private originals not verifiable via supported listing, no certified target duration or review queue. Current raw/adaptive rows increased; historical access and hold unverified."
+    "note": "Dec 31 22:01 Central: eligible listing still INVALID_ARGUMENT; standalone reports 11 candidate audio files and 14 strong windows, zero reported missing. No original metadata or target duration verified. Original raw/adaptive visible row counts unchanged at 715 each, no invalid rows; mic heartbeat fresh, standalone scored blocks increased. Historical access and hold unverified."
   },
   "labels_aggregate": {
     "whole": 510,
@@ -1062,7 +1062,7 @@
     "original_recording_heartbeat_present": true,
     "standalone_running": true,
     "management_actions_attempted": false,
-    "latest_checked_utc": "2027-01-01T03:02:05.200230+00:00",
+    "latest_checked_utc": "2027-01-01T04:01:51.831Z",
     "session_explicit_listing_status": "INVALID_ARGUMENT",
     "observed_original_raw_rows": 715,
     "observed_original_adaptive_rows": 715,
