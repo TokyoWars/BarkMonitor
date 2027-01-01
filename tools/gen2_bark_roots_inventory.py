@@ -28,12 +28,22 @@ def inventory(home, *, limit=MAX_ENTRIES):
         roots=sorted((entry for entry in entries if entry.name.startswith(PREFIXES)),
                      key=lambda e:(0 if e.name=='BarkPrint-Live' else
                                    1 if e.name.startswith('BarkPrint') else 2,e.name))
+    # The known archive is nested under Documents, not a direct home child.
+    documents=home/'Documents'
+    try:
+        ds=documents.lstat()
+        if stat.S_ISDIR(ds.st_mode) and not stat.S_ISLNK(ds.st_mode):
+            with os.scandir(documents) as entries:
+                roots.extend(sorted((e for e in entries if e.name=='BarkMonitor-Archive'),key=lambda e:e.name))
+    except FileNotFoundError:pass
+    except OSError:errors+=1
     for entry in roots:
+        label='Documents/BarkMonitor-Archive' if Path(entry.path).parent==documents else entry.name
         counts=Counter();config=Counter(); stack=[]
         if entry.is_symlink():
-            results.append({'root':entry.name,'state':'symlink_skipped'});continue
+            results.append({'root':label,'state':'symlink_skipped'});continue
         if not entry.is_dir(follow_symlinks=False):
-            results.append({'root':entry.name,'state':'non_directory_skipped'});continue
+            results.append({'root':label,'state':'non_directory_skipped'});continue
         stack.append(Path(entry.path))
         while stack:
             directory=stack.pop()
@@ -58,7 +68,7 @@ def inventory(home, *, limit=MAX_ENTRIES):
                         except OSError:errors+=1
             except OSError:errors+=1
             if truncated:break
-        results.append({'root':entry.name,'state':'partial' if truncated else 'observed',
+        results.append({'root':label,'state':'partial' if truncated else 'observed',
                         'wav_files':counts['wav_files'],'wav_bytes':counts['wav_bytes'],
                         'empty_wav_files':counts['empty_wav_files'],
                         'symlinks_skipped':counts['symlinks_skipped'],'config_file_counts':dict(config)})
