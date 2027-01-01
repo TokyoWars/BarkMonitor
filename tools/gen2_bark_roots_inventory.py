@@ -14,42 +14,16 @@ import sys
 PREFIXES=('BarkMonitor','BarkPrint')
 SKIP_DIRS={'.git','.venv','venv','__pycache__','node_modules'}
 CONFIG={'settings-v02.json','retention-v05.json','reviews-v02.jsonl',
-        'sample-labels-v082.json','target-dog-validation-v1.json','upgrade-v082.json'}
+        'sample-labels-v082.json','target-dog-validation-v1.json',
+        'historical-active-labels-v1.json','rc33-excerpt-reviews.json',
+        'BarkPrint-validation-results.json','BarkPrint-validation-batch2-results.json'}
 MAX_ENTRIES=200000
-
-def active_root_metadata(home):
-    # Fixed names only, no file content or symlink traversal. Independently
-    # probe the active root even if the recursive backup/live scan truncates.
-    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
-    try:
-        parent=os.open(home,flags)
-    except OSError:
-        return {'state':'unavailable','direct_config':{}}
-    try:
-        try:
-            fd=os.open('BarkMonitor',flags,dir_fd=parent)
-        except FileNotFoundError:
-            return {'state':'missing','direct_config':{}}
-        except OSError:
-            return {'state':'unavailable_or_unsafe','direct_config':{}}
-        try:
-            result={}
-            for name in sorted(CONFIG):
-                try:
-                    st=os.stat(name,dir_fd=fd,follow_symlinks=False)
-                    result[name]='regular_file' if stat.S_ISREG(st.st_mode) else 'unsafe_or_nonregular'
-                except FileNotFoundError:result[name]='missing'
-                except OSError:result[name]='unavailable'
-            return {'state':'observed','direct_config':result}
-        finally:os.close(fd)
-    finally:os.close(parent)
 
 def inventory(home, *, limit=MAX_ENTRIES):
     if type(limit) is not int or limit<=0 or limit>MAX_ENTRIES:raise ValueError('invalid bound')
     home=Path(home)
     rootstat=home.lstat()
     if not stat.S_ISDIR(rootstat.st_mode) or stat.S_ISLNK(rootstat.st_mode):raise ValueError('invalid home')
-    active=active_root_metadata(home)
     results=[]; errors=0; visited=0; truncated=False
     with os.scandir(home) as entries:
         # Inspect the active source before backups can consume the bound.
@@ -101,7 +75,7 @@ def inventory(home, *, limit=MAX_ENTRIES):
                         'empty_wav_files':counts['empty_wav_files'],
                         'symlinks_skipped':counts['symlinks_skipped'],'config_file_counts':dict(config)})
         if truncated:break
-    return {'schema':2,'active_default_root':active,'roots':results,'entries_examined':min(visited,limit),
+    return {'schema':1,'roots':results,'entries_examined':min(visited,limit),
             'truncated':truncated,'access_errors':errors,'concurrent_changes_possible':True,
             'unique_audio_verified':False,'audio_integrity_verified':False,
             'time_coverage_verified':False,'training_eligibility_verified':False,'production_ready':False}
