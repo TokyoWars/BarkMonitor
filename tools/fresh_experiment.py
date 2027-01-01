@@ -65,20 +65,36 @@ def run(home, byte_limit=MAX_TOTAL):
     homefd = os.open(Path(home), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     counts = collections.Counter(); snapshots = {}; rows = []; seen = {}; used = 0
     try:
+        stores = {}
         for name in STORES:
             data = read_fixed(homefd, ['BarkPrint-Development',name], 16*1024*1024)
             snapshots[name] = hashlib.sha256(data).hexdigest()
             doc = json.loads(data); labels = doc.get('labels')
             if not isinstance(labels, dict) or len(labels)>5000: raise ValueError('invalid labels')
-            for row in labels.values():
+            stores[name] = labels
+        # Preserve the old explicitly blind recheck partition, including any
+        # byte-identical entry appearing under a different key or store.
+        reserved = set()
+        for key,row in stores[STORES[1]].items():
+            if isinstance(key,str) and key.startswith('recheck37|') and isinstance(row,dict):
+                sha=row.get('sha256')
+                if isinstance(sha,str) and SHA.fullmatch(sha): reserved.add(sha)
+        for name in STORES:
+            for key,row in stores[name].items():
                 counts['entries'] += 1
                 if not isinstance(row,dict): counts['invalid'] += 1; continue
                 label, ident, sha = row.get('label'), row.get('id'), row.get('sha256')
+                if (name == STORES[1] and isinstance(key,str) and key.startswith('recheck37|')) or (isinstance(sha,str) and sha in reserved):
+                    counts['reserved_recheck_excluded'] += 1; continue
                 a,b = row.get('excerpt_start_frame'), row.get('excerpt_end_frame')
                 if label not in ('T','N','O'):
                     counts['uncertain_or_unsupported'] += 1; continue
-                if not isinstance(sha,str) or not SHA.fullmatch(sha) or not roots_for(ident) or type(a)!=int or type(b)!=int or not 24000<=b-a<=144000 or a<0:
-                    counts['invalid'] += 1; continue
+                if not isinstance(sha,str) or not SHA.fullmatch(sha):
+                    counts['invalid_hash'] += 1; continue
+                if not roots_for(ident):
+                    counts['unsupported_identifier'] += 1; continue
+                if type(a)!=int or type(b)!=int or a<0 or not 24000<=b-a<=240000:
+                    counts['invalid_excerpt_bounds'] += 1; continue
                 key=(sha,a,b)
                 if key in seen:
                     if seen[key] != label: seen[key] = 'conflict'
