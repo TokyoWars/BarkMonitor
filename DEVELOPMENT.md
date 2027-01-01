@@ -2,6 +2,8 @@
 
 **Read this file before any development work or scheduled task.** The canonical code, tests, release records, exact recovery and research are stored here, not in chat messages or user ZIP attachments.
 
+Supplement: [January 1 Gen2 source and updater findings](history/2027-01-01-gen2-source-and-update-findings.md).
+
 <!-- CURRENT-STATE:BEGIN -->
 ## Current status — verified snapshot, 2027-01-01 (Central)
 
