@@ -67,4 +67,18 @@ class FreshExperimentTests(unittest.TestCase):
         self.assertEqual(report['counts'].get('verified_examples',0),0)
         self.assertIsNone(model)
 
+    def test_verified_audio_can_be_reused_at_hash_budget_limit(self):
+        group='20270101T000000Z-12345678';rel=group+'/audio/a.wav'
+        path=self.home/'BarkPrint-Live'/'runs'/rel;path.parent.mkdir(parents=True)
+        with wave.open(str(path),'wb') as w:
+            w.setparams((1,2,48000,0,'NONE','not compressed'))
+            w.writeframes(b''.join(struct.pack('<h',int(9000*math.sin(j/30))) for j in range(48000)))
+        raw=path.read_bytes();sha=hashlib.sha256(raw).hexdigest()
+        labels={str(i):{'id':rel,'sha256':sha,'label':'T','excerpt_start_frame':i*24000,'excerpt_end_frame':(i+1)*24000} for i in (0,1)}
+        (self.dev/f.STORES[0]).write_text(json.dumps({'labels':labels}))
+        (self.dev/f.STORES[1]).write_text(json.dumps({'labels':{}}))
+        report,_=f.run(self.home,byte_limit=len(raw))
+        self.assertEqual(report['counts']['verified_examples'],2)
+        self.assertEqual(report['audio_bytes_read'],len(raw))
+
 if __name__=='__main__':unittest.main()
