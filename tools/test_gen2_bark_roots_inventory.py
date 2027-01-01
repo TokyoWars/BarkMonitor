@@ -27,4 +27,12 @@ class RootInventoryTests(unittest.TestCase):
  def test_rejects_invalid_limits(self):
   for n in (0,True,200001):
    with self.assertRaises(ValueError):inventory(self.home,limit=n)
+ def test_active_live_root_precedes_large_backups(self):
+  live=self.home/'BarkPrint-Live';live.mkdir();(live/'audio.wav').write_bytes(b'x')
+  backup=self.home/'BarkMonitor-Backup';backup.mkdir()
+  for i in range(5):(backup/str(i)).write_bytes(b'x')
+  r=inventory(self.home,limit=2)
+  self.assertEqual(r['roots'][0]['root'],'BarkPrint-Live')
+  self.assertEqual(r['roots'][0]['wav_files'],1)
+  self.assertTrue(r['truncated'])
 if __name__=='__main__':unittest.main()
