@@ -1,0 +1,15 @@
+name: Gen2 Bark inventory macOS source tests
+on:
+  push:
+    branches: [gen2-rc72-feature-integration-20261230]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - run: python -m unittest discover -s tools -p test_gen2_bark_roots_inventory.py -v
