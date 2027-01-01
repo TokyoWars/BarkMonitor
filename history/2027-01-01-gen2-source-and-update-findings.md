@@ -1,0 +1,27 @@
+# BarkMonitor Gen2 source and updater findings — January 1, 2027
+
+This supplement records aggregate observations and source-only development from the Dec 30–Jan 1 investigation. The repository is **public**; no recordings, label contents, credentials or signing keys belong here. The owner chose to keep the repository public. The canonical release gate and current-state.json remain authoritative for deployment; nothing in this note authorizes release or deletion.
+
+## Owner direction and observed data
+
+- Owner approved a fresh Gen2 direction while preserving existing recordings, backups and recoverable past validation work. Missing historical evidence should not be silently claimed recovered.
+- Owner-run, read-only Mac inventory observed 16,849 WAV files and 20,158,437,356 bytes under BarkPrint-Live, zero directory-access errors and no traversal truncation. This was metadata observation, not verification of payload, uniqueness, temporal coverage, training eligibility or a stable point-in-time snapshot. Capture continued while inspected.
+- The inventory observed 99 WAVs under the current original-recorder root. It found 318 WAV files in one December 9 backup and 355 in another; these counts may overlap and must not be added as unique audio. The Documents archive contained 16 WAV files and software ZIPs. No destructive recovery was performed.
+- The current original-recorder root was reported created December 31 at 15:26 local time. One session is visible versus the prior historical report of 29. Current settings and label files previously in that root were missing; no cause or proof of deletion was established. The initial inventory did not search every BarkPrint development-label filename and does not prove those stores absent.
+- After a missing retention configuration blocked staging, the owner restored the validated December 9 retention file with global hold on, cleanup disabled and no cleanup categories. A subsequent diagnostic readback reported hold true and cleanup disabled. These settings do not establish the historical inventory or labels.
+- Historical integrity audit was completed once; do not rerun it based on these findings. The latest original-dependent replay reported incomplete original inventory. Existing historical clock, protection, exposure and membership gaps remain unresolved.
+
+## Source-only Gen2 work
+
+- The local collector now exposes an aggregate read-only input preview joining Bark-prefixed root metadata, observed label-file presence, and a bounded BarkPrint WAV-header sample. It does not read label content, authenticate full audio payloads, certify clock/fence/exposure or activate training.
+- The inventory and header observers are development-only and report unstable or partial observations honestly. Collector execution and fit remain disabled. Local tests: 12 focused source tests passed; macOS CI for the exact preview commit must be checked independently.
+- The user's fresh-start direction supports a new prospective boundary, not treating old unverified material as validated or requiring deletion. Actual capture continuity, verified source paths, dataset and label reconciliation, training, and independent validation remain future work.
+- Feature source: [integration branch](https://github.com/TokyoWars/BarkMonitor/tree/gen2-rc72-feature-integration-20261230), [preview integration commit](https://github.com/TokyoWars/BarkMonitor/commit/57d8f6bc3b3116850d705a3b7582da023094c83f).
+
+## Updater and signing
+
+- The owner demonstrated local updater HTTP 200 and non-interactive read access to dashboard-releases. This does not establish administrative permission, signer identity or a running-source proof.
+- Uploaded installed updater and release-manager files matched their separately reported Mac fingerprints. The updater differed from the prior test copy only in its referrer policy. Its existing health check uses service and version-page evidence and does not independently attest loaded bytes.
+- Source-only RC73 candidate, signed-receipt staging prototype, pinned workflow policy, fixed receipt transport and isolated tests exist in the feature branch. A temporary-key test used the actual candidate and exact release-manager source in an isolated filesystem with simulated Mac controls. No signing key was enrolled and no real install or rollback was performed.
+- Owner chose GitHub Actions secret for future signing. The dashboard-attestations branch and a barkmonitor-signing environment restricted to main were created. At review, GitHub showed no repository rulesets or classic branch-protection rules; the signing environment had no secret. Its branch restriction alone does not protect main, authenticate a publisher, or establish a live signer.
+- The secret, independently pinned publisher, protected trusted workflow, receipt publication, Mac updater integration and exact running-process verification remain unimplemented or unverified. Do not activate the prototype or store a signing key until those gates are complete.
