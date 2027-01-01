@@ -52,3 +52,13 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_recorder_prefix_catalog.py -v
           python -m unittest discover -s tools -p test_gen2_pcm_archive.py -v
           python -m unittest discover -s tools -p test_gen2_mac_checkpoint_preflight.py -v
+          python -m unittest discover -s tools -p test_gen2_dashboard_draft.py -v
+          python -m unittest discover -s tools -p test_gen2_rc72_updater_contract.py -v
+          python -m unittest discover -s tools -p test_gen2_release_integrity.py -v
+          python -m unittest discover -s tools -p test_gen2_authenticated_stage.py -v
+          python -m unittest discover -s tools -p test_gen2_rc73_candidate.py -v
+          python -m unittest discover -s tools -p test_gen2_rc73_integrity.py -v
+          python -m unittest discover -s tools -p test_gen2_rc73_signed_stage.py -v
+          python -m unittest discover -s tools -p test_pinned_package.py -v
+          python -m unittest discover -s tools -p test_local_trust.py -v
+          python -m unittest discover -s tools -p test_stage_bridge.py -v
