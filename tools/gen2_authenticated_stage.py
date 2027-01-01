@@ -10,7 +10,7 @@ from pathlib import Path
 from local_trust import verify, read_grant
 from pinned_package import bind
 from stage_bridge import stage_pinned
-from gen2_release_integrity import verify_candidate
+from gen2_rc73_integrity import verify_candidate
 
 
 def dashboard_version(code):
@@ -35,7 +35,7 @@ def authenticated_stage(*, release, lock, grant_root, receipt_raw, signature,
         current = release.verified(db, expected_active)
     base = release.regular(release.payload_path(expected_active))
     pinned = bind(receipt, commit, package_raw, base, current['manifest'], reconstruct=reconstruct)
-    verify_candidate(pinned.dashboard_bytes, trusted_candidate_sha256=receipt.source_sha,
+    verify_candidate(pinned.dashboard_bytes, authenticated_source_sha256=receipt.source_sha,
                      rc72_source=rc72_source, source_dir=Path(source_dir))
     if dashboard_version(pinned.dashboard_bytes) != '2.2.0-rc%d' % receipt.rc:
         raise ValueError('candidate source version does not match signed release')
