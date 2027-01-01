@@ -61,6 +61,8 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_rc73_signed_stage.py -v
           python -m unittest discover -s tools -p test_gen2_ci_run_identity.py -v
           python -m unittest discover -s tools -p test_gen2_bark_roots_inventory.py -v
+          python -m unittest discover -s tools -p test_gen2_barkprint_wave_headers.py -v
+          python -m unittest discover -s tools -p test_gen2_collector_input_preview.py -v
           python -m unittest discover -s tools -p test_gen2_ci_receipt.py -v
           python -m unittest discover -s tools -p test_gen2_ci_api.py -v
           python -m unittest discover -s tools -p test_gen2_ci_signer.py -v
