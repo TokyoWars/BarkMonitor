@@ -16,19 +16,19 @@
     "sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
     "last_verified_version": 72,
     "startup_probe_verified": true,
-    "startup_probe_checked_utc": "2026-12-31T12:12:22.035863+00:00",
+    "startup_probe_checked_utc": "2026-12-31T18:31:08.514195+00:00",
     "replay_dashboard_version": 72,
     "replay_dashboard_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
-    "fresh_replay_verified": true,
-    "replay_finished_utc": "2026-12-31T12:11:39.966823+00:00",
-    "inventory": 18066,
-    "scored": 18066,
+    "fresh_replay_verified": false,
+    "replay_finished_utc": "2026-12-31T18:30:23.199180+00:00",
+    "inventory": 18156,
+    "scored": 18156,
     "failed": 0,
     "warnings": 0,
     "replay_partition_verified": false,
-    "reported_sealed": 1929,
-    "note": "Dec 31 06:11 Central completed RC72 replay re-read at 07:05, exact same-job 06:12 source probe matches selected and published RC72. Reported partition and ordinance integrity remain uncertified; no duplicate replay.",
-    "cached": 17990,
+    "reported_sealed": 1953,
+    "note": "Dec 31 12:30 Central last completed RC72 replay source-attested 12:31. At 20:01 Central fresh diagnostics exposed only one original session, empty protection/settings, and unavailable review listing. Historical completed replay is not current inventory or evidence coverage; actual current source attestation remains dated.",
+    "cached": 18066,
     "owner_reported_rc69_local_ui": true,
     "local_selected_version": 72,
     "local_selected_sha256": "ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c",
@@ -36,20 +36,20 @@
     "owner_reported_rc70_local_ui": true,
     "owner_reported_rc71_local_ui": true,
     "owner_reported_rc72_local_ui": true,
-    "replay_digest": "8a7729881c9cd6ec84a4ea87a40c7e9b0cb6a3d51e4bf3c080a0e5c6c541fed4",
+    "replay_digest": "f4ee4ee0767c716e7cdbee48bb6891d0eae5552c64703c522fa1dba160176ef3",
     "replay_algorithm": "519f792771c256b6602ec79c4e334a033d1c75e9df9f38a5fc4ae34e9c1bf10b",
-    "replay_events_sha256": "9d13e9f58a5ce78f02757c6a27d39ee9c405e22d57db163967dbbe2eb2ec46df"
+    "replay_events_sha256": "9edf937b619bac9726e5a9b1ee73e2f1c8bf0560e5b83a7bc73f72130cb61300"
   },
   "learning": {
-    "eligible": 10770,
-    "represented": 10770,
-    "independent_proximity": 7072,
+    "eligible": 10831,
+    "represented": 10831,
+    "independent_proximity": 7101,
     "historical": 224,
-    "kind": "reported experimental acoustic moments; not a certified conservative hold partition, not activated",
-    "feature_windows": 760714,
-    "artifact_sha256": "0122a03fe590f6f9b1c7d361165ac3140c3e87738ba7e1040dad51d10e5d27f6",
-    "feature_model_sha256": "e3be397661e16a61405e224f3e91f41a83690d5fae723af8982d76ddbad86c0c",
-    "members_sha256": "de7af243168d4b3f4c58b479bf8af882fc3c803e857cd003de3659fa043a4412"
+    "kind": "last source-attested replay provisional moments; current label/inventory access anomaly; not certified or activated",
+    "feature_windows": 764140,
+    "artifact_sha256": "a4f303fab2ce093a1e8961be38d654bf5a012591bf478cbd1aafb45a12ad121b",
+    "feature_model_sha256": "e17ce67045aedcdeae57a0d462212a2bc8ac31c40e1fa46d52ae3e1e915e524c",
+    "members_sha256": "3d05ef02b91833c8e37fcb94aa1084c653520b340a8f6e436592735cb6510ed9"
   },
   "scorer": {
     "recipe": "RC47 / decide07",
@@ -95,6 +95,7 @@
     "maintenance_exception": "RC67 metadata-only and RC68 Gen2 fixed maintenance-only exceptions; Dec 29 RC69 status-first narrowly scoped maintenance permitted only after applicable acceptance and supported authorization/readback gates; no functional successor or scoring/capture/evidence changes"
   },
   "open_issues": [
+    "CRITICAL Dec 31 20:01 Central: supported independent diagnostics twice returned original session count 1 (prior observed 29), retention/settings objects empty, saved-window labels 0 (prior 982), both filtered/unfiltered eligible list INVALID_ARGUMENT. Fresh original mic and standalone heartbeat still active; no proof of archive deletion or hold disabled, but actual protection and previous archive/label visibility cannot be attested. Stop all fit/preflight/release operations until confirmed, no restore/delete/restart or audit retry.",
     "CRITICAL: confirmed RC62–RC72 unchanged mutable protection-span closure; RC67 metadata audit found 2317 extra component bridge holds; visible ordinance totals and prior fit54 membership untrusted until corrected private replay/audit (capture intact)",
     "Historical scope reconciliation: 32 previously checksum-verified import decisions (20+12), three verified sample-labelled long originals/60 windows and historically one whole-only long original explain counts; current batch access/overlap and exact fourth unmatched record checksum still unverified; keep explicit exclusions",
     "Research67 weak-bag/streamed group moments and prospective metrics tested mechanically only; actual verified feature preparation, environmental classifier, identity/any-bark fit, final freeze and independent evaluation pending",
@@ -119,30 +120,34 @@
     "RC72 exact recorder writer contracts now bound into source-only private checkpoint link catalog and RC72 metadata join; 175 local/independent CI cases pass. Standalone saving is candidate-triggered plus 10s audit every 300s, not continuous waveform archive. Fresh reported 33,144.46s capture and 110 audit files, zero candidate files; nominal audit 1,100s, actual file coverage not verified. Preserve original recorder; actual Mac source/clock/inventory/fit/installer gates pending.",
     "Source-only continuous decoded-PCM shadow spool and independent closed-session byte/packet-chain verifier added to address missing standalone original waveform coverage. 187 local and independent CI cases; measured disposable local write/verify trial 600 nominal seconds, 57.6MB PCM, 7.600s drain and 0.154s verify, reserve mocked, no actual microphone/Mac or package. Current original recorder remains active; actual full-day hardware coverage and independent clock/fit/installation gates pending.",
     "Dec 31 07:06 Central fresh current standalone heartbeat reports new clock discontinuity=1 and 49,024 discarded pending frames (~1.02s at 48kHz); no sample/invalid timestamp breaks or missing audit files reported. Prior current-run counter zero. Exact source resets on receipt-clock deviation; cause and original recorder coverage unverified. No evidence deletion, capture interruption, or audit rerun.",
-    "Owner terminal evidence reports three-prefix checkpoint captured and reverified on Mac (three matches, one grew); not independently attested nor equivalent to four-log schema-2 source; expected digest externally unanchored. Source-only process-bound four-log verification and catalog composition passed 191 local retained cases and independent integrated CI (196 tests including separate fixed preflight); no actual install, fit or readiness."
+    "Owner terminal evidence reports three-prefix checkpoint captured and reverified on Mac (three matches, one grew); not independently attested nor equivalent to four-log schema-2 source; expected digest externally unanchored. Source-only process-bound four-log verification and catalog composition passed 191 local retained cases and independent integrated CI (196 tests including separate fixed preflight); no actual install, fit or readiness.",
+    "Source-only full-run bounded prefix stream (218 local tests, independent CI 52979024812 success) handles exact standalone writer 32/4 MiB cap; full-day generated metadata trial >8 MiB. Offline candidate only, no actual Mac run/installer. New naturally rolled recorder reports no current clock break, but previous discontinuity preserved and actual archive/protection readback anomaly blocks admission."
   ],
   "recorder": {
     "running": true,
     "standalone_model_sha256": "d90fb80faa02dd2321e9ca8d844de4d159679bcc23cda8094608b09abf4391b8",
-    "scored_blocks": 20229,
+    "scored_blocks": 294,
     "dropped_blocks": 0,
     "errors": 0,
     "missing_candidate_or_audit": 0,
     "sample_discontinuities": 0,
-    "clock_discontinuities": 1,
-    "discarded_frames": 49024,
-    "hold": true,
+    "clock_discontinuities": 0,
+    "discarded_frames": 0,
+    "hold": null,
     "apple_parallel_capture_present": true,
     "audit_errors": 0,
-    "retention_enabled": false,
+    "retention_enabled": null,
     "original_suppressed": 0,
     "standalone_script_sha256": "5dfb84023caa67dc3aac25494607b26b93017debd07fefdcee6e240c2515e9f2",
     "standalone_capture_sha256": "fe4394fd4c499716e80ff07743a4cb96a088d22fe869fb4810dd9988e18dc988",
-    "health_checked_utc": "2026-12-31T13:06:02.562365+00:00",
+    "health_checked_utc": "2027-01-01T02:01:28.935201+00:00",
     "reported_strong_windows": 0,
-    "reported_capture_seconds": 40462.920666666665,
-    "reported_audit_files": 134,
-    "reported_candidate_files": 0
+    "reported_capture_seconds": 588.2713333333334,
+    "reported_audit_files": 2,
+    "reported_candidate_files": 0,
+    "original_session_count": 1,
+    "protection_readback_verified": false,
+    "original_archive_access_verified": false
   },
   "maintenance": {
     "version": 67,
@@ -221,7 +226,7 @@
     "production_activated": false,
     "evidence_deleted": false,
     "real_membership_verified": false,
-    "next": "Connect fixed private checkpoint preflight to trusted local complete inventory/clock and exposure collector. Current standalone run reports a new clock break; preserve old/current evidence and quarantine unbounded intervals, no repeated audit. Verify external anchor, continuous actual PCM and eligible labels/features, real fit/frozen prospective validation, then exact installer/rollback.",
+    "next": "URGENT: independently confirm original archive root/protection/label access; no preflight or training while protection cannot be read. Preserve current recorder and standalone; no reset/replay/restore/deletion. If local owner check required, inspect actual default ~/BarkMonitor path and archive mount without changing files. Then reconcile actual access and eligible private inventory, separately verify clock and boundary before fit.",
     "default_view": "generation_2",
     "default_view_approved": true,
     "other_views": [
@@ -939,10 +944,34 @@
       "externally_anchored": false,
       "actual_installer_ready": false,
       "ci_total_tests": 196
+    },
+    "fixed_dashboard_preflight_draft": {
+      "source_commit": "c7ceeb70ed7874a8e278c9200160895d095c9195",
+      "branch": "gen2-rc72-feature-integration-20261230",
+      "source": "tools/gen2_build_dashboard_preflight_draft.py",
+      "ci_run": 52973775410,
+      "ci": "success",
+      "actual_installer_ready": false,
+      "actual_mac_executed": false,
+      "production_published": false
+    },
+    "full_run_prefix_stream": {
+      "source_commit": "d85afa8c86aa5fbfaa62f3c1b3b554d9aed95e02",
+      "branch": "gen2-rc72-feature-integration-20261230",
+      "source": "tools/gen2_recorder_prefix_catalog.py",
+      "document": "history/GEN2-FULL-RUN-PREFIX-STREAM-2026-12-31.md",
+      "catalog_sha256": "c60c40273ab42a2f0244395654c76cb2973ad478644353619bcf6c4ea81037e0",
+      "offline_candidate_sha256": "d30f34b8b94c498544a76fba4d818bda192cb5ec7497f6e8645ba5677ddba3ac",
+      "local_tests": 218,
+      "ci_run": 52979024812,
+      "ci": "success",
+      "actual_mac_executed": false,
+      "actual_installer_ready": false,
+      "production_ready": false
     }
   },
   "development_schedule_hours": 1,
-  "history_integrity_ci_run": 52961906470,
+  "history_integrity_ci_run": 52971002408,
   "history_integrity_ci": "success",
   "automatic_deployment": {
     "status": "208 distinct source-only CI cases passed across Linux and actual macOS (207 Python Linux pass, one platform-only negative signature check pass on macOS); native signed-peer transport draft, no real signed helper, loaded updater proof, isolated native presentation, trust enrollment or live opt-in.",
@@ -996,12 +1025,12 @@
   },
   "recent_evidence_observation": {
     "local_date": "2026-12-31",
-    "nonreserved_list_reported_total": 1004,
-    "newer_returned_than_prior_verified_subset": 0,
+    "nonreserved_list_reported_total": null,
+    "newer_returned_than_prior_verified_subset": null,
     "metadata_checked": 0,
     "verified_target_duration": false,
     "protection_partition_certified": false,
-    "note": "Dec 31 07:05 Central: latest returned unreviewed timestamp remains Dec 30 20:40 Central, 1004 reported nonreserved. No newer returned review queue despite new completed replay. No absence of barking, verified target duration or complete inventory claim."
+    "note": "Fresh 20:01 Central eligible recording listing refused INVALID_ARGUMENT both filtered and unfiltered; no current candidate queue can be verified. Prior historical subset not substituted."
   },
   "labels_aggregate": {
     "whole": 510,
@@ -1015,5 +1044,23 @@
       "bark": 666,
       "unsure": 23
     }
+  },
+  "current_access_anomaly": {
+    "observed_utc": "2027-01-01T02:01:03.207650+00:00",
+    "prior_reported_sessions": 29,
+    "visible_sessions": 1,
+    "health_repeat_confirmed": true,
+    "session_list_confirmed": true,
+    "log_integrity_scope_sessions": 1,
+    "retention_readback": "empty",
+    "settings_readback": "empty",
+    "prior_saved_window_labels": 982,
+    "current_reported_saved_window_labels": 0,
+    "recording_listing_status": "INVALID_ARGUMENT",
+    "archive_deleted_verified": false,
+    "hold_disabled_verified": false,
+    "original_recording_heartbeat_present": true,
+    "standalone_running": true,
+    "management_actions_attempted": false
   }
 }
