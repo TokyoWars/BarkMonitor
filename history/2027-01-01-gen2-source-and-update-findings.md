@@ -15,6 +15,8 @@ This supplement records aggregate observations and source-only development from 
 
 A subsequent read-only Mac check found `historical-active-labels-v1.json` with 394 saved entries and `rc33-excerpt-reviews.json` with 226 saved entries under BarkPrint-Development. The check counted dictionary entries only; it did not validate individual labels, audio links, deduplicate overlaps, establish training membership, or prove that every historical decision survived. Preserve both files. The earlier missing original-recorder label stores and 16,849 observed BarkPrint-Live WAV files remain separate observations.
 
+A source-only, bounded read-only matcher was added to compare the two surviving feedback stores with actual audio file hashes and the saved dev1 model manifest. Local synthetic tests passed; the matcher has not yet been run on the Mac. A matching audio hash in the manifest is an association only, not proof that a particular later label was used in training or changed the model. [Matcher source](https://github.com/TokyoWars/BarkMonitor/blob/gen2-rc72-feature-integration-20261230/tools/gen2_feedback_audio_match.py).
+
 ## Source-only Gen2 work
 
 - The local collector now exposes an aggregate read-only input preview joining Bark-prefixed root metadata, observed label-file presence, and a bounded BarkPrint WAV-header sample. It does not read label content, authenticate full audio payloads, certify clock/fence/exposure or activate training.
