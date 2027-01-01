@@ -23,7 +23,7 @@ RUN = re.compile(r'\d{8}T\d{6}Z-[0-9a-f]{8}\Z')
 SESSION = re.compile(r'[0-9a-fA-F-]{36}\Z')
 SHA = re.compile(r'[0-9a-f]{64}\Z')
 MAX_FILE = 64 * 1024 * 1024
-MAX_TOTAL = 1024 * 1024 * 1024
+MAX_TOTAL = 4 * 1024 * 1024 * 1024
 
 def open_fixed(homefd, parts):
     if not parts or any(not isinstance(p, str) or not p or p in ('.', '..') or '/' in p or '\\' in p for p in parts):
@@ -109,7 +109,6 @@ def run(home, byte_limit=MAX_TOTAL):
         examples=[]; verified={}
         for ident,sha,a,b,label in rows:
             if len(groups[sha])!=1: counts['cross_group_alias']+=1; continue
-            if used>=byte_limit: counts['budget_exhausted']+=1; continue
             found=False
             for parts in roots_for(ident):
                 try:
