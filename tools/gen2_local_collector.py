@@ -13,3 +13,9 @@ def collect_batch(**kwargs):
 
 def collect_anchored_batch(**kwargs):
     raise RuntimeError("collector disabled: trusted input verification unavailable")
+
+
+def observe_inputs(home, *, max_header_files=1000):
+    """Collect aggregate input observations; never enable collection or fit."""
+    from gen2_collector_input_preview import preview
+    return preview(home, max_header_files=max_header_files)
