@@ -17,6 +17,10 @@ A subsequent read-only Mac check found `historical-active-labels-v1.json` with 3
 
 A source-only, bounded read-only matcher was added to compare the two surviving feedback stores with actual audio file hashes and the saved dev1 model manifest. Local synthetic tests passed; the matcher has not yet been run on the Mac. A matching audio hash in the manifest is an association only, not proof that a particular later label was used in training or changed the model. [Matcher source](https://github.com/TokyoWars/BarkMonitor/blob/gen2-rc72-feature-integration-20261230/tools/gen2_feedback_audio_match.py).
 
+### First owner-run feedback/audio matching result
+
+Owner ran the fingerprint-checked read-only matcher twice; aggregate results were identical. Both feedback stores remained stable during each observation. The historical-active store contained 394 entries: 144 matched actual audio bytes in the checked December 9 backups and 5 matched BarkPrint-Live; 134 were not found at the exact checked paths and 111 were unprocessed due to the 1 GiB read budget. The excerpt store contained 226 entries: 95 were not found at exact checked paths and 131 were unprocessed due to the shared budget. Exact-path misses do not prove an audio hash is absent elsewhere. The saved dev1 model and its dataset-manifest fingerprint matched the separately reported values. None of the 620 feedback audio hashes appeared in that specific dev1 manifest; that is not proof of whether a label was used by another model or changed any model. Counts across stores may overlap. No recording or label was modified. More complete matching and an independently supported training-membership assessment remain pending.
+
 ## Source-only Gen2 work
 
 - The local collector now exposes an aggregate read-only input preview joining Bark-prefixed root metadata, observed label-file presence, and a bounded BarkPrint WAV-header sample. It does not read label content, authenticate full audio payloads, certify clock/fence/exposure or activate training.
