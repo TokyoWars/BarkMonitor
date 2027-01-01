@@ -59,6 +59,7 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_rc73_candidate.py -v
           python -m unittest discover -s tools -p test_gen2_rc73_integrity.py -v
           python -m unittest discover -s tools -p test_gen2_rc73_signed_stage.py -v
+          python -m unittest discover -s tools -p test_gen2_ci_run_identity.py -v
           python -m unittest discover -s tools -p test_pinned_package.py -v
           python -m unittest discover -s tools -p test_local_trust.py -v
           python -m unittest discover -s tools -p test_stage_bridge.py -v
