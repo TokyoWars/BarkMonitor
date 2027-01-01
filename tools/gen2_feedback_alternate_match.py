@@ -125,16 +125,19 @@ def find(home, *, hash_limit=MAX_HASH_BYTES, seconds=MAX_SECONDS):
         # Read budget begins after bounded metadata indexing, for predictable
         # I/O use. Check shorter reviews first because previous pass exhausted
         # its budget before reading any excerpt-review audio.
-        start_hash=time.monotonic();cache={};out={}
+        start_hash=time.monotonic();cache={};out={};verified_by_store={}
         for name in reversed(STORES):
-            counts=collections.Counter()
+            counts=collections.Counter();verified=set();verified_by_store[name]=verified
             for row in docs[name].values():
                 counts['entries']+=1
                 if not isinstance(row,dict) or not isinstance(row.get('sha256'),str) or not SHA.fullmatch(row['sha256']):
                     counts['invalid_record']+=1;continue
                 sha=row['sha256'];refs=index.get(sha,[])
                 if not refs:counts['no_indexed_live_reference']+=1;continue
-                if sha in cache:counts[cache[sha]]+=1;continue
+                if sha in cache:
+                    counts[cache[sha]]+=1
+                    if cache[sha]=='verified_live_by_audio_hash':verified.add(sha)
+                    continue
                 result='referenced_but_unverified'
                 for ident in refs:
                     if time.monotonic()-start_hash>=seconds:result='hash_budget_exhausted';break
@@ -144,13 +147,17 @@ def find(home, *, hash_limit=MAX_HASH_BYTES, seconds=MAX_SECONDS):
                             s=os.fstat(fd)
                             if not stat.S_ISREG(s.st_mode) or not 0<s.st_size<=64*1024*1024:continue
                             if used+s.st_size>hash_limit:result='hash_budget_exhausted';break
-                            h=hashlib.sha256()
-                            while True:
+                            h=hashlib.sha256();remaining=s.st_size
+                            while remaining:
                                 if time.monotonic()-start_hash>=seconds:result='hash_budget_exhausted';break
-                                data=os.read(fd,1024*1024)
+                                # Never read past the observed length: a file can
+                                # grow concurrently and must not consume the
+                                # rest of the bounded private read budget.
+                                data=os.read(fd,min(1024*1024,remaining))
                                 if not data:break
-                                used+=len(data);h.update(data)
+                                used+=len(data);remaining-=len(data);h.update(data)
                             if result=='hash_budget_exhausted':break
+                            if remaining:continue
                             t=os.fstat(fd)
                             if (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)!=(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns):continue
                             if h.hexdigest()==sha:result='verified_live_by_audio_hash';break
@@ -158,13 +165,18 @@ def find(home, *, hash_limit=MAX_HASH_BYTES, seconds=MAX_SECONDS):
                     except (OSError,ValueError):continue
                 if result!='hash_budget_exhausted':cache[sha]=result
                 counts[result]+=1
+                if result=='verified_live_by_audio_hash':verified.add(sha)
             out[name]=dict(counts)
         stable=True
         for name,old in digests.items():
             try:
                 if hashlib.sha256(read_fixed(homefd,['BarkPrint-Development',name],MAX_META)).digest()!=old:stable=False
             except (OSError,ValueError):stable=False
-        return {'schema':1,'stores':out,'label_stores_stable':stable,'log_scan':dict(stats),
+        return {'schema':2,'stores':out,'label_stores_stable':stable,'log_scan':dict(stats),
+            'distinct_feedback_hashes_observed':len(wanted),
+            'distinct_verified_live_hashes_by_store':{name:len(v) for name,v in verified_by_store.items()},
+            'distinct_verified_live_hashes_total':len(set().union(*verified_by_store.values())),
+            'episode_groups_verified':False,
             'audio_bytes_read':used,'log_index_is_not_complete_inventory':True,
             'training_membership_verified':False,'production_ready':False}
     finally:os.close(homefd)
