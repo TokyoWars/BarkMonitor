@@ -1,5 +1,5 @@
 import json,unittest
-from gen2_ci_api import fetch_run,API,MAX_BYTES
+from gen2_ci_api import fetch_run,fetch_jobs,fetch_workflow,API,WORKFLOW_API,MAX_BYTES
 class Response:
     def __init__(self,raw,status=200):self.raw=raw;self.status=status
     def __enter__(self):return self
@@ -18,4 +18,14 @@ class Tests(unittest.TestCase):
     def test_bad_run_or_token(self):
         for run,token in ((True,'abc'),(-1,'abc'),(1,'a\nb'),(1,'')):
             with self.assertRaises(ValueError):fetch_run(run,token,opener=Opener(b'{}'))
+    def test_fixed_jobs_and_commit_pinned_workflow(self):
+        op=Opener(b'{"total_count":1,"jobs":[{"name":"release-tests"}]}')
+        self.assertEqual(len(fetch_jobs(123,'abc',opener=op)),1)
+        self.assertEqual(op.request.full_url,API+'123/jobs?per_page=100')
+        op=Opener(b'workflow')
+        self.assertEqual(fetch_workflow('a'*40,'abc',opener=op),b'workflow')
+        self.assertEqual(op.request.full_url,WORKFLOW_API+'a'*40)
+    def test_incomplete_jobs_and_moving_branch_fail(self):
+        with self.assertRaises(ValueError):fetch_jobs(123,'abc',opener=Opener(b'{"total_count":2,"jobs":[{}]}'))
+        with self.assertRaises(ValueError):fetch_workflow('main','abc',opener=Opener(b'x'))
 if __name__=='__main__':unittest.main()
