@@ -11,15 +11,19 @@ import subprocess
 import tempfile
 from gen2_ci_api import fetch_run
 from gen2_ci_receipt import prepare
+from gen2_signer_policy import check as check_policy
 
 NAMESPACE='barkmonitor-dashboard-release-v1'
 
-def sign(*,run_id,github_token,key_file,receipt_args):
+def sign(*,run_id,github_token,key_file,receipt_args,policy):
     path=Path(key_file)
     s=path.lstat()
     if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or s.st_mode&0o077 or s.st_nlink!=1:
         raise ValueError('unsafe private signing key')
     run=fetch_run(run_id,github_token)
+    if not isinstance(policy,dict) or set(policy)!={'jobs','workflow_bytes','workflow_sha256','required_jobs'}:
+        raise ValueError('independently pinned workflow policy unavailable')
+    check_policy(run=run,commit=receipt_args['commit'],workflow_id=receipt_args['workflow_id'],**policy)
     receipt=prepare(run=run,**receipt_args)
     with tempfile.TemporaryDirectory() as tmp:
         path_receipt=Path(tmp)/'receipt'
