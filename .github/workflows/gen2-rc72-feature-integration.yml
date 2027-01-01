@@ -63,6 +63,7 @@ jobs:
           python -m unittest discover -s tools -p test_gen2_ci_receipt.py -v
           python -m unittest discover -s tools -p test_gen2_ci_api.py -v
           python -m unittest discover -s tools -p test_gen2_ci_signer.py -v
+          python -m unittest discover -s tools -p test_gen2_signer_policy.py -v
           python -m unittest discover -s tools -p test_gen2_receipt_transport.py -v
           python -m unittest discover -s tools -p test_pinned_package.py -v
           python -m unittest discover -s tools -p test_local_trust.py -v
