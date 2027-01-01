@@ -9,10 +9,12 @@ class RootInventoryTests(unittest.TestCase):
   a=self.home/'BarkPrint-Live';a.mkdir();(a/'sound.wav').write_bytes(b'not audio')
   (a/'sample-labels-v082.json').write_bytes(b'not json')
   b=self.home/'BarkMonitor-Backup';b.mkdir();(b/'same.wav').write_bytes(b'not audio')
+  archive=self.home/'Documents'/'BarkMonitor-Archive';archive.mkdir(parents=True);(archive/'old.wav').write_bytes(b'x')
   (self.home/'Unrelated').mkdir();(self.home/'Unrelated'/'x.wav').write_bytes(b'x')
   r=inventory(self.home);roots={x['root']:x for x in r['roots']}
   self.assertEqual(roots['BarkPrint-Live']['wav_files'],1)
   self.assertEqual(roots['BarkMonitor-Backup']['wav_files'],1)
+  self.assertEqual(roots['Documents/BarkMonitor-Archive']['wav_files'],1)
   self.assertEqual(roots['BarkPrint-Live']['config_file_counts']['sample-labels-v082.json'],1)
   self.assertNotIn('Unrelated',roots);self.assertFalse(r['audio_integrity_verified'])
  def test_skips_symlinks_and_bounds_traversal(self):
