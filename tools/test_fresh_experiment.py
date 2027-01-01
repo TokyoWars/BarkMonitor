@@ -58,4 +58,13 @@ class FreshExperimentTests(unittest.TestCase):
         self.assertNotEqual(p,q);self.assertEqual(p.stat().st_mode & 0o777,0o700)
         self.assertEqual((p/'model.json').stat().st_mode & 0o777,0o600)
 
+    def test_recheck_and_same_audio_in_other_store_are_excluded(self):
+        common={'id':'20270101T000000Z-12345678/audio/a.wav','sha256':'a'*64,'label':'T','excerpt_start_frame':0,'excerpt_end_frame':24000}
+        (self.dev/f.STORES[0]).write_text(json.dumps({'labels':{'active':common}}))
+        (self.dev/f.STORES[1]).write_text(json.dumps({'labels':{'recheck37|reserved':common}}))
+        report,model=f.run(self.home)
+        self.assertEqual(report['counts']['reserved_recheck_excluded'],2)
+        self.assertEqual(report['counts'].get('verified_examples',0),0)
+        self.assertIsNone(model)
+
 if __name__=='__main__':unittest.main()
