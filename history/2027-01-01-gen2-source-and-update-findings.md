@@ -11,6 +11,10 @@ This supplement records aggregate observations and source-only development from 
 - After a missing retention configuration blocked staging, the owner restored the validated December 9 retention file with global hold on, cleanup disabled and no cleanup categories. A subsequent diagnostic readback reported hold true and cleanup disabled. These settings do not establish the historical inventory or labels.
 - Historical integrity audit was completed once; do not rerun it based on these findings. The latest original-dependent replay reported incomplete original inventory. Existing historical clock, protection, exposure and membership gaps remain unresolved.
 
+### Owner-reported surviving feedback stores
+
+A subsequent read-only Mac check found `historical-active-labels-v1.json` with 394 saved entries and `rc33-excerpt-reviews.json` with 226 saved entries under BarkPrint-Development. The check counted dictionary entries only; it did not validate individual labels, audio links, deduplicate overlaps, establish training membership, or prove that every historical decision survived. Preserve both files. The earlier missing original-recorder label stores and 16,849 observed BarkPrint-Live WAV files remain separate observations.
+
 ## Source-only Gen2 work
 
 - The local collector now exposes an aggregate read-only input preview joining Bark-prefixed root metadata, observed label-file presence, and a bounded BarkPrint WAV-header sample. It does not read label content, authenticate full audio payloads, certify clock/fence/exposure or activate training.
