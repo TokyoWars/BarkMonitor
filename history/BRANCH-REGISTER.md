@@ -94,3 +94,5 @@ The private production manifest is the only release selection mechanism. Do not 
 - 2027-01-01 08:03 Central: `gen2-rc72-feature-integration-20261230` observed at `be647269114dcf219b844ca265c37c2a8af13593`; offline candidate/package and exact updater staging prototypes. CI 53148686648 success in existing integration scope only, new test coverage unverified, no artifact/installation/production change.
 
 - 2027-01-01 09:03 Central: feature integration observed at `7ada985c453a08af9e6f07acf2b4c3c5597a11c5`; CI receipt/signature/transport and local-trust staging source, run 53153045670 success (328 observed cases), 72 targeted locally rerun. Exact real-manager chain not exercised in this development copy, no distributable artifact, no production change.
+
+- 2027-01-01 11:08 Central: `gen2-rc72-feature-integration-20261230` `2628e751371c8a3017e162b49e3dc20ece035a69` (via `gen2-active-root-probe-20270101-1108`), bounded fixed direct root exposure manifest metadata probe independent of recursive traversal, 8 local fixture cases, CI 53171016755 and macOS source CI 53171016740 success. No actual Mac action or certification.
