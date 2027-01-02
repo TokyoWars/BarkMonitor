@@ -12,6 +12,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import wave
@@ -25,6 +26,9 @@ CUTOFF=1798828834  # 2027-01-01T18:40:34Z, owner-reported Mac clock
 MAX_AUDIO=64*1024*1024
 MAX_TOTAL=1024*1024*1024
 RATE=48000
+SOUND_PREFIX='[Sound events v1 (0.1s): '
+SOUND_TAGS={'target','other_dog','unsure_dog','wind','leaves','water','birds',
+            'rooster','aircraft','vehicles','machinery','other'}
 
 def utc_seconds(value):
     if not isinstance(value,str): raise ValueError('missing UTC time')
@@ -32,6 +36,27 @@ def utc_seconds(value):
     t=datetime.datetime.fromisoformat(value)
     if t.tzinfo is None:raise ValueError('missing timezone')
     return t.timestamp()
+
+def annotation_conflict(label, notes, seconds):
+    """Validate RC72's optional sound-event header and detect clear conflicts.
+
+    A target-labeled clip may contain other sounds too, so those do not negate
+    target presence. An unsure-dog mark prevents declaring a clip dog-free.
+    """
+    if not isinstance(notes,str):raise ValueError('invalid notes')
+    if not notes.startswith(SOUND_PREFIX):return False
+    head,sep,_=notes.partition('\n')
+    if not sep or not head.endswith(']'):raise ValueError('invalid marker header')
+    events=head[len(SOUND_PREFIX):-1].split(';')
+    if not 1<=len(events)<=50:raise ValueError('invalid marker count')
+    tags=set();last=-1
+    for event in events:
+        m=re.fullmatch(r'(0|[1-9][0-9]{0,3})=([a-z_]+)',event)
+        if not m:raise ValueError('invalid marker')
+        t=int(m[1]);tag=m[2]
+        if t<last or t>math.floor(seconds*10+1e-7) or tag not in SOUND_TAGS:raise ValueError('invalid marker')
+        tags.add(tag);last=t
+    return (label=='N' and bool(tags & {'target','other_dog','unsure_dog'})) or (label=='O' and 'target' in tags)
 
 def evaluate(home, *, expected=MODEL_SHA, cutoff=CUTOFF, byte_limit=MAX_TOTAL):
     fd=os.open(Path(home),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
@@ -61,6 +86,11 @@ def evaluate(home, *, expected=MODEL_SHA, cutoff=CUTOFF, byte_limit=MAX_TOTAL):
             if (not isinstance(sha,str) or not SHA.fullmatch(sha) or not roots_for(ident)
                 or type(a) not in (float,int) or type(b) not in (float,int) or not math.isfinite(a) or not math.isfinite(b) or not a<b):
                 stats['invalid']+=1;continue
+            try:
+                if annotation_conflict(label,r.get('notes',''),b-a):
+                    stats['annotation_conflict']+=1;continue
+            except ValueError:
+                stats['invalid_annotation']+=1;continue
             # Shadow clips were selected by the current live detector. They
             # cannot be combined with periodic audits for a recall estimate.
             source=r.get('source')
