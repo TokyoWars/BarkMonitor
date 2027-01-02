@@ -194,6 +194,12 @@ def run(home, byte_limit=MAX_TOTAL, *, candidate_v2=False):
                 report.update(state='insufficient_development_validation',
                               reason=str(error),note='No model fitted; blind reviews were not used.')
                 return report,None
+            if threshold is None:
+                report.update(state='insufficient_development_validation',
+                              reason='no threshold meets development recall rule',
+                              development_selection=selection,
+                              note='No model fitted; blind reviews were not used.')
+                return report,None
         trees=forest_fit([e[5] for e in train],[int(e[4]=='T') for e in train],return_trees=True)
         metrics=collections.Counter()
         for e in test:
