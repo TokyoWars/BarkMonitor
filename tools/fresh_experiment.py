@@ -61,7 +61,7 @@ def roots_for(ident):
                 ['BarkMonitor-Backup-20261209-103756','data'] + parts]
     return []
 
-def run(home, byte_limit=MAX_TOTAL):
+def run(home, byte_limit=MAX_TOTAL, *, candidate_v2=False):
     homefd = os.open(Path(home), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     counts = collections.Counter(); snapshots = {}; rows = []; seen = {}; used = 0
     try:
@@ -184,20 +184,30 @@ def run(home, byte_limit=MAX_TOTAL):
         # RC72 forest is binary. T means target, N and O are other sounds.
         if not train or not test or {e[4]=='T' for e in train}!={False,True} or {e[4]=='T' for e in test}!={False,True}:
             return report,None
+        selection=None;threshold=0.5
+        if candidate_v2:
+            from gen2_development_cv import select_threshold
+            try:
+                selection=select_threshold([(e[0].split('/')[0],e[4],e[5]) for e in train])
+                threshold=selection['threshold']
+            except ValueError as error:
+                report.update(state='insufficient_development_validation',
+                              reason=str(error),note='No model fitted; blind reviews were not used.')
+                return report,None
         trees=forest_fit([e[5] for e in train],[int(e[4]=='T') for e in train],return_trees=True)
         metrics=collections.Counter()
         for e in test:
-            actual=e[4];pred=forest_probability(trees,e[5])>=0.5
+            actual=e[4];pred=forest_probability(trees,e[5])>=threshold
             metrics[actual+'_total']+=1;metrics[actual+'_predicted_target']+=int(pred)
         for name,digest in snapshots.items():
             if hashlib.sha256(read_fixed(homefd,['BarkPrint-Development',name],16*1024*1024)).hexdigest()!=digest:
                 raise ValueError('labels changed during fit')
         if hashlib.sha256(read_fixed(homefd,['BarkMonitor','target-dog-validation-v1.json'],32*1024*1024)).hexdigest()!=validation_sha:
             raise ValueError('independent reviews changed during fit')
-        report.update(state='research_fit_complete',holdout_counts=dict(metrics),
+        report.update(state='research_fit_complete',holdout_counts=dict(metrics),development_selection=selection,
                       note='Historical group holdout; not proof of independent real-world performance or target-dog identity.')
-        model={'schema':1,'recipe':'rc72-acoustic18-binary-forest-research-v1',
-               'threshold':0.5,'trees':trees,'train_members':[[e[0],e[1],e[2],e[3],e[4]] for e in train],
+        model={'schema':1,'recipe':'rc72-acoustic18-binary-forest-cv-v2' if candidate_v2 else 'rc72-acoustic18-binary-forest-research-v1',
+               'threshold':threshold,'trees':trees,'train_members':[[e[0],e[1],e[2],e[3],e[4]] for e in train],
                'holdout_members':[[e[0],e[1],e[2],e[3],e[4]] for e in test],
                'label_snapshot_sha256':snapshots,'independent_review_snapshot_sha256':validation_sha,
                'production_ready':False}
