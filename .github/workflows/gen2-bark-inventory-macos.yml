@@ -22,3 +22,8 @@ jobs:
       - run: python -m unittest discover -s tools -p test_gen2_development_cv.py -v
       - run: python -m unittest discover -s tools -p test_fresh_candidate_v2.py -v
       - run: python -m unittest discover -s tools -p test_build_gen2_candidate_runner.py -v
+      - run: python -m unittest discover -s tools -p test_gen2_extended_features.py -v
+      - run: python -m unittest discover -s tools -p test_gen2_development_cv_v3.py -v
+      - run: python -m unittest discover -s tools -p test_fresh_candidate_v3.py -v
+      - run: python -m unittest discover -s tools -p test_fresh_experiment_v3.py -v
+      - run: python -m unittest discover -s tools -p test_build_gen2_candidate_v3_runner.py -v
