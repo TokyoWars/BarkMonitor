@@ -72,3 +72,6 @@ jobs:
           python -m unittest discover -s tools -p test_local_trust.py -v
           python -m unittest discover -s tools -p test_stage_bridge.py -v
           python -m unittest discover -s tools -p test_gen2_feedback_alternate_match.py -v
+          python -m unittest discover -s tools -p test_fresh_experiment.py -v
+          python -m unittest discover -s tools -p test_prospective_eval.py -v
+          python -m unittest discover -s tools -p test_gen2_rc73_research_eval.py -v
