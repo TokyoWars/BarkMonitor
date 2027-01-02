@@ -70,8 +70,11 @@ def select_threshold(examples):
                        'other_dog_group_mean_false_positive':other,'other_dog_groups':no,
                        'non_target_macro_false_positive':sum(negatives)/len(negatives)})
     eligible=[x for x in curves if x['target_group_mean_recall']>=0.9]
-    if not eligible:raise ValueError('no threshold meets development recall rule')
+    if not eligible:
+        return {'state':'no_threshold_meets_rule','threshold':None,'folds':FOLDS,'groups':len(groups),
+                'curves':curves,'selection':'development_group_cv_only',
+                'independent_validation':False,'production_ready':False}
     selected=min(eligible,key=lambda x:(x['non_target_macro_false_positive'],-x['target_group_mean_recall'],-x['threshold']))
-    return {'threshold':selected['threshold'],'folds':FOLDS,'groups':len(groups),
+    return {'state':'threshold_selected','threshold':selected['threshold'],'folds':FOLDS,'groups':len(groups),
             'curves':curves,'selection':'development_group_cv_only',
             'independent_validation':False,'production_ready':False}
