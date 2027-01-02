@@ -84,3 +84,4 @@ jobs:
           python -m unittest discover -s tools -p test_fresh_experiment_v3.py -v
           python -m unittest discover -s tools -p test_build_gen2_candidate_v3_runner.py -v
           python -m unittest discover -s tools -p test_gen2_flagged_review_draft.py -v
+          python -m unittest discover -s tools -p test_gen2_review_successor.py -v
