@@ -7,12 +7,12 @@ import zipfile
 
 PINS={
  'existing_features_and_forest.py':'df62fd1baedef00604ce0eef4a6a31dc260c8b38ec4afdf6a4f4336fd46b9b13',
- 'fresh_experiment.py':'970746422a2d977ce99488b58f3633585f74280df1c358f61a17664f21b7e1a9',
- 'gen2_development_cv.py':'d40654673d322db5fb8ad9e0e4a38898c108fd35710e63f8b15972b10ca86b91',
+ 'fresh_experiment.py':'8633677e342dcae87a0f301e1868826ef037348d79e9aee4e2a2f6d2bdeeb850',
+ 'gen2_development_cv.py':'54bd0c87bdbdffa4eca984d16bd12842132bb8db10dbe0546442cf32f6392eb3',
  'fresh_candidate_v2.py':'dec222fa9327d590ff9d6c0b46988433282c034671902ca6de5ab7fec0e05aa4',
- 'test_gen2_development_cv.py':'77c811960d1bd2ef7a8f6f472a510d5682b0e01c25ee14f6c3a18d49b2f4046f',
+ 'test_gen2_development_cv.py':'08664df378bfdc2c762a2c948a140c19bce59cf206dc4388e09866a8fb2d2424',
  'test_fresh_candidate_v2.py':'c1d18ba6c898611d02d6e120c53f4b7998908362c7778bb95cc329f04e78cc2f',
- 'test_fresh_experiment.py':'31007ef98277af4ec5169075529bf1d7ca1789df918702a678292cf8135a0eb1',
+ 'test_fresh_experiment.py':'10ab4082f85f9ff8ef2ba4ccc5ef7d3d8b8315485b1e1a0125bcbd28cde11d43',
 }
 MAIN=b'''import sys, unittest
 import fresh_candidate_v2
