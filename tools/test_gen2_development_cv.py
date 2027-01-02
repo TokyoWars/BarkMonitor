@@ -35,4 +35,13 @@ class DevelopmentCVTests(unittest.TestCase):
         self.examples[0][2][1]=float('nan')
         with self.assertRaisesRegex(ValueError,'invalid example'):cv.select_threshold(self.examples)
 
+    def test_real_rc72_forest_completes_grouped_development_fit(self):
+        examples=[('group-%02d'%i,('T','N','O')[i%3],
+                   [1.0 if i%3==0 else 0.0]*18) for i in range(18)]
+        result=cv.select_threshold(examples)
+        selected=next(c for c in result['curves'] if c['threshold']==result['threshold'])
+        self.assertEqual(selected['target_group_mean_recall'],1.0)
+        self.assertEqual(selected['non_target_macro_false_positive'],0.0)
+        self.assertFalse(result['production_ready'])
+
 if __name__=='__main__':unittest.main()
