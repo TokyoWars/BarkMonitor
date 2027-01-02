@@ -39,6 +39,12 @@ class FreshExperimentTests(unittest.TestCase):
         train={x[0].split('/')[0] for x in model['train_members']}
         hold={x[0].split('/')[0] for x in model['holdout_members']}
         self.assertFalse(train & hold)
+        with patch('gen2_development_cv.select_threshold',return_value={'threshold':0.8,'selection':'development_group_cv_only'}) as select:
+            report2,model2=f.run(self.home,candidate_v2=True)
+        self.assertEqual(model2['threshold'],0.8)
+        self.assertEqual(model2['recipe'],'rc72-acoustic18-binary-forest-cv-v2')
+        self.assertEqual({row[0] for row in select.call_args.args[0]},train)
+        self.assertEqual(report2['state'],'research_fit_complete')
         fit=f.forest_fit
         def changed(*args,**kwargs):
             result=fit(*args,**kwargs)
