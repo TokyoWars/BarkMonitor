@@ -76,6 +76,7 @@ def ai_post(h,path):
         h.connection.settimeout(10)
         if h.rfile.read(2)!=b'{}':raise ValueError('Invalid request')
         manager=h.server.store.ai_management
+        manager.safe_root()
         management_web.m.check_protection(manager.home/'BarkMonitor')
         with _re_guard:
             if _re_state.get('state')=='running':raise ValueError('Evaluation already running')
