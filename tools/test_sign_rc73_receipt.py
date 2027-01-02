@@ -11,6 +11,7 @@ import sign_rc73_receipt as signer
 HERE=Path(__file__).parent
 
 WORKFLOW=HERE/signer.WORKFLOW
+if not WORKFLOW.is_file(): WORKFLOW=HERE.parent/signer.WORKFLOW
 COMMIT='a'*40
 
 class Fake:
