@@ -25,7 +25,11 @@ class DevelopmentCVTests(unittest.TestCase):
 
     def test_fails_when_no_development_threshold_reaches_recall_target(self):
         with patch.object(cv,'forest_fit',return_value=[]),patch.object(cv,'forest_probability',return_value=0.1):
-            with self.assertRaisesRegex(ValueError,'no threshold meets'):cv.select_threshold(self.examples)
+            result=cv.select_threshold(self.examples)
+        self.assertEqual(result['state'],'no_threshold_meets_rule')
+        self.assertIsNone(result['threshold']);self.assertEqual(len(result['curves']),5)
+        self.assertEqual(result['curves'][0]['target_group_mean_recall'],0.0)
+        self.assertFalse(result['production_ready'])
 
     def test_refuses_fewer_than_three_groups_in_a_class(self):
         examples=[('target','T',[0.0]*18)]+[('noise-%d'%i,'N',[0.0]*18) for i in range(3)]
