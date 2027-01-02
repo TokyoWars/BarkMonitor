@@ -45,6 +45,11 @@ class FreshExperimentTests(unittest.TestCase):
         self.assertEqual(model2['recipe'],'rc72-acoustic18-binary-forest-cv-v2')
         self.assertEqual({row[0] for row in select.call_args.args[0]},train)
         self.assertEqual(report2['state'],'research_fit_complete')
+        failed={'state':'no_threshold_meets_rule','threshold':None,'curves':[{'threshold':0.5,'target_group_mean_recall':0.7}]}
+        with patch('gen2_development_cv.select_threshold',return_value=failed):
+            stopped,none=f.run(self.home,candidate_v2=True)
+        self.assertIsNone(none);self.assertEqual(stopped['development_selection'],failed)
+        self.assertEqual(stopped['state'],'insufficient_development_validation')
         fit=f.forest_fit
         def changed(*args,**kwargs):
             result=fit(*args,**kwargs)
