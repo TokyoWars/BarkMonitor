@@ -37,6 +37,12 @@ class Fake:
         return self.workflow if path==signer.WORKFLOW else self.package
 
 class Tests(unittest.TestCase):
+    def test_opaque_token_and_header_injection(self):
+        for token in ('ghs_abc.def-123456', 'ghs_1234567890'):
+            self.assertEqual(signer.GitHub(token).token, token)
+        for token in ('short', 'ghs_1234567890\nInjected', 'ghs_1234567890\r', 'ghs_1234567890 '):
+            with self.assertRaises(ValueError): signer.GitHub(token)
+
     def test_exact_package_and_workflow(self):
         f=Fake()
         with patch.object(signer,'PACKAGE_SHA',f.package_sha),patch.object(signer,'DEPS_SHA',f.deps_sha):
@@ -62,3 +68,4 @@ class Tests(unittest.TestCase):
                 input=b'test',check=True,stdout=subprocess.DEVNULL)
 
 if __name__=='__main__': unittest.main()
+
