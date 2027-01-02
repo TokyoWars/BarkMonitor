@@ -1,0 +1,28 @@
+name: BarkMonitor RC73 package verification
+on:
+  push:
+    branches: [rc73-release-staging]
+    paths: [releases/dashboard-release.json, .github/workflows/barkmonitor-rc73-release-check.yml]
+permissions:
+  contents: read
+jobs:
+  verify-rc73-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact reviewed package
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, pathlib, struct, zlib
+          raw = pathlib.Path('releases/dashboard-release.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == '5a048c3257368cda38fe9436ee5db65352785abc83e65db7f8d0f7dce2180f74'
+          p = json.loads(raw)
+          assert p['manifest']['version'] == '2.2.0-rc73'
+          assert p['base_sha256'] == 'ace16d3ab068c269fe495bc2a6ba94fc0fd3ef4b069e56ad7ed2ebc431a05a5c'
+          d = zlib.decompress(base64.b64decode(p['delta'], validate=True))
+          assert d[:1] == b'L' and struct.unpack('>I', d[1:5])[0] == len(d[5:])
+          assert hashlib.sha256(d[5:]).hexdigest() == '2efaabc0d01309ec76e60fa01fc16874826fa68eb5a1f9a194e5a1b23ac6be75'
+          compile(d[5:], '<rc73>', 'exec')
+          PY
