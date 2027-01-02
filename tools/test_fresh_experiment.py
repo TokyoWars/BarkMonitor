@@ -4,6 +4,7 @@ import math
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 import wave
 from pathlib import Path
 
@@ -13,6 +14,8 @@ class FreshExperimentTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.home=Path(self.temp.name);self.dev=self.home/'BarkPrint-Development';self.dev.mkdir()
+        self.validation=self.home/'BarkMonitor'/'target-dog-validation-v1.json';self.validation.parent.mkdir()
+        self.validation.write_text(json.dumps({'schema':1,'reviews':{},'history':[]}))
 
     def test_verified_excerpt_fit_is_research_only_and_group_separated(self):
         labels={}
@@ -36,6 +39,13 @@ class FreshExperimentTests(unittest.TestCase):
         train={x[0].split('/')[0] for x in model['train_members']}
         hold={x[0].split('/')[0] for x in model['holdout_members']}
         self.assertFalse(train & hold)
+        fit=f.forest_fit
+        def changed(*args,**kwargs):
+            result=fit(*args,**kwargs)
+            self.validation.write_text(json.dumps({'schema':1,'reviews':{},'history':[]},indent=2))
+            return result
+        with patch.object(f,'forest_fit',side_effect=changed):
+            with self.assertRaisesRegex(ValueError,'changed during fit'):f.run(self.home)
 
     def test_conflicting_exact_labels_are_not_used(self):
         sha='a'*64;common={'id':'20270101T000000Z-12345678/audio/a.wav','sha256':sha,'excerpt_start_frame':0,'excerpt_end_frame':24000}
@@ -80,5 +90,24 @@ class FreshExperimentTests(unittest.TestCase):
         report,_=f.run(self.home,byte_limit=len(raw))
         self.assertEqual(report['counts']['verified_examples'],2)
         self.assertEqual(report['audio_bytes_read'],len(raw))
+
+    def test_independent_review_and_history_block_hash_and_nearby_samples(self):
+        common={'id':'20270101T000000Z-12345678/audio/a.wav','label':'T','excerpt_start_frame':0,'excerpt_end_frame':24000}
+        protected={'sha256':'a'*64,'start':1000,'end':1010,'provenance':{'queue_mode':'independent'}}
+        self.validation.write_text(json.dumps({'schema':1,'reviews':{},'history':[protected]}))
+        labels={'hash':dict(common,sha256='a'*64,start=2000,end=2010),
+                'near':dict(common,sha256='b'*64,start=1110,end=1120),
+                'unknown':dict(common,sha256='c'*64)}
+        (self.dev/f.STORES[0]).write_text(json.dumps({'labels':labels}))
+        (self.dev/f.STORES[1]).write_text(json.dumps({'labels':{}}))
+        report,model=f.run(self.home)
+        self.assertEqual(report['counts']['independent_hash_excluded'],1)
+        self.assertEqual(report['counts']['independent_proximity_excluded'],1)
+        self.assertEqual(report['counts']['unverified_review_time_excluded'],1)
+        self.assertIsNone(model)
+
+    def test_missing_independent_store_does_not_authorize_training(self):
+        self.validation.unlink()
+        with self.assertRaises(FileNotFoundError):f.run(self.home)
 
 if __name__=='__main__':unittest.main()
