@@ -44,5 +44,15 @@ class ProspectiveTests(unittest.TestCase):
     def test_shadow_source_must_match_path(self):
         self.store({'mismatched':dict(self.row,source='shadow')});r=e.evaluate(self.home,expected=self.sha)
         self.assertEqual(r['counts']['unsupported_source'],1)
+    def test_audit_and_detector_selected_results_remain_separate(self):
+        ident='20270103T000000Z-87654321/shadow-audio/2027-01-03/shadow-1.wav'
+        p=self.home/'BarkPrint-Live'/'runs'/ident;p.parent.mkdir(parents=True)
+        with wave.open(str(p),'wb') as w:
+            w.setparams((1,2,48000,0,'NONE','not compressed'))
+            w.writeframes(b''.join(struct.pack('<h',int(4000*math.sin(i/27))) for i in range(24000)))
+        shadow=dict(self.row,id=ident,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),source='shadow')
+        self.store({'audit':self.row,'shadow':shadow});r=e.evaluate(self.home,expected=self.sha)
+        self.assertEqual(r['clip_results_by_source']['audit']['T_total'],1)
+        self.assertEqual(r['clip_results_by_source']['shadow']['T_total'],1)
 
 if __name__=='__main__':unittest.main()
