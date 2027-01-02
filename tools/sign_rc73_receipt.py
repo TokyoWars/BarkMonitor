@@ -41,7 +41,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class GitHub:
     def __init__(self, token):
-        if not re.fullmatch(r'[A-Za-z0-9_\-]{10,4096}', token):
+        if not isinstance(token, str) or not 10 <= len(token) <= 4096 or any(not 33 <= ord(c) <= 126 for c in token):
             raise ValueError('Invalid GitHub token')
         self.token = token
         self.opener = urllib.request.build_opener(NoRedirect())
@@ -164,3 +164,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
