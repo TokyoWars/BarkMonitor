@@ -1,0 +1,19 @@
+name: BarkMonitor signer tests
+on:
+  pull_request:
+    paths:
+      - tools/sign_rc73_receipt.py
+      - tools/test_sign_rc73_receipt.py
+      - .github/workflows/barkmonitor-rc73-release-check.yml
+      - .github/workflows/barkmonitor-sign-rc73.yml
+      - .github/workflows/barkmonitor-signer-tests.yml
+permissions:
+  contents: read
+jobs:
+  signer-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p test_sign_rc73_receipt.py -v
