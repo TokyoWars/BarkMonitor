@@ -50,7 +50,7 @@ def evaluate(home, *, expected=MODEL_SHA, cutoff=CUTOFF, byte_limit=MAX_TOTAL):
             return {'state':'no_reviews','model_sha256':expected,'counts':{},'production_ready':False,'independence_verified':False}
         reviews=json.loads(reviews_raw)
         if reviews.get('schema')!=1 or not isinstance(reviews.get('reviews'),dict):raise ValueError('invalid review store')
-        seen=set();results=collections.Counter()
+        seen=set();results={'audit':collections.Counter(),'shadow':collections.Counter()}
         for r in reviews['reviews'].values():
             stats['reviews_seen']+=1
             if not isinstance(r,dict) or not isinstance(r.get('provenance'),dict) or r['provenance'].get('queue_mode')!='independent':
@@ -61,6 +61,11 @@ def evaluate(home, *, expected=MODEL_SHA, cutoff=CUTOFF, byte_limit=MAX_TOTAL):
             if (not isinstance(sha,str) or not SHA.fullmatch(sha) or not roots_for(ident)
                 or type(a) not in (float,int) or type(b) not in (float,int) or not math.isfinite(a) or not math.isfinite(b) or not a<b):
                 stats['invalid']+=1;continue
+            # Shadow clips were selected by the current live detector. They
+            # cannot be combined with periodic audits for a recall estimate.
+            source=r.get('source')
+            if source not in ('audit','shadow') or ('/shadow-audio/' in ident) != (source=='shadow'):
+                stats['unsupported_source']+=1;continue
             try:saved=utc_seconds(r.get('saved_utc'))
             except (ValueError,OverflowError):stats['invalid']+=1;continue
             if a<cutoff or saved<cutoff:
@@ -96,14 +101,14 @@ def evaluate(home, *, expected=MODEL_SHA, cutoff=CUTOFF, byte_limit=MAX_TOTAL):
                                     valid+=1
                                     if forest_probability(model['trees'],features)>=model['threshold']:positive=True
                         if not valid or identity(st)!=identity(os.fstat(audiofd)):continue
-                        results[label+'_total']+=1;results[label+'_predicted_target']+=int(positive)
+                        results[source][label+'_total']+=1;results[source][label+'_predicted_target']+=int(positive)
                         stats['scored_clips']+=1;processed=True;break
                     finally:os.close(audiofd)
                 except (OSError,ValueError,EOFError,wave.Error):continue
             if not processed:stats['audio_unavailable_or_invalid']+=1
         if hashlib.sha256(read_fixed(fd,['BarkMonitor','target-dog-validation-v1.json'],32*1024*1024)).digest()!=hashlib.sha256(reviews_raw).digest():raise ValueError('reviews changed')
         return {'state':'scored' if stats['scored_clips'] else 'no_eligible_reviews','model_sha256':expected,
-                'counts':dict(stats),'clip_results':dict(results),'audio_bytes_read':used,
+                'counts':dict(stats),'clip_results_by_source':{k:dict(v) for k,v in results.items()},'audio_bytes_read':used,
                 'protocol':'0.5s nonoverlapping windows; clip positive if any scored window is target',
                 'cutoff_utc':'2027-01-01T18:40:34Z','clock_and_provenance_independently_verified':False,
                 'independence_verified':False,'production_ready':False}
