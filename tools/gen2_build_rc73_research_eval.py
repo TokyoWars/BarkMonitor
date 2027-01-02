@@ -11,7 +11,7 @@ import gen2_build_rc73_candidate as rc73
 
 PINS={
  'prospective_eval.py':'30d3894d7074a30c420888cdbb32b8e45df2785a203b8d5c69bb72410f8c37b5',
- 'fresh_experiment.py':'970746422a2d977ce99488b58f3633585f74280df1c358f61a17664f21b7e1a9',
+ 'fresh_experiment.py':'8633677e342dcae87a0f301e1868826ef037348d79e9aee4e2a2f6d2bdeeb850',
  'existing_features_and_forest.py':'df62fd1baedef00604ce0eef4a6a31dc260c8b38ec4afdf6a4f4336fd46b9b13',
 }
 MAIN=b'''import json
