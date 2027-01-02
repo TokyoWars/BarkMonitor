@@ -21,7 +21,7 @@ class ReviewPackageTests(unittest.TestCase):
         self.assertEqual(saved['format'], rebuilt['format'])
         self.assertEqual(saved['base_sha256'], rebuilt['base_sha256'])
         self.assertEqual(saved['manifest'], rebuilt['manifest'])
-        self.assertEqual(saved['manifest']['sha256'], '83f5a81a94c30629dfef1b64953c2f6b840acf5ee8795ea4f7a4812d59af3916')
+        self.assertEqual(saved['manifest']['sha256'], '2efaabc0d01309ec76e60fa01fc16874826fa68eb5a1f9a194e5a1b23ac6be75')
         delta = zlib.decompress(base64.b64decode(saved['delta'], validate=True))
         # zlib versions may encode the same source differently.
         self.assertTrue(delta == zlib.decompress(base64.b64decode(rebuilt['delta'], validate=True)),

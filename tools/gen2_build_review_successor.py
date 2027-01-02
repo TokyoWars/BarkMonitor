@@ -21,6 +21,11 @@ def build(base, source_dir):
     block_start = candidate.index(previous.prior.BEGIN) + len(previous.prior.BEGIN)
     block_end = candidate.index(previous.prior.END, block_start)
     block = candidate[block_start:block_end]
+    # The review update must not introduce another preflight or audit control.
+    boundary = b'\n_gx_adapter = '
+    if block.count(boundary) != 1:
+        raise ValueError('unexpected preflight boundary')
+    block = block.split(boundary, 1)[0] + b'\n'
     if block.count(needle) != 1:
         raise ValueError('unexpected proof anchor')
     wrapper = ('def m73_restore_rc72(raw):\n'
