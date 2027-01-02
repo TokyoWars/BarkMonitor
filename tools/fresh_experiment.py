@@ -65,6 +65,23 @@ def run(home, byte_limit=MAX_TOTAL):
     homefd = os.open(Path(home), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     counts = collections.Counter(); snapshots = {}; rows = []; seen = {}; used = 0
     try:
+        # Current AND previously reviewed blind samples stay excluded from all
+        # subsequent fits. Never assume an absent or malformed store is empty.
+        validation=read_fixed(homefd,['BarkMonitor','target-dog-validation-v1.json'],32*1024*1024)
+        validation_sha=hashlib.sha256(validation).hexdigest()
+        doc=json.loads(validation)
+        if doc.get('schema')!=1 or not isinstance(doc.get('reviews'),dict) or not isinstance(doc.get('history'),list):
+            raise ValueError('invalid independent review store')
+        protected_hashes=set();protected_spans=[]
+        for r in list(doc['reviews'].values())+doc['history']:
+            if not isinstance(r,dict):raise ValueError('invalid review record')
+            if not isinstance(r.get('provenance'),dict):continue
+            if r['provenance'].get('queue_mode')!='independent':continue
+            sha,a,b=r.get('sha256'),r.get('start'),r.get('end')
+            if (not isinstance(sha,str) or not SHA.fullmatch(sha) or type(a) not in (int,float)
+                or type(b) not in (int,float) or not math.isfinite(a) or not math.isfinite(b) or not a<b):
+                raise ValueError('invalid independent review')
+            protected_hashes.add(sha);protected_spans.append((a-120,b+120))
         stores = {}
         for name in STORES:
             data = read_fixed(homefd, ['BarkPrint-Development',name], 16*1024*1024)
@@ -91,6 +108,15 @@ def run(home, byte_limit=MAX_TOTAL):
                     counts['uncertain_or_unsupported'] += 1; continue
                 if not isinstance(sha,str) or not SHA.fullmatch(sha):
                     counts['invalid_hash'] += 1; continue
+                if sha in protected_hashes:
+                    counts['independent_hash_excluded'] += 1; continue
+                if protected_spans:
+                    start,end=row.get('start'),row.get('end')
+                    if (type(start) not in (int,float) or type(end) not in (int,float)
+                        or not math.isfinite(start) or not math.isfinite(end) or not start<end):
+                        counts['unverified_review_time_excluded'] += 1;continue
+                    if any(start<hi and end>lo for lo,hi in protected_spans):
+                        counts['independent_proximity_excluded'] += 1;continue
                 if not roots_for(ident):
                     counts['unsupported_identifier'] += 1; continue
                 if type(a)!=int or type(b)!=int or a<0 or not 24000<=b-a<=240000:
@@ -143,6 +169,8 @@ def run(home, byte_limit=MAX_TOTAL):
         for name,digest in snapshots.items():
             if hashlib.sha256(read_fixed(homefd,['BarkPrint-Development',name],16*1024*1024)).hexdigest()!=digest:
                 raise ValueError('labels changed during experiment')
+        if hashlib.sha256(read_fixed(homefd,['BarkMonitor','target-dog-validation-v1.json'],32*1024*1024)).hexdigest()!=validation_sha:
+            raise ValueError('independent review store changed during experiment')
         # Group by session/run, holding out entire groups deterministically.
         train=[];test=[]
         for e in examples:
@@ -161,12 +189,18 @@ def run(home, byte_limit=MAX_TOTAL):
         for e in test:
             actual=e[4];pred=forest_probability(trees,e[5])>=0.5
             metrics[actual+'_total']+=1;metrics[actual+'_predicted_target']+=int(pred)
+        for name,digest in snapshots.items():
+            if hashlib.sha256(read_fixed(homefd,['BarkPrint-Development',name],16*1024*1024)).hexdigest()!=digest:
+                raise ValueError('labels changed during fit')
+        if hashlib.sha256(read_fixed(homefd,['BarkMonitor','target-dog-validation-v1.json'],32*1024*1024)).hexdigest()!=validation_sha:
+            raise ValueError('independent reviews changed during fit')
         report.update(state='research_fit_complete',holdout_counts=dict(metrics),
                       note='Historical group holdout; not proof of independent real-world performance or target-dog identity.')
         model={'schema':1,'recipe':'rc72-acoustic18-binary-forest-research-v1',
                'threshold':0.5,'trees':trees,'train_members':[[e[0],e[1],e[2],e[3],e[4]] for e in train],
                'holdout_members':[[e[0],e[1],e[2],e[3],e[4]] for e in test],
-               'label_snapshot_sha256':snapshots,'production_ready':False}
+               'label_snapshot_sha256':snapshots,'independent_review_snapshot_sha256':validation_sha,
+               'production_ready':False}
         return report,model
     finally:os.close(homefd)
 
