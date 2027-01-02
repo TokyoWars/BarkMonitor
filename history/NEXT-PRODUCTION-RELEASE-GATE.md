@@ -82,3 +82,10 @@ Golan explicitly agreed to and approved the revised clean Gen2 approach. This se
 - Retain the previous engine and evidence until a controlled, reversible, tested production cutover is eligible; no automatic evidence deletion, unsupported local authorization, additional remote execution capability, repeated one-time audit, unvalidated model activation, or bypass of deployment safeguards. Keep live Overview and simplified UI, one-second refresh and measured real latency as mandatory functional criteria. Continue automatic deployment work concurrently, using the existing authorization boundaries.
 
 Required acceptance record before cutover: scope and count of quarantined/unresolved material (aggregate only), verified new boundary, actual eligible membership and protected grouping, immutable frozen prospective validation, real accuracy/duration and capture continuity, exact release and rollback verification. A successful source-only prototype is not production certification. The approved change is to the historical completeness prerequisite only; all other applicable gates remain. Advance promptly without waiting for the ordinary recurring cycle when permitted work is available.
+
+
+## Owner-approved review-only exception — 2027-01-02
+
+Golan approved option A to release the review fixes separately. This exception covers the AI-flagged review menu, Improve AI and Identify other dogs routing, and the Other dog answer only. It does not authorize Gen2 activation, changes to capture, evidence, ordinance calculations, or historical audit execution. Both review purposes currently share the same flagged pool; saved suggestions are not yet Gen2 training inputs.
+
+The exact review candidate is source commit a4ff7a1615cc6df41aa12bcbc4c83538cc03bb1f with dashboard SHA256 2efaabc0d01309ec76e60fa01fc16874826fa68eb5a1f9a194e5a1b23ac6be75. Linux and macOS source CI succeeded. Isolated updater staging and rollback passed with simulated service health. Live updater authentication and actual Mac installation and rollback remain unverified. Release publication requires the authenticated updater path agreed with the owner.
