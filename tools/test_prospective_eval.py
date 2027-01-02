@@ -54,5 +54,22 @@ class ProspectiveTests(unittest.TestCase):
         self.store({'audit':self.row,'shadow':shadow});r=e.evaluate(self.home,expected=self.sha)
         self.assertEqual(r['clip_results_by_source']['audit']['T_total'],1)
         self.assertEqual(r['clip_results_by_source']['shadow']['T_total'],1)
+    def test_no_barking_with_other_dog_marker_is_excluded(self):
+        row=dict(self.row,label='N',notes='[Sound events v1 (0.1s): 3=other_dog]\n')
+        self.store({'contradiction':row});r=e.evaluate(self.home,expected=self.sha)
+        self.assertEqual(r['counts']['annotation_conflict'],1)
+        self.assertEqual(r['state'],'no_eligible_reviews')
+    def test_other_dog_with_target_marker_is_excluded(self):
+        row=dict(self.row,label='O',notes='[Sound events v1 (0.1s): 3=target]\n')
+        self.store({'contradiction':row});r=e.evaluate(self.home,expected=self.sha)
+        self.assertEqual(r['counts']['annotation_conflict'],1)
+    def test_malformed_marker_is_excluded(self):
+        row=dict(self.row,notes='[Sound events v1 (0.1s): bogus]\n')
+        self.store({'bad':row});r=e.evaluate(self.home,expected=self.sha)
+        self.assertEqual(r['counts']['invalid_annotation'],1)
+    def test_target_clip_can_contain_other_dog_as_well(self):
+        row=dict(self.row,notes='[Sound events v1 (0.1s): 3=other_dog]\n')
+        self.store({'mixed':row});r=e.evaluate(self.home,expected=self.sha)
+        self.assertEqual(r['clip_results_by_source']['audit']['T_total'],1)
 
 if __name__=='__main__':unittest.main()
