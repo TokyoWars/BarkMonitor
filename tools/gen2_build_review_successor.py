@@ -2,17 +2,20 @@
 import hashlib
 import gen2_build_rc73_candidate as previous
 import gen2_flagged_review_draft as menu
+from gen2_live_review_changes import CHANGES as live_changes
+
+CHANGES = menu.CHANGES + live_changes
 
 
 def build(base, source_dir):
     candidate = previous.build(base, source_dir)
-    for old, new in menu.CHANGES:
+    for old, new in CHANGES:
         if candidate.count(old) != 1:
             raise ValueError('unexpected review anchor')
         candidate = candidate.replace(old, new, 1)
     # Restore the menu before the existing proof reconstructs the exact RC72.
     needle = b'def m73_restore_rc72(raw):\n'
-    reverse = ('    for old,new in ' + repr(tuple(reversed(menu.CHANGES))) + ':\n'
+    reverse = ('    for old,new in ' + repr(tuple(reversed(CHANGES))) + ':\n'
                '        if raw.count(new)!=1: raise ValueError("review anchor mismatch")\n'
                '        raw=raw.replace(new,old,1)\n').encode()
     block_start = candidate.index(previous.prior.BEGIN) + len(previous.prior.BEGIN)
