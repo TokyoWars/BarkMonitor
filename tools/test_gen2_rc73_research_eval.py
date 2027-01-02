@@ -52,6 +52,7 @@ class CandidateTests(unittest.TestCase):
         responses=[];protected=[];fds=[]
         class Manager:
             home=Path('/tmp')
+            def safe_root(self):return self.home/'BarkPrint-Development'
             def lock(self):
                 read,write=os.pipe();os.close(write);fds.append(read);return read
         class FakeThread:
