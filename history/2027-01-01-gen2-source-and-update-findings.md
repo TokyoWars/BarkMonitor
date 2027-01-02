@@ -67,3 +67,7 @@ Owner read back experimental `model.json` SHA-256 `5bc7d9faae95353760ad03b532c87
 ### Prospective review readback
 
 The diagnostics connector subsequently reported one review in the independent queue, labeled other dog, with reported recording start and review time after the owner-reported frozen-model cutoff. The review record is visible to the connector but has not yet been verified against actual audio, the frozen model membership, or scored by the prospective evaluator. One review is insufficient for model-accuracy conclusions; no private recording, label content or identifiers are included here.
+
+### Owner-run prospective research evaluation
+
+Owner ran the pinned evaluator on the Mac; five tests passed and the model file matched SHA-256 `5bc7d9faae95353760ad03b532c873bf8449207bc6e834fe27e563f55369e614`. The evaluator reported 47 reviews examined, 22 predating the owner-reported cutoff, and 25 clips scored after the cutoff. Under the fixed half-second-window any-positive clip protocol, 5/6 target, 3/15 noise, and 0/4 other-dog clips were predicted target. This is a small research sample: clock and review provenance were not independently verified; shadow clips are selected by the existing model and are not a representative sample; four other-dog clips cannot establish discrimination. Review labels were not used to fit this frozen model. The live production model was not replaced and production readiness remains false. No private review records or audio were published.
